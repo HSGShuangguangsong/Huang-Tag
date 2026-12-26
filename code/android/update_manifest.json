@@ -1,0 +1,7 @@
+﻿{
+  "versionCode": 4,
+  "versionName": "2.3-LiquidGlass-H",
+  "apkUrl": "Huang-Tag-v2.3-LiquidGlass.apk",
+  "changelog": "应用名统一为 Huang-Tag，主界面独立「检查更新」按键默认直连 GitHub 云端（含国内高速多线路兜底），四季背景默认跟随当前季节并支持手动切换",
+  "sha256": "80f2fa83eeb219595b4d2bbbdce247c046713ce4ca1238a1fbe546d727b3d1b2"
+}

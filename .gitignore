@@ -1,0 +1,23 @@
+# Android Gradle & Kotlin build caches
+code/android/HuangTagApp/.gradle/
+code/android/HuangTagApp/.kotlin/
+code/android/HuangTagApp/build/
+code/android/HuangTagApp/app/build/
+code/android/HuangTagApp/local.properties
+code/android/HuangTagApp/.idea/
+*.iml
+
+# Temporary EDA / RISC-V toolchain / backup work directories
+PCB/.eda_work/
+PCB/HuangTag_backup/
+PCB/kicad/*-backups/
+PCB/kicad/*.kicad_pcb-bak
+PCB/kicad/*.kicad_sch-bak
+PCB/kicad/fp-info-cache
+
+# Python & OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

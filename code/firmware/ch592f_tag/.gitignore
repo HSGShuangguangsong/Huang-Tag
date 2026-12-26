@@ -1,0 +1,7 @@
+.build/
+.local/
+__pycache__/
+*.pyc
+*.key
+*.p12
+*.pfx

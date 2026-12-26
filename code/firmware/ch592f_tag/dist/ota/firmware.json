@@ -1,0 +1,10 @@
+{
+  "format": "HTF1",
+  "board": "HT11",
+  "chip": "CH592F",
+  "versionCode": 257,
+  "versionName": "1.1",
+  "url": "HuangTag_R11_1.1.bin",
+  "size": 29520,
+  "sha256": "8e1968edc4a5ba9b07a4d991a53ac24ef3b157b445f9c0b1a53430da927a8790"
+}

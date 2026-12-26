@@ -1,0 +1,218 @@
+{
+  "project": "Huang-Tag",
+  "version": "1.0.0",
+  "units": "mm",
+  "notes": "Single source of truth for PCB outline, component placement, and support-free FDM 3D-printed enclosure.",
+  "enclosure": {
+    "outer_size_xy": 33.2,
+    "outer_corner_radius": 9.5,
+    "wall_thickness": 1.8,
+    "bottom_floor_thickness": 0.8,
+    "top_ceiling_thickness": 0.8,
+    "outer_chamfer": 0.6,
+    "total_height": 9.0,
+    "split_z": 5.6,
+    "lip_top_z": 6.6,
+    "lip_thickness": 0.82,
+    "snap_clearance_xy": 0.16,
+    "pcb_clearance_xy": 0.30,
+    "pry_notch_width": 4.6,
+    "pry_notch_depth": 0.45,
+    "pry_notch_z_bottom": 5.2,
+    "pry_notch_z_top": 6.0,
+    "add_lanyard_loop": false
+  },
+  "pcb": {
+    "size_xy": 29.0,
+    "corner_radius": 7.4,
+    "thickness": 0.8,
+    "z_bottom": 5.2,
+    "z_top": 6.0,
+    "support_ledge_width": 0.9,
+    "keying_notches": [
+      {
+        "name": "LEFT_KEY",
+        "edge": "left",
+        "x": -14.5,
+        "y": 3.5,
+        "pcb_notch_radius": 1.25,
+        "shell_rib_x": -14.65,
+        "shell_rib_radius": 0.95
+      },
+      {
+        "name": "RIGHT_KEY",
+        "edge": "right",
+        "x": 14.5,
+        "y": -0.5,
+        "pcb_notch_radius": 1.25,
+        "shell_rib_x": 14.65,
+        "shell_rib_radius": 0.95
+      }
+    ],
+    "antenna_keepout": {
+      "x_min": -11.5,
+      "x_max": 11.5,
+      "y_min": 7.8,
+      "y_max": 14.5
+    }
+  },
+  "battery_cr2032": {
+    "diameter": 20.0,
+    "thickness": 3.2,
+    "clip_total_height": 3.9,
+    "center_x": 0.0,
+    "center_y": -3.2,
+    "side": "bottom",
+    "clip_pad_span_x": 23.0,
+    "clip_pad_width": 3.2,
+    "clip_pad_height": 5.0,
+    "neg_pad_diameter": 13.0
+  },
+  "acoustics_piezo": {
+    "disc_diameter": 15.0,
+    "disc_thickness": 0.4,
+    "pocket_diameter": 15.4,
+    "ring_outer_diameter": 17.0,
+    "chamber_diameter": 13.4,
+    "chamber_height": 1.4,
+    "sound_port_diameter": 1.8,
+    "target_resonant_hz": 4000,
+    "center_x": 0.0,
+    "center_y": -5.5,
+    "z_rim_bottom": 6.2,
+    "z_piezo_bottom": 6.4,
+    "z_piezo_top": 6.8,
+    "z_chamber_top": 8.2,
+    "wire_slot_width": 2.6,
+    "wire_slot_angle_deg": 35.0
+  },
+  "components_top": {
+    "U1_CH592F": {
+      "x": 0.0,
+      "y": 5.4,
+      "w": 4.0,
+      "h": 4.0,
+      "z_height": 0.80,
+      "rotation_deg": 0
+    },
+    "Y1_32MHz_2016": {
+      "x": 5.28,
+      "y": 5.25,
+      "w": 2.0,
+      "h": 1.6,
+      "z_height": 0.65,
+      "rotation_deg": 270
+    },
+    "L1_10uH_0603": {
+      "x": -4.4,
+      "y": 5.6,
+      "w": 1.6,
+      "h": 0.8,
+      "z_height": 1.00,
+      "rotation_deg": 0
+    },
+    "L2_100uH_3015": {
+      "x": 10.2,
+      "y": 1.6,
+      "w": 3.0,
+      "h": 3.0,
+      "z_height": 1.50,
+      "rotation_deg": 90
+    },
+    "Q1_AO3400A": {
+      "x": 10.8,
+      "y": -2.8,
+      "w": 2.9,
+      "h": 2.4,
+      "z_height": 1.15,
+      "rotation_deg": 270
+    },
+    "D1_BZT52C22": {
+      "x": 10.78,
+      "y": -6.6,
+      "w": 2.7,
+      "h": 1.6,
+      "z_height": 1.10,
+      "rotation_deg": 180
+    },
+    "C1_47uF_0805": {
+      "x": -10.2,
+      "y": 1.8,
+      "w": 2.0,
+      "h": 1.25,
+      "z_height": 1.45,
+      "rotation_deg": 90
+    },
+    "C2_47uF_0805": {
+      "x": -10.2,
+      "y": -1.4,
+      "w": 2.0,
+      "h": 1.25,
+      "z_height": 1.45,
+      "rotation_deg": 90
+    },
+    "C3_4u7_0402": {
+      "x": -5.2,
+      "y": 4.2,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.55,
+      "rotation_deg": 0
+    },
+    "C4_1uF_0402": {
+      "x": 3.3,
+      "y": 6.42,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.55,
+      "rotation_deg": 0
+    },
+    "C5_0u1_0402": {
+      "x": -3.4,
+      "y": 4.2,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.55,
+      "rotation_deg": 90
+    },
+    "R1_100k_0402": {
+      "x": 8.7,
+      "y": -1.05,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.45,
+      "rotation_deg": 0
+    },
+    "C6_RF0R_0402": {
+      "x": 2.96,
+      "y": 7.38,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.45,
+      "rotation_deg": 0
+    },
+    "PZ_PAD_POS": {
+      "x": 7.34,
+      "y": 1.24,
+      "w": 1.6,
+      "h": 1.6,
+      "z_height": 0.1,
+      "rotation_deg": 0
+    },
+    "PZ_PAD_NEG": {
+      "x": 9.4,
+      "y": -9.4,
+      "w": 1.6,
+      "h": 1.6,
+      "z_height": 0.1,
+      "rotation_deg": 0
+    }
+  },
+  "isp_test_pads_bottom": [
+    {"name": "TP_3V3",  "x": -11.6, "y": 5.8, "d": 1.2},
+    {"name": "TP_GND",  "x": -11.6, "y": 3.8, "d": 1.2},
+    {"name": "TP_UDM",  "x":  11.6, "y": 6.2, "d": 1.2},
+    {"name": "TP_UDP",  "x":  11.6, "y": 4.2, "d": 1.2},
+    {"name": "TP_BOOT", "x":  11.6, "y": 2.2, "d": 1.2}
+  ]
+}

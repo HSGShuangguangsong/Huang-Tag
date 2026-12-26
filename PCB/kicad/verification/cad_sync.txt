@@ -1,0 +1,11 @@
+=== HUANG-TAG CAD & PCB SYNC REPORT ===
+Outer Enclosure  : 33.2 x 33.2 x 8.6 mm (R=9.5 mm)
+PCB Outline      : 29.0 x 29.0 x 0.8 mm (R=7.4 mm)
+Bottom Shell STL : {'triangles': 4212, 'volume_mm3': 2127.61, 'naked_edges': 0, 'non_manifold_edges': 0, 'height_mm': 6.2}
+Top Shell STL    : {'triangles': 5352, 'volume_mm3': 1344.04, 'naked_edges': 0, 'non_manifold_edges': 0, 'height_mm': 3.4} (exported flipped upside-down, 0 overhangs)
+PCB Dummy STL    : {'triangles': 392, 'volume_mm3': 631.09, 'naked_edges': 0, 'non_manifold_edges': 0, 'height_mm': 0.8}
+Battery->Antenna : 1.00 mm clear metal-free gap
+Helmholtz Cavity : D=13.4mm, H=1.4mm, Port=Ø1.8mm -> f_H = 4060 Hz (target 4000 Hz)
+Keying Proof     : 180-deg blocked=True, Flip-X blocked=True
+
+ALL CHECKS PASSED!

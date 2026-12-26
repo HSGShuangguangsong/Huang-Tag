@@ -1,0 +1,17 @@
+Designator,PartName,Value_Spec,Footprint,Quantity,LCSC_Part,UnitPrice_RMB,SMT_Side,Notes
+U1,WCH CH592F,BLE 5.4 RISC-V 512KB Flash,QFN-28_4x4mm_P0.4mm_EP,1,C39831287,3.50,Top (JLCPCB SMT),内置DC-DC/32kRC/VBAT ADC/USB ISP
+Y1,YXC 32MHz Crystal,32.000MHz +/-10ppm 12pF,Crystal_SMD_2016-4Pin,1,C2965584,0.35,Top (JLCPCB SMT),芯片内置负载电容免外接匹配电容
+L1,Power Inductor,10uH 400mA DCR<=0.55Ohm,L_0603_1608Metric,1,C281107,0.08,Top (JLCPCB SMT),CH592F内部DC-DC降压电感(VSW-VDCID，已修正为400mA功率电感)
+L2,Boost Inductor,100uH NR3015 3x3x1.5mm Isat>=400mA,L_NR3015_3.0x3.0mm,1,C42427990,0.18,Top (JLCPCB SMT),短占空比(3.6% @4kHz)反激升压至22Vpp
+Q1,N-Channel MOSFET,AO3400A 30V 5.7A,SOT-23,1,C20917,0.05,Top (JLCPCB SMT),逻辑电平驱动，极低Rds(on)与超低漏电
+D1,Zener Diode,BZT52C22 22V 0.5W,SOD-123,1,C2891786,0.04,Top (JLCPCB SMT),22V反激飞压钳位保护Q1(已修正为22V SOD-123真实料号)
+R1,Resistor,100kOhm 5%,R_0402_1005Metric,1,C25741,0.005,Top (JLCPCB SMT),MOSFET栅极下拉防浮空误响
+C1,MLCC Capacitor,47uF 6.3V X5R,C_0805_2012Metric,1,C16780,0.12,Top (JLCPCB SMT),CR2032低漏电脉冲储能电容1
+C2,MLCC Capacitor,47uF 6.3V X5R,C_0805_2012Metric,1,C16780,0.12,Top (JLCPCB SMT),CR2032低漏电脉冲储能电容2
+C3,MLCC Capacitor,4.7uF 6.3V X5R,C_0402_1005Metric,1,C23733,0.02,Top (JLCPCB SMT),VDCID/VDCIA去耦滤波
+C4,MLCC Capacitor,1.0uF 6.3V X5R,C_0402_1005Metric,1,C52923,0.01,Top (JLCPCB SMT),VINTA内部1.05V参考稳压退耦
+C5,MLCC Capacitor,0.1uF 16V X7R,C_0402_1005Metric,1,C1525,0.005,Top (JLCPCB SMT),VIO33高频退耦
+C6,RF Bridge,0Ohm Jumper,R_0402_1005Metric,1,C17168,0.005,Top (JLCPCB SMT),ANT到PCB倒F天线直连(预留匹配位)
+BT1,MYOUNG MY-2032-16,CR2032 Low-Profile Metal Clip H=3.75mm,BatteryHolder_CR2032_MY203216,1,C2902340,0.35,Bottom (建议手工2焊点省双面SMT费),超薄金属扣片，负极直接用PCB沉金焊盘
+PZ1,Piezo Disc,15mm x 0.4mm 4.0kHz w/ Wires,External_Wired_TopLid,1,淘宝15mm 4kHz压电陶瓷片,0.35,手工焊PZ+/PZ-焊盘,粘装于3D上盖4.06kHz共鸣音腔内
+TP1-TP5,ISP Test Pads,5x 1.2mm Bare Copper Pads,TestPad_1.2mm_Bottom,5,PCB裸盘(0元),0.00,None,仅首次USB烧录用，严禁接5V！

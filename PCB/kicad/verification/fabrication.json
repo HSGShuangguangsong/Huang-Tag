@@ -1,0 +1,138 @@
+{
+  "profile_max_error_mm": 0.000124,
+  "drill_count": 33,
+  "drill_diameters_mm": {
+    "0.3": 31,
+    "0.35": 2
+  },
+  "ep_thermal_vias": 4,
+  "F.Cu": {
+    "copper_mm2": 560.667,
+    "edge_clearance_mm": 0.3005,
+    "min_mask_web_mm": 0.15,
+    "mask_to_silk_mm": 0.16139,
+    "stencil_apertures": 64,
+    "RF_window_copper_mm2": 16.216
+  },
+  "B.Cu": {
+    "copper_mm2": 451.524,
+    "edge_clearance_mm": 0.3005,
+    "min_mask_web_mm": 0.75911,
+    "mask_to_silk_mm": 0.51381,
+    "stencil_apertures": 2,
+    "RF_window_copper_mm2": 0.0
+  },
+  "as_fabricated_min_clearance_mm": {
+    "F.Cu": [
+      0.17468,
+      "VBAT",
+      "GND"
+    ],
+    "B.Cu": [
+      0.2005,
+      "VBAT",
+      "GND"
+    ]
+  },
+  "nets_after_virtual_NT1_cut": 14,
+  "pad_netlist": {
+    "BOOT": [
+      "TP5.1",
+      "U1.17"
+    ],
+    "GND": [
+      "BT1.3",
+      "C1.2",
+      "C2.2",
+      "C3.2",
+      "C4.2",
+      "C5.1",
+      "D1.2",
+      "J2.1",
+      "NT1.2",
+      "Q1.2",
+      "R1.1",
+      "TP2.1",
+      "U1.29",
+      "Y1.2",
+      "Y1.4"
+    ],
+    "PWM_BUZ": [
+      "Q1.1",
+      "R1.2",
+      "U1.28"
+    ],
+    "PZ_SW": [
+      "D1.1",
+      "J1.1",
+      "L2.1",
+      "Q1.3"
+    ],
+    "RF_ANT": [
+      "C6.1",
+      "U1.21"
+    ],
+    "RF_FEED": [
+      "C6.2",
+      "NT1.1"
+    ],
+    "USB_DM": [
+      "TP3.1",
+      "U1.13"
+    ],
+    "USB_DP": [
+      "TP4.1",
+      "U1.12"
+    ],
+    "VBAT": [
+      "BT1.1",
+      "BT1.2",
+      "C1.1",
+      "C2.1",
+      "C5.2",
+      "L2.2",
+      "TP1.1",
+      "U1.5"
+    ],
+    "VDC_BUS": [
+      "C3.1",
+      "L1.1",
+      "U1.22",
+      "U1.3"
+    ],
+    "VINTA": [
+      "C4.1",
+      "U1.20"
+    ],
+    "VSW": [
+      "L1.2",
+      "U1.4"
+    ],
+    "X32MI": [
+      "U1.19",
+      "Y1.1"
+    ],
+    "X32MO": [
+      "U1.18",
+      "Y1.3"
+    ]
+  },
+  "BOM_top": 13,
+  "BOM_both": 14,
+  "CPL_checked_against_KiCad": 14,
+  "schematic_pins_checked": 68,
+  "KiCad": "8.0.9",
+  "source_model_gaps_mm": {
+    "F.Cu": [
+      0.17468,
+      "VBAT (-4.53, 2.85)->(-4.04, 3.34)",
+      "via 14 (-4.78, 3.54)"
+    ],
+    "B.Cu": [
+      0.22,
+      "TP2.1",
+      "VBAT (-12.6, 1.59)->(-12.6, 4.8)"
+    ]
+  },
+  "zip_sha256": "dd5e850e1b84283ba7b24a87a2cafa6b4faf5dc0e448157166f208ebcab382c8"
+}

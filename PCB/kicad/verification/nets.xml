@@ -1,0 +1,131 @@
+<?xml version='1.0' encoding='utf-8'?>
+<nets>
+    <net code="1" name="BOOT">
+      <node ref="TP5" pin="1" pintype="passive" />
+      <node ref="U1" pin="17" pinfunction="PB22/BOOT" pintype="bidirectional" />
+    </net>
+    <net code="2" name="GND">
+      <node ref="BT1" pin="3" pinfunction="-" pintype="power_out" />
+      <node ref="C1" pin="2" pintype="passive" />
+      <node ref="C2" pin="2" pintype="passive" />
+      <node ref="C3" pin="2" pintype="passive" />
+      <node ref="C4" pin="2" pintype="passive" />
+      <node ref="C5" pin="1" pintype="passive" />
+      <node ref="D1" pin="2" pinfunction="A" pintype="passive" />
+      <node ref="J2" pin="1" pintype="passive" />
+      <node ref="NT1" pin="2" pintype="passive" />
+      <node ref="Q1" pin="2" pinfunction="S" pintype="passive" />
+      <node ref="R1" pin="1" pintype="passive" />
+      <node ref="TP2" pin="1" pintype="passive" />
+      <node ref="U1" pin="29" pinfunction="EP/GND" pintype="power_in" />
+      <node ref="Y1" pin="2" pintype="passive" />
+      <node ref="Y1" pin="4" pintype="passive" />
+    </net>
+    <net code="3" name="PWM_BUZ">
+      <node ref="Q1" pin="1" pinfunction="G" pintype="input" />
+      <node ref="R1" pin="2" pintype="passive" />
+      <node ref="U1" pin="28" pinfunction="PA12/PWM4" pintype="output" />
+    </net>
+    <net code="4" name="PZ_SW">
+      <node ref="D1" pin="1" pinfunction="K" pintype="passive" />
+      <node ref="J1" pin="1" pintype="passive" />
+      <node ref="L2" pin="1" pintype="passive" />
+      <node ref="Q1" pin="3" pinfunction="D" pintype="passive" />
+    </net>
+    <net code="5" name="RF_ANT">
+      <node ref="C6" pin="1" pintype="passive" />
+      <node ref="U1" pin="21" pinfunction="ANT" pintype="bidirectional" />
+    </net>
+    <net code="6" name="RF_FEED">
+      <node ref="C6" pin="2" pintype="passive" />
+      <node ref="NT1" pin="1" pintype="passive" />
+    </net>
+    <net code="7" name="USB_DM">
+      <node ref="TP3" pin="1" pintype="passive" />
+      <node ref="U1" pin="13" pinfunction="PB10/UD-" pintype="bidirectional" />
+    </net>
+    <net code="8" name="USB_DP">
+      <node ref="TP4" pin="1" pintype="passive" />
+      <node ref="U1" pin="12" pinfunction="PB11/UD+" pintype="bidirectional" />
+    </net>
+    <net code="9" name="VBAT">
+      <node ref="BT1" pin="1" pinfunction="+L" pintype="power_out" />
+      <node ref="BT1" pin="2" pinfunction="+R" pintype="passive" />
+      <node ref="C1" pin="1" pintype="passive" />
+      <node ref="C2" pin="1" pintype="passive" />
+      <node ref="C5" pin="2" pintype="passive" />
+      <node ref="L2" pin="2" pintype="passive" />
+      <node ref="TP1" pin="1" pintype="passive" />
+      <node ref="U1" pin="5" pinfunction="VIO33" pintype="power_in" />
+    </net>
+    <net code="10" name="VDC_BUS">
+      <node ref="C3" pin="1" pintype="passive" />
+      <node ref="L1" pin="1" pintype="passive" />
+      <node ref="U1" pin="22" pinfunction="VDCIA" pintype="passive" />
+      <node ref="U1" pin="3" pinfunction="VDCID" pintype="passive" />
+    </net>
+    <net code="11" name="VINTA">
+      <node ref="C4" pin="1" pintype="passive" />
+      <node ref="U1" pin="20" pinfunction="VINTA" pintype="power_out" />
+    </net>
+    <net code="12" name="VSW">
+      <node ref="L1" pin="2" pintype="passive" />
+      <node ref="U1" pin="4" pinfunction="VSW" pintype="power_out" />
+    </net>
+    <net code="13" name="X32MI">
+      <node ref="U1" pin="19" pinfunction="X32MI" pintype="input" />
+      <node ref="Y1" pin="1" pintype="passive" />
+    </net>
+    <net code="14" name="X32MO">
+      <node ref="U1" pin="18" pinfunction="X32MO" pintype="output" />
+      <node ref="Y1" pin="3" pintype="passive" />
+    </net>
+    <net code="15" name="unconnected-(U1-PA4-Pad23)">
+      <node ref="U1" pin="23" pinfunction="PA4" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="16" name="unconnected-(U1-PA5-Pad24)">
+      <node ref="U1" pin="24" pinfunction="PA5" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="17" name="unconnected-(U1-PA8-Pad6)">
+      <node ref="U1" pin="6" pinfunction="PA8" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="18" name="unconnected-(U1-PA9-Pad7)">
+      <node ref="U1" pin="7" pinfunction="PA9" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="19" name="unconnected-(U1-PA10{slash}X32KI-Pad2)">
+      <node ref="U1" pin="2" pinfunction="PA10/X32KI" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="20" name="unconnected-(U1-PA11{slash}X32KO-Pad1)">
+      <node ref="U1" pin="1" pinfunction="PA11/X32KO" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="21" name="unconnected-(U1-PA13-Pad27)">
+      <node ref="U1" pin="27" pinfunction="PA13" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="22" name="unconnected-(U1-PA14-Pad26)">
+      <node ref="U1" pin="26" pinfunction="PA14" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="23" name="unconnected-(U1-PA15-Pad25)">
+      <node ref="U1" pin="25" pinfunction="PA15" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="24" name="unconnected-(U1-PB4-Pad15)">
+      <node ref="U1" pin="15" pinfunction="PB4" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="25" name="unconnected-(U1-PB7-Pad14)">
+      <node ref="U1" pin="14" pinfunction="PB7" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="26" name="unconnected-(U1-PB12-Pad11)">
+      <node ref="U1" pin="11" pinfunction="PB12" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="27" name="unconnected-(U1-PB13-Pad10)">
+      <node ref="U1" pin="10" pinfunction="PB13" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="28" name="unconnected-(U1-PB14-Pad9)">
+      <node ref="U1" pin="9" pinfunction="PB14" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="29" name="unconnected-(U1-PB15-Pad8)">
+      <node ref="U1" pin="8" pinfunction="PB15" pintype="bidirectional+no_connect" />
+    </net>
+    <net code="30" name="unconnected-(U1-PB23{slash}RST-Pad16)">
+      <node ref="U1" pin="16" pinfunction="PB23/RST" pintype="bidirectional+no_connect" />
+    </net>
+  </nets>

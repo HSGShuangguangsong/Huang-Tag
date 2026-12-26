@@ -1,0 +1,3 @@
+cryptography>=43,<52
+intelhex==2.3.0
+pyelftools>=0.31,<1

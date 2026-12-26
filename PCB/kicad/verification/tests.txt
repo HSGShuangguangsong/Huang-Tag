@@ -1,0 +1,11 @@
+test_missing_ifa_short (test_fabrication.ProductionChecks.test_missing_ifa_short) ... ok
+test_rear_rf_copper (test_fabrication.ProductionChecks.test_rear_rf_copper) ... ok
+test_release (test_fabrication.ProductionChecks.test_release) ... ok
+test_supply_open (test_fabrication.ProductionChecks.test_supply_open) ... ok
+test_usb_short (test_fabrication.ProductionChecks.test_usb_short) ... ok
+test_wrong_smt_rotation (test_fabrication.ProductionChecks.test_wrong_smt_rotation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.360s
+
+OK
