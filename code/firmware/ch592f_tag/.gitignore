@@ -5,3 +5,5 @@ __pycache__/
 *.key
 *.p12
 *.pfx
+dist/HuangTag_R11_Starter_*.zip
+dist/*.pending

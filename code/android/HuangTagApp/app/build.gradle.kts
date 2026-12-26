@@ -13,8 +13,8 @@ android {
         applicationId = "com.huangtag.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.3-LiquidGlass-H"
+        versionCode = 6
+        versionName = "2.4-LiquidGlass-H"
     }
 
     buildTypes {
@@ -22,6 +22,11 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+    testOptions.unitTests.all {
+        it.inputs.property("localFirmwareServer", providers.environmentVariable("HT_TEST_MANIFEST_URL").orElse(""))
+        it.inputs.files(fileTree("../../../firmware/ch592f_tag/dist/ota") { include("*.json", "*.bin") })
+        it.inputs.files(fileTree("../../../firmware/ch592f_tag/.build") { include("bridge", "bridge.exe", "*.flash") })
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -48,5 +53,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }

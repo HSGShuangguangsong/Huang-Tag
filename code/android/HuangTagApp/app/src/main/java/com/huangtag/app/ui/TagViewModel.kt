@@ -16,8 +16,11 @@ import com.huangtag.app.data.TagCategory
 import com.huangtag.app.data.TagUiState
 import com.huangtag.app.update.AppCloudUpdater
 import com.huangtag.app.update.AppUpdateState
+import com.huangtag.app.update.GuideVideoState
 import com.huangtag.app.update.UpdateManifest
-import kotlinx.coroutines.Dispatchers
+import com.huangtag.app.update.TagFirmwareSource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,13 +28,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class TagViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext = application.applicationContext
     private val ble = TagBleManager(appContext)
     private val seasonStore = SeasonPrefsStore(appContext)
     private val updater = AppCloudUpdater(appContext)
+    private val firmware = TagFirmwareSource(appContext)
+    val firmwareUrl get() = firmware.savedUrl
 
     private val _seasonPreference = MutableStateFlow(seasonStore.loadPreference())
     val seasonPreference: StateFlow<SeasonPreference> = _seasonPreference.asStateFlow()
@@ -48,11 +52,33 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     private val _updateState = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
     val updateState: StateFlow<AppUpdateState> = _updateState.asStateFlow()
 
+    /** 严格遵循：无更新时不弹窗，只有确实检测到新版本（或正在下载/安装）时才弹出更新卡片。 */
+    private val _updateDialogVisible = MutableStateFlow(false)
+    val updateDialogVisible: StateFlow<Boolean> = _updateDialogVisible.asStateFlow()
+
+    /** 用户主动点「检查更新」且无新版本时，仅在按钮上给出温和提示，绝不弹窗打扰。 */
+    private val _inlineUpdateHint = MutableStateFlow<String?>(null)
+    val inlineUpdateHint: StateFlow<String?> = _inlineUpdateHint.asStateFlow()
+
+    private val _guideVideoState = MutableStateFlow<GuideVideoState>(GuideVideoState.Idle)
+    val guideVideoState: StateFlow<GuideVideoState> = _guideVideoState.asStateFlow()
+
     val currentVersionName: String = updater.currentVersionName()
+
+    private var hintClearJob: Job? = null
+    private var videoLoadJob: Job? = null
 
     private val hasPermissions = MutableStateFlow(false)
     private val btEnabled = MutableStateFlow(ble.isBluetoothEnabled())
     private val selectedAddr = MutableStateFlow<String?>(null)
+
+    init {
+        // 启动后静默检测一次云端版本：有新版本自动弹窗提醒，无新版本完全静默不打扰
+        viewModelScope.launch {
+            delay(1400L)
+            checkCloudUpdate(url = _manifestUrl.value, isManual = false)
+        }
+    }
 
     private data class CoreBleSnapshot(
         val hasPerm: Boolean,
@@ -90,34 +116,18 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         DetailSnapshot(conn, mode, auto, freq, ota)
     }
 
-    private data class PrefSnapshot(
-        val demo: Boolean,
-        val demoRssi: Int,
-        val haptic: Boolean,
-    )
-
-    private val prefFlow = combine(
-        ble.demoModeEnabled,
-        ble.demoSimulatedRssi,
-        ble.hapticEnabled,
-    ) { demo, rssi, haptic ->
-        PrefSnapshot(demo, rssi, haptic)
-    }
-
     val uiState: StateFlow<TagUiState> = combine(
         coreFlow,
         detailFlow,
-        prefFlow,
+        ble.hapticEnabled,
         ble.telemetry,
         ble.statusMessage,
-    ) { core, det, pref, tel, msg ->
+    ) { core, det, haptic, tel, msg ->
         TagUiState(
             hasBlePermissions = core.hasPerm,
             isBluetoothEnabled = core.isBtOn,
             isScanning = core.scanning,
-            demoModeEnabled = pref.demo,
-            demoSimulatedRssi = pref.demoRssi,
-            hapticEnabled = pref.haptic,
+            hapticEnabled = haptic,
             tags = core.tags,
             selectedAddress = core.selected,
             connectionState = det.conn,
@@ -149,15 +159,62 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         seasonStore.saveEffectsEnabled(enabled)
     }
 
-    fun checkCloudUpdate(url: String) {
-        _manifestUrl.value = url.trim()
+    fun checkCloudUpdate(url: String = _manifestUrl.value, isManual: Boolean = true) {
+        if (_updateState.value is AppUpdateState.Checking || _updateState.value is AppUpdateState.Downloading) {
+            if (_updateState.value is AppUpdateState.Downloading && isManual) {
+                _updateDialogVisible.value = true
+            }
+            return
+        }
+        // 如果已有检测好的新版本或待安装缓存，用户主动点「检查更新」时直接弹出更新卡片
+        if (isManual && (_updateState.value is AppUpdateState.Available || _updateState.value is AppUpdateState.ReadyToInstall)) {
+            _updateDialogVisible.value = true
+            return
+        }
+
+        val cleanUrl = url.trim().ifEmpty { AppCloudUpdater.DEFAULT_GITHUB_MANIFEST_URL }
+        _manifestUrl.value = cleanUrl
+        hintClearJob?.cancel()
+
         viewModelScope.launch {
             _updateState.value = AppUpdateState.Checking
-            _updateState.value = updater.checkForUpdate(url)
+            if (isManual) _inlineUpdateHint.value = "正在检查更新..."
+            val result = updater.checkForUpdate(cleanUrl)
+            _updateState.value = result
+            when (result) {
+                is AppUpdateState.Available -> {
+                    _inlineUpdateHint.value = null
+                    _updateDialogVisible.value = true
+                }
+                is AppUpdateState.UpToDate -> {
+                    // 无更新时不弹窗；仅在手动点击时给出简短的按钮行内反馈
+                    if (isManual) {
+                        showTransientInlineHint("当前已是最新版本 (v${result.versionName.substringBefore('-')})")
+                    }
+                }
+                is AppUpdateState.Error -> {
+                    if (isManual) {
+                        showTransientInlineHint("网络暂不可达，点击重试")
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    private fun showTransientInlineHint(msg: String) {
+        _inlineUpdateHint.value = msg
+        hintClearJob?.cancel()
+        hintClearJob = viewModelScope.launch {
+            delay(4200L)
+            if (_inlineUpdateHint.value == msg) {
+                _inlineUpdateHint.value = null
+            }
         }
     }
 
     fun downloadCloudUpdate(manifest: UpdateManifest) {
+        _updateDialogVisible.value = true
         viewModelScope.launch {
             _updateState.value = AppUpdateState.Downloading(0f, 0, 0)
             _updateState.value = updater.downloadApk(manifest) { prog ->
@@ -170,17 +227,35 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         val err = updater.launchInstaller(apkPath)
         if (err != null) {
             _updateState.value = AppUpdateState.Error(err)
+            _updateDialogVisible.value = true
         }
     }
 
-    fun dismissUpdateState() {
-        _updateState.value = AppUpdateState.Idle
+    fun dismissUpdateDialog() {
+        _updateDialogVisible.value = false
+    }
+
+    fun updateManifestUrl(url: String) {
+        val clean = url.trim().ifEmpty { AppCloudUpdater.DEFAULT_GITHUB_MANIFEST_URL }
+        _manifestUrl.value = clean
+        updater.saveManifestUrl(clean)
+    }
+
+    fun prepareGuideVideo(forceRefresh: Boolean = false) {
+        if (!forceRefresh && _guideVideoState.value is GuideVideoState.Ready) return
+        if (_guideVideoState.value is GuideVideoState.Downloading) return
+        videoLoadJob?.cancel()
+        videoLoadJob = viewModelScope.launch {
+            _guideVideoState.value = GuideVideoState.Downloading(0f, 0, 0)
+            _guideVideoState.value = updater.ensureGuideVideo(forceRefresh) { prog ->
+                _guideVideoState.value = prog
+            }
+        }
     }
 
     fun onPermissionsUpdated(granted: Boolean) {
         hasPermissions.value = granted
         btEnabled.value = ble.isBluetoothEnabled()
-        // 仅在首页且未进行蓝牙连接/OTA 时自动启动扫描，避免天玑/三星在选取 OTA 文件返回时误启扫描干扰连接
         if (granted && btEnabled.value && selectedAddr.value == null && ble.otaState.value !is OtaState.InProgress) {
             ble.startScan()
         }
@@ -209,24 +284,18 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun toggleDemoMode() {
-        ble.setDemoMode(!ble.demoModeEnabled.value)
-    }
-
-    fun updateDemoRssi(rssi: Int) {
-        ble.updateDemoSimulatedRssi(rssi)
-    }
-
     fun setHapticEnabled(enabled: Boolean) {
         ble.setHapticEnabled(enabled)
     }
 
     fun openTagDetail(address: String, autoRing: Boolean = false) {
+        if (ble.otaState.value is OtaState.InProgress) return
         selectedAddr.value = address.uppercase()
-        ble.connect(address, autoStartRadarRing = autoRing)
+        ble.connect(address, ringOnConnect = autoRing)
     }
 
     fun closeTagDetail() {
+        if (ble.otaState.value is OtaState.InProgress) return
         ble.disconnect()
         ble.clearOtaState()
         selectedAddr.value = null
@@ -244,6 +313,7 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removeSavedTag(address: String) {
+        if (ble.otaState.value is OtaState.InProgress) return
         ble.removeSavedTag(address)
         if (selectedAddr.value == address.uppercase()) {
             closeTagDetail()
@@ -266,15 +336,14 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         ble.refreshTelemetry()
     }
 
-    fun startOtaFromUri(uri: Uri) {
-        viewModelScope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            }
-            if (bytes == null || bytes.isEmpty()) return@launch
-            ble.startOtaUpgrade(bytes)
-        }
+    fun startOtaFromUri(uri: Uri) = ble.prepareFirmware { stage ->
+        stage("正在验证本地固件包")
+        firmware.fromFile(uri)
     }
+
+    fun checkFirmware(url: String) = ble.prepareFirmware { stage -> firmware.download(url, stage) }
+
+    fun confirmFirmware() = ble.startOtaUpgrade()
 
     fun dismissOtaStatus() {
         ble.clearOtaState()

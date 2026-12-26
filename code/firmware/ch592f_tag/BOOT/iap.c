@@ -32,7 +32,7 @@ static gattAttribute_t table[]={
 };
 static bStatus_t read_cb(uint16_t c,gattAttribute_t *a,uint8_t *p,uint16_t *n,uint16_t ofs,uint16_t max,uint8_t method){
     (void)c;(void)method;
-    if(a!=&table[2])return ATT_ERR_ATTR_NOT_FOUND;
+    if(a->type.len!=ATT_BT_UUID_SIZE || memcmp(a->type.uuid,uuid_c,2))return ATT_ERR_ATTR_NOT_FOUND;
     if(ofs || max<HT_REPLY)return ATT_ERR_INVALID_VALUE_SIZE;
     ht_reply(&tx,reply);
     memcpy(p,reply,HT_REPLY);*n=HT_REPLY;
@@ -40,7 +40,7 @@ static bStatus_t read_cb(uint16_t c,gattAttribute_t *a,uint8_t *p,uint16_t *n,ui
 }
 static bStatus_t write_cb(uint16_t c,gattAttribute_t *a,uint8_t *p,uint16_t n,uint16_t ofs,uint8_t method){
     (void)c;(void)method;
-    if(a!=&table[2])return ATT_ERR_ATTR_NOT_FOUND;
+    if(a->type.len!=ATT_BT_UUID_SIZE || memcmp(a->type.uuid,uuid_c,2))return ATT_ERR_ATTR_NOT_FOUND;
     if(ofs || n<4 || n>HT_CHUNK+4)return ATT_ERR_INVALID_VALUE_SIZE;
     if(ht_committed(&tx) || tx.eraseLeft)return ATT_ERR_UNLIKELY;
     ht_frame(&tx,p,n);

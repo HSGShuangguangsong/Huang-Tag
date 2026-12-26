@@ -91,10 +91,12 @@ class MainActivity : ComponentActivity() {
             val effectsEnabled by viewModel.effectsEnabled.collectAsState()
             val manifestUrl by viewModel.manifestUrl.collectAsState()
             val updateState by viewModel.updateState.collectAsState()
+            val updateDialogVisible by viewModel.updateDialogVisible.collectAsState()
+            val inlineUpdateHint by viewModel.inlineUpdateHint.collectAsState()
+            val guideVideoState by viewModel.guideVideoState.collectAsState()
 
             val view = LocalView.current
             LaunchedEffect(activeSeason) {
-                // 随春夏亮色 / 秋冬暗色自动反转状态栏与导航栏图标颜色，适配全安卓品牌深浅系统栏
                 val controller = WindowCompat.getInsetsController(window, view)
                 controller.isAppearanceLightStatusBars = activeSeason.isLight
                 controller.isAppearanceLightNavigationBars = activeSeason.isLight
@@ -130,13 +132,21 @@ class MainActivity : ComponentActivity() {
                     effectsEnabled = effectsEnabled,
                     manifestUrl = manifestUrl,
                     updateState = updateState,
+                    updateDialogVisible = updateDialogVisible,
+                    inlineUpdateHint = inlineUpdateHint,
+                    guideVideoState = guideVideoState,
                     currentVersionName = viewModel.currentVersionName,
                     onSelectSeasonPreference = { viewModel.selectSeasonPreference(it) },
                     onToggleEffects = { viewModel.setEffectsEnabled(it) },
-                    onCheckCloudUpdate = { viewModel.checkCloudUpdate(it) },
+                    onManualCheckUpdate = { viewModel.checkCloudUpdate(isManual = true) },
+                    onSaveManifestUrlAndCheck = { url ->
+                        viewModel.updateManifestUrl(url)
+                        viewModel.checkCloudUpdate(url = url, isManual = true)
+                    },
                     onDownloadCloudUpdate = { viewModel.downloadCloudUpdate(it) },
                     onInstallCloudUpdate = { viewModel.installCloudUpdate(it) },
-                    onDismissUpdateState = { viewModel.dismissUpdateState() },
+                    onDismissUpdateDialog = { viewModel.dismissUpdateDialog() },
+                    onPrepareGuideVideo = { force -> viewModel.prepareGuideVideo(force) },
                     onRequestPermissions = { requestBlePermissions() },
                     onEnableBluetooth = {
                         try {
@@ -146,8 +156,6 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onToggleScan = { viewModel.toggleScan() },
-                    onToggleDemoMode = { viewModel.toggleDemoMode() },
-                    onDemoRssiChange = { viewModel.updateDemoRssi(it) },
                     onHapticToggle = { viewModel.setHapticEnabled(it) },
                     onOpenTag = { addr, autoRing -> viewModel.openTagDetail(addr, autoRing) },
                     onCloseDetail = { viewModel.closeTagDetail() },
@@ -158,6 +166,9 @@ class MainActivity : ComponentActivity() {
                     onSendBuzzerMode = { viewModel.sendBuzzerMode(it) },
                     onFrequencyChange = { hz, preview -> viewModel.setFrequencyHz(hz, preview) },
                     onRefreshTelemetry = { viewModel.refreshTelemetry() },
+                    firmwareUrl = viewModel.firmwareUrl,
+                    onCheckFirmware = viewModel::checkFirmware,
+                    onConfirmFirmware = viewModel::confirmFirmware,
                     onPickOtaFirmware = {
                         try {
                             otaFilePickerLauncher.launch(arrayOf("application/octet-stream", "*/*"))
@@ -195,7 +206,6 @@ class MainActivity : ComponentActivity() {
                 list.add(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            // Android 8.0 ~ 11 及部分鸿蒙 HarmonyOS 2/3/4 兼容层必须申请精确定位权限才能扫描 BLE 广播
             list.add(Manifest.permission.ACCESS_FINE_LOCATION)
             list.add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }

@@ -137,7 +137,9 @@ uint16_t Buzzer_ProcessStepMs(void)
         }
 
         uint32_t elapsed = (uint32_t)on_ms + (uint32_t)off_ms;
-        if (s_remain_ms <= elapsed)
+        /* Only schedule another pulse when the entire ON time fits.
+         * A long rapid sequence must never start a final pulse past its budget. */
+        if (s_remain_ms < elapsed + on_ms)
         {
             Buzzer_Stop();
             return 0;

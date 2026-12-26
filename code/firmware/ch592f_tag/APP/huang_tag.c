@@ -25,7 +25,7 @@ _Static_assert(sizeof adv==27,"HT manufacturer data");
 static uint8_t rsp[]={5,2,0x10,0xFF,0x0F,0x18};
 static void update(void) {
     uint8_t flags=0;
-    if(mv>=HT_BAT_MIN && !ota_pending)flags|=HUANG_TAG_FLAG_OTA_READY;
+    if(mv>=HT_BAT_MIN && mv<=3600 && !ota_pending)flags|=HUANG_TAG_FLAG_OTA_READY;
     if(pct<HUANG_TAG_BATT_LOW_PCT)flags|=HUANG_TAG_FLAG_LOW_BATT;
     if(Buzzer_IsActive())flags|=HUANG_TAG_FLAG_RINGING;
     adv[20]=flags;adv[21]=pct;adv[22]=LO_UINT16(mv);adv[23]=HI_UINT16(mv);
@@ -54,7 +54,7 @@ static bool request_ota(void){
     tmos_memcpy(&confirmed,ht_mapped(HT_OK_ADDR(HT_APP_BASE)),4);
     if(confirmed!=HT_GOOD)return false;
     sample();
-    if(mv<HT_BAT_MIN)return false;
+    if(mv<HT_BAT_MIN || mv>3600)return false;
     ota_pending=true;
     if(!tmos_start_task(task,RESET,MS1_TO_SYSTEM_TIME(600))){ota_pending=false;return false;}
     return true;
@@ -62,11 +62,11 @@ static bool request_ota(void){
 static void state(gapRole_States_t st,gapRoleEvent_t *e) {
     switch(st&GAPROLE_STATE_ADV_MASK){
     case GAPROLE_ADVERTISING:
-        if(services)tmos_start_task(task,CONFIRM,MS1_TO_SYSTEM_TIME(1400));
+        if(services && !tmos_start_task(task,CONFIRM,MS1_TO_SYSTEM_TIME(1400)))SYS_ResetExecute();
         break;
     case GAPROLE_CONNECTED:
         if(e)link=((gapEstLinkReqEvent_t*)e)->connectionHandle;
-        if(services)tmos_start_task(task,CONFIRM,MS1_TO_SYSTEM_TIME(1400));
+        if(services && !tmos_start_task(task,CONFIRM,MS1_TO_SYSTEM_TIME(1400)))SYS_ResetExecute();
         tmos_start_task(task,QUIET,MS1_TO_SYSTEM_TIME(300));
         break;
     case GAPROLE_WAITING:{
@@ -77,7 +77,10 @@ static void state(gapRole_States_t st,gapRoleEvent_t *e) {
         break;}
     case GAPROLE_ERROR:
         services=false;
+        tmos_stop_task(task,SOUND);
+        Buzzer_Stop();
         tmos_stop_task(task,CONFIRM);
+        SYS_ResetExecute();
         break;
     default:break;
     }
@@ -91,7 +94,7 @@ static uint16_t process(uint8_t id,uint16_t ev) {
     }
     if(ev&START){
         sample();
-        if(GAPRole_PeripheralStartDevice(id,NULL,&role)!=SUCCESS)services=false;
+        if(GAPRole_PeripheralStartDevice(id,NULL,&role)!=SUCCESS)SYS_ResetExecute();
         tmos_start_task(id,SAMPLE,MS1_TO_SYSTEM_TIME(60000));
         return ev^START;
     }

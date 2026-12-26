@@ -74,25 +74,27 @@ static bStatus_t tag_read_attr_cb(
     uint8_t *pValue, uint16_t *pLen, uint16_t offset, uint16_t maxLen, uint8_t method)
 {
     (void)connHandle; (void)method;
-    if(maxLen < 8) return ATT_ERR_INVALID_VALUE_SIZE;
     if (offset > 0) return ATT_ERR_ATTR_NOT_LONG;
     if (pAttr->type.len != ATT_BT_UUID_SIZE) return ATT_ERR_INVALID_HANDLE;
 
     uint16_t uuid = BUILD_UINT16(pAttr->type.uuid[0], pAttr->type.uuid[1]);
     if (uuid == HUANG_TAG_CHAR_BUZZER_UUID)
     {
+        if (maxLen < sizeof(s_buzz_val)) return ATT_ERR_INVALID_VALUE_SIZE;
         *pLen = sizeof(s_buzz_val);
         tmos_memcpy(pValue, s_buzz_val, sizeof(s_buzz_val));
         return SUCCESS;
     }
     if (uuid == HUANG_TAG_CHAR_TELEM_UUID)
     {
+        if (maxLen < sizeof(s_telem_val)) return ATT_ERR_INVALID_VALUE_SIZE;
         *pLen = sizeof(s_telem_val);
         tmos_memcpy(pValue, s_telem_val, sizeof(s_telem_val));
         return SUCCESS;
     }
     if (uuid == 0x2A19)
     {
+        if (maxLen < 1) return ATT_ERR_INVALID_VALUE_SIZE;
         *pLen = 1;
         pValue[0] = s_bas_level;
         return SUCCESS;
@@ -120,6 +122,7 @@ static bStatus_t tag_write_attr_cb(
         if (len < 1 || len == 3 || len > 4 || pValue[0] > 6) return ATT_ERR_INVALID_VALUE_SIZE;
         uint8_t mode = pValue[0];
         uint8_t timeout = (len >= 2) ? pValue[1] : 30;
+        if (!timeout || timeout > 30) timeout = 30;
         uint16_t freq = (len >= 4) ? BUILD_UINT16(pValue[2], pValue[3]) : 0;
 
         if (freq && (freq < HUANG_TAG_MIN_FREQ_HZ || freq > HUANG_TAG_MAX_FREQ_HZ)) return ATT_ERR_INVALID_VALUE;
@@ -175,6 +178,18 @@ bStatus_t HuangTagProfile_AddService(const huang_profile_cbs_t *cbs)
         GATT_MAX_ENCRYPT_KEY_SIZE, &s_tag_svc_cbs);
 }
 
+static void notify_value(uint16_t link, uint16_t handle, const uint8_t *value, uint16_t n)
+{
+    attHandleValueNoti_t noti;
+    noti.pValue = GATT_bm_alloc(link, ATT_HANDLE_VALUE_NOTI, n, NULL, 0);
+    if (noti.pValue == NULL) return;
+    noti.handle = handle;
+    noti.len = n;
+    tmos_memcpy(noti.pValue, value, n);
+    if (GATT_Notification(link, &noti, FALSE) != SUCCESS)
+        GATT_bm_free((gattMsg_t *)&noti, ATT_HANDLE_VALUE_NOTI);
+}
+
 void HuangTagProfile_UpdateTelemetry(
     uint16_t conn_handle,
     uint16_t battery_mv,
@@ -185,6 +200,7 @@ void HuangTagProfile_UpdateTelemetry(
     s_buzz_val[0] = buzz_mode;
     s_buzz_val[2] = LO_UINT16(freq_hz);
     s_buzz_val[3] = HI_UINT16(freq_hz);
+    const uint8_t old_level = s_bas_level;
     s_bas_level = battery_pct;
     s_telem_val[0] = LO_UINT16(battery_mv);
     s_telem_val[1] = HI_UINT16(battery_mv);
@@ -198,20 +214,9 @@ void HuangTagProfile_UpdateTelemetry(
     if (conn_handle == INVALID_CONNHANDLE) return;
 
     if (GATTServApp_ReadCharCfg(conn_handle, s_telem_cccd) & GATT_CLIENT_CFG_NOTIFY)
-    {
-        attHandleValueNoti_t noti;
-        noti.pValue = GATT_bm_alloc(conn_handle, ATT_HANDLE_VALUE_NOTI, sizeof(s_telem_val), NULL, 0);
-        if (noti.pValue != NULL)
-        {
-            noti.handle = s_tag_attr_tbl[4].handle;
-            noti.len = sizeof(s_telem_val);
-            tmos_memcpy(noti.pValue, s_telem_val, sizeof(s_telem_val));
-            if (GATT_Notification(conn_handle, &noti, FALSE) != SUCCESS)
-            {
-                GATT_bm_free((gattMsg_t *)&noti, ATT_HANDLE_VALUE_NOTI);
-            }
-        }
-    }
+        notify_value(conn_handle, s_tag_attr_tbl[4].handle, s_telem_val, sizeof(s_telem_val));
+    if (old_level != s_bas_level && (GATTServApp_ReadCharCfg(conn_handle, s_bas_cccd) & GATT_CLIENT_CFG_NOTIFY))
+        notify_value(conn_handle, s_bas_attr_tbl[2].handle, &s_bas_level, sizeof(s_bas_level));
 }
 
 void HuangTagProfile_Disconnect(uint16_t handle) {

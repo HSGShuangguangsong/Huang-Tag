@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -38,11 +39,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,9 +76,11 @@ data class GlassPalette(
     val lowerAmbient: Color,
     val edgeContrast: Color,
     val dialogBacking: Color,
+    val season: AppSeason = if (isLight) AppSeason.SPRING else AppSeason.WINTER,
 )
 
 val WinterGlassPalette = GlassPalette(
+    season = AppSeason.WINTER,
     isLight = false,
     backdrop = Color(0xFF040508),
     inkStrong = Color(0xFFFFFFFF),
@@ -88,7 +93,7 @@ val WinterGlassPalette = GlassPalette(
     danger = Color(0xFFFFB2A8),
     divider = Color(0x24FFFFFF),
     pillBody = Color(0x88090A0C),
-    heroBody = Color(0x701A1D24),
+    heroBody = Color(0x59171D29),
     panelBody = Color(0x90121419),
     controlBody = Color(0x88101217),
     lowerAmbient = Color(0xFFBBCDF5),
@@ -97,13 +102,14 @@ val WinterGlassPalette = GlassPalette(
 )
 
 val AutumnGlassPalette = WinterGlassPalette.copy(
+    season = AppSeason.AUTUMN,
     backdrop = Color(0xFF090707),
     accent = Color(0xFFF3D1AA),
     positive = Color(0xFFADF0D0),
     warning = Color(0xFFFFD494),
     danger = Color(0xFFFFAD9E),
     pillBody = Color(0x8A120C0A),
-    heroBody = Color(0x74211713),
+    heroBody = Color(0x60261811),
     panelBody = Color(0x9219120F),
     controlBody = Color(0x8A17100D),
     lowerAmbient = Color(0xFFE7AA7A),
@@ -111,6 +117,7 @@ val AutumnGlassPalette = WinterGlassPalette.copy(
 )
 
 val SpringGlassPalette = GlassPalette(
+    season = AppSeason.SPRING,
     isLight = true,
     backdrop = Color(0xFFFBF6F9),
     inkStrong = Color(0xFF141118),
@@ -123,7 +130,7 @@ val SpringGlassPalette = GlassPalette(
     danger = Color(0xFFD44352),
     divider = Color(0x22261926),
     pillBody = Color(0xB8FFFFFF),
-    heroBody = Color(0xAAFFFFFF),
+    heroBody = Color(0x68FFFAFC),
     panelBody = Color(0xC2FFFFFF),
     controlBody = Color(0xCCFFFFFF),
     lowerAmbient = Color(0xFFF4B4CE),
@@ -132,6 +139,7 @@ val SpringGlassPalette = GlassPalette(
 )
 
 val SummerGlassPalette = GlassPalette(
+    season = AppSeason.SUMMER,
     isLight = true,
     backdrop = Color(0xFFF3FAFD),
     inkStrong = Color(0xFF0E1822),
@@ -144,7 +152,7 @@ val SummerGlassPalette = GlassPalette(
     danger = Color(0xFFD34452),
     divider = Color(0x20142A3E),
     pillBody = Color(0xB8FFFFFF),
-    heroBody = Color(0xAAFFFFFF),
+    heroBody = Color(0x64F6FDFF),
     panelBody = Color(0xC2FFFFFF),
     controlBody = Color(0xCCFFFFFF),
     lowerAmbient = Color(0xFF9EDAF4),
@@ -244,26 +252,70 @@ internal fun Modifier.liquidGlass(
         GlassStyle.ControlButton -> palette.controlBody
     }
 
-    val dx = .18f / w
-    val dy = .82f / h
+    val dx = (if (hero) .34f else .18f) / w
+    val dy = (if (hero) .66f else .82f) / h
     val end = Offset(dx, dy) / (dx * dx + dy * dy)
     val depth = minOf(if (hero) 11.dp.toPx() else 8.dp.toPx(), minOf(w, h) * .30f)
     val edgeWidth = if (pill || control) borderWidth * .85f else borderWidth
     val outer = Stroke(2f * edgeWidth.toPx().coerceAtLeast(1f))
 
-    if (palette.isLight) {
+    if (hero) {
+        // Leave the centre clear. The upper lip catches the sky, the foot picks up the wallpaper.
+        val day = palette.isLight
+        val sky = if (day) Color.White else lerp(palette.lowerAmbient, Color.White, .66f)
+        val bounce = accent ?: palette.lowerAmbient
+        val reflection = Brush.radialGradient(
+            0f to sky.copy(alpha = if (day) .64f else .13f),
+            1f to sky.copy(alpha = 0f),
+            center = Offset(.18f * w, -.09f * h), radius = maxOf(w * .66f, h * .74f),
+        )
+        val lower = Brush.radialGradient(
+            0f to bounce.copy(alpha = if (accent != null) .24f else if (day) .15f else .11f),
+            1f to bounce.copy(alpha = 0f),
+            center = Offset(.78f * w, 1.09f * h), radius = maxOf(w * .68f, h * .74f),
+        )
+        val edge = if (day) palette.edgeContrast else palette.lowerAmbient
+        val bevel = Brush.verticalGradient(
+            0f to sky.copy(alpha = if (day) .76f else .21f),
+            .38f to sky.copy(alpha = .04f),
+            1f to edge.copy(alpha = if (day) .10f else .14f),
+        )
+        val rim = Brush.linearGradient(
+            0f to sky.copy(alpha = if (day) .94f else .78f),
+            .16f to sky.copy(alpha = if (day) .84f else .42f),
+            .37f to edge.copy(alpha = .20f),
+            .61f to edge.copy(alpha = .13f),
+            .82f to bounce.copy(alpha = .36f),
+            .95f to sky.copy(alpha = if (day) .92f else .56f),
+            1f to edge.copy(alpha = .25f),
+            start = Offset.Zero, end = end,
+        )
+        val soft = Stroke(2f * depth)
+        val inner = Stroke(.95f * depth)
+        val lip = Stroke(.36f * depth)
+        onDrawWithContent {
+            drawRect(body)
+            drawRect(reflection)
+            drawRect(lower)
+            drawOutline(outline, bevel, .12f, soft)
+            drawOutline(outline, bevel, .19f, inner)
+            drawOutline(outline, bevel, .32f, lip)
+            drawContent()
+            drawOutline(outline, rim, style = outer)
+        }
+    } else if (palette.isLight) {
         val light = Brush.verticalGradient(
             0f to Color(0xE8FFFFFF),
-            .16f to Color(if (hero) 0x66FFFFFF else 0x45FFFFFF),
+            .16f to Color(0x45FFFFFF),
             .58f to Color(0x14FFFFFF),
-            .88f to palette.lowerAmbient.copy(alpha = if (hero) .18f else .12f),
+            .88f to palette.lowerAmbient.copy(alpha = .12f),
             1f to palette.lowerAmbient.copy(alpha = if (control) .24f else .16f),
         )
         val reflection = Brush.radialGradient(
-            0f to Color.White.copy(alpha = if (hero) .78f else .52f),
+            0f to Color.White.copy(alpha = .52f),
             1f to Color.Transparent,
             center = Offset(w * .20f, -.08f * h),
-            radius = if (hero) w * .85f else h * .95f,
+            radius = h * .95f,
         )
         val lower = Brush.radialGradient(
             colors = listOf(
@@ -271,7 +323,6 @@ internal fun Modifier.liquidGlass(
                     alpha = when {
                         accent != null && control -> .22f
                         accent != null -> .16f
-                        hero -> .20f
                         else -> .14f
                     }
                 ),
@@ -317,19 +368,18 @@ internal fun Modifier.liquidGlass(
             0f to Color(0x0BFFFFFF), .07f to Color(0x03FFFFFF), .19f to Color.Transparent,
             .72f to Color.Transparent, .93f to Color(0x05DDE5FC), 1f to Color(0x0DDDE5FC),
         ) else Brush.verticalGradient(
-            0f to Color(0x18FFFFFF), .15f to Color(if (hero) 0x0EFFFFFF else 0x06FFFFFF),
+            0f to Color(0x18FFFFFF), .15f to Color(0x06FFFFFF),
             .52f to Color(0x06FFFFFF), .8f to Color(0x04CEDAFF), 1f to Color(0x166B7B9A),
         )
         val reflection = Brush.radialGradient(
-            0f to Color.White.copy(alpha = if (hero) .14f else if (pill) .015f else .035f), 1f to Color.Transparent,
-            center = Offset(w * .18f, -.05f * h), radius = if (hero) w * .80f else h * .86f,
+            0f to Color.White.copy(alpha = if (pill) .015f else .035f), 1f to Color.Transparent,
+            center = Offset(w * .18f, -.05f * h), radius = h * .86f,
         )
         val lower = Brush.radialGradient(
             colors = listOf(
                 (accent ?: palette.lowerAmbient).copy(alpha = when {
                     accent != null && control -> .23f
                     accent != null -> .15f
-                    hero -> .14f
                     pill -> .046f
                     else -> .064f
                 }),
@@ -469,16 +519,167 @@ fun LiquidGlassIconButton(
     )
 }
 
-private data class Finish(val key: Color, val face: Color, val shadow: Color)
+// The face, turned sidewall and inlay reflect the same studio light as the hero glass.
+private data class Finish(
+    val key: Color,
+    val face: Color,
+    val shade: Color,
+    val wall: Color,
+    val engraving: Color,
+    val glint: Color,
+    val contact: Color,
+)
 
-private fun finish(category: TagCategory, online: Boolean): Finish = when {
-    !online -> Finish(Color(0xFF9B9CA0), Color(0xFF62646A), Color(0xFF303239))
-    else -> when (category) {
-        TagCategory.KEYS -> Finish(Color(0xFFF8F5F1), Color(0xFFC8C3BD), Color(0xFF777373))
-        TagCategory.BAG -> Finish(Color(0xFFE2EAF6), Color(0xFF9BA9BC), Color(0xFF50596C))
-        TagCategory.WALLET -> Finish(Color(0xFFE5ECE4), Color(0xFFA5B3A6), Color(0xFF535F58))
-        TagCategory.REMOTE -> Finish(Color(0xFFF0E6F4), Color(0xFFB6ACBD), Color(0xFF6C6179))
-        TagCategory.OTHER -> Finish(Color(0xFFECEFF3), Color(0xFFBABEC6), Color(0xFF656976))
+private fun AppSeason.finish(category: TagCategory, online: Boolean): Finish {
+    val material = when (this) {
+        AppSeason.SPRING -> if (online) Finish(
+            Color(0xFFFFFEFB), Color(0xFFFFDFE8), Color(0xFFE7BACA), Color(0xFFB78594),
+            Color(0xFF994F61), Color(0xFFF6B9A9), Color(0xFF96526B),
+        ) else Finish(
+            Color.White, Color(0xFFFFF2F5), Color(0xFFF0D6E0), Color(0xFFC39FAE),
+            Color(0xFF986D7E), Color(0xFFE3B8BC), Color(0xFF986479),
+        )
+        AppSeason.SUMMER -> if (online) Finish(
+            Color.White, Color(0xFFD9F2FF), Color(0xFFAED0E8), Color(0xFF7497B5),
+            Color(0xFF41688E), Color(0xFF9CD5F5), Color(0xFF426F95),
+        ) else Finish(
+            Color.White, Color(0xFFEEF9FF), Color(0xFFD1E8F4), Color(0xFF93B4CB),
+            Color(0xFF62839C), Color(0xFFBBDEEF), Color(0xFF517F9A),
+        )
+        AppSeason.AUTUMN -> if (online) Finish(
+            Color(0xFFFFECCA), Color(0xFFCB956C), Color(0xFF905C40), Color(0xFF58331F),
+            Color(0xFF663515), Color(0xFFFFCE83), Color(0xFF170A04),
+        ) else Finish(
+            Color(0xFFAB9181), Color(0xFF715749), Color(0xFF4F392E), Color(0xFF36241C),
+            Color(0xFF382119), Color(0xFFE7B485), Color(0xFF160B06),
+        )
+        AppSeason.WINTER -> if (online) Finish(
+            Color(0xFFF6FAFF), Color(0xFFABBBD2), Color(0xFF6E809C), Color(0xFF3C4A63),
+            Color(0xFF374762), Color(0xFFD9EBFF), Color(0xFF050914),
+        ) else Finish(
+            Color(0xFF8B9BB4), Color(0xFF4D5C73), Color(0xFF303C53), Color(0xFF1F2738),
+            Color(0xFF202B40), Color(0xFFB5CBE7), Color(0xFF030712),
+        )
+    }
+
+    // Keep the light source and its reflection on the H constant across categories.
+    val tint = when (category) {
+        TagCategory.KEYS -> Color(0xFFFFD5AB)
+        TagCategory.BAG -> Color(0xFF719EE7)
+        TagCategory.WALLET -> Color(0xFF87CFBA)
+        TagCategory.REMOTE -> Color(0xFFCF90DE)
+        TagCategory.OTHER -> return material
+    }
+    val amount = if (online) .095f else .045f
+    return material.copy(
+        face = lerp(material.face, tint, amount),
+        shade = lerp(material.shade, tint, amount),
+        wall = lerp(material.wall, tint, amount * .5f),
+    )
+}
+
+private fun Modifier.hardwareShell(material: Finish, palette: GlassPalette, online: Boolean) = drawWithCache {
+    val side = size.minDimension * .78f
+    val base = Offset((size.width - side) / 2f, (size.height - side) / 2f - .018f * side)
+    fun at(x: Float, y: Float) = base + Offset(x * side, y * side)
+    val radius = side * (9.5f / 33.2f)
+    val body = Size(side, side)
+    val corner = CornerRadius(radius)
+    val inset = .014f * side
+    val face = Size(side - 2 * inset, side - 2 * inset)
+    val faceRadius = CornerRadius(radius - inset)
+    val origin = base + Offset(inset, inset)
+    val day = palette.isLight
+
+    // A narrow contact shadow sits inside a softer, tinted reflection on the glass.
+    val contact = at(.51f, 1.04f)
+    val shadow = Brush.radialGradient(
+        0f to material.contact, .55f to material.contact.copy(alpha = .54f),
+        1f to material.contact.copy(alpha = 0f),
+        center = contact, radius = .60f * side,
+    )
+    val wall = Brush.horizontalGradient(
+        0f to material.wall, .09f to material.shade, .26f to material.wall,
+        .63f to material.wall, .89f to material.shade, 1f to material.wall,
+        startX = base.x, endX = base.x + side,
+    )
+    val bevel = Brush.linearGradient(
+        0f to material.wall, .14f to material.key, .36f to material.shade,
+        .55f to material.wall, .72f to material.face, .86f to material.shade, 1f to material.wall,
+        start = base, end = at(.86f, 1f),
+    )
+    val enamel = Brush.radialGradient(
+        0f to material.key, .30f to lerp(material.key, material.face, .46f),
+        .65f to material.face, 1f to material.shade,
+        center = at(.29f, .08f), radius = side * 1.04f,
+    )
+    // The soft band tracks the diagonal reflection in the wallpaper's crystal H.
+    val reflection = Brush.linearGradient(
+        0f to material.key.copy(alpha = 0f),
+        .37f to material.key.copy(alpha = 0f),
+        .49f to material.key.copy(alpha = if (day) .46f else .28f),
+        .68f to material.key.copy(alpha = 0f),
+        1f to palette.lowerAmbient.copy(alpha = .22f),
+        start = base, end = at(.72f, 1.10f),
+    )
+    val roll = Brush.verticalGradient(
+        0f to material.key.copy(alpha = .85f), .06f to material.key.copy(alpha = 0f),
+        .80f to material.wall.copy(alpha = 0f), .94f to material.wall.copy(alpha = .12f),
+        1f to material.wall.copy(alpha = .54f),
+        startY = origin.y, endY = origin.y + face.height,
+    )
+    // Fine satin striations only on polished titanium. One tiled shader, no per-line draw loop.
+    val grain = if (online && !day) Brush.verticalGradient(
+        0f to material.key.copy(alpha = .04f), .13f to material.wall.copy(alpha = .045f),
+        .28f to Color.Transparent, .46f to material.key.copy(alpha = .025f),
+        .72f to material.wall.copy(alpha = .03f), .85f to Color.Transparent,
+        1f to material.key.copy(alpha = .04f),
+        startY = origin.y, endY = origin.y + 11f, tileMode = TileMode.Repeated,
+    ) else null
+    val hairline = Stroke(side * .006f)
+    val logo = monogramPath(at(.5f, .445f), side * .286f)
+    val specular = lerp(material.glint, Color.White, if (online) .87f else .35f)
+    val cut = Brush.verticalGradient(
+        listOf(material.engraving, material.shade, specular),
+        startY = at(0f, .30f).y, endY = at(0f, .59f).y,
+    )
+    val cutStroke = Stroke(side * .013f)
+    val engraving = Brush.linearGradient(
+        0f to material.engraving, .32f to lerp(material.engraving, material.glint, .36f),
+        .46f to material.glint, .52f to specular, .57f to material.glint,
+        .75f to material.engraving, 1f to material.glint,
+        start = at(.38f, .29f), end = at(.62f, .60f),
+    )
+    val port = at(.5f, .754f)
+    val bore = side * .9f / 33.2f // Ø1.8 mm in a 33.2 mm shell.
+    val chamfer = Brush.verticalGradient(
+        listOf(material.engraving, material.glint, specular),
+        startY = port.y - bore, endY = port.y + bore,
+    )
+    val led = at(.5f, .16f)
+    onDrawBehind {
+        scale(1f, .19f, pivot = contact) {
+            drawCircle(shadow, side * .60f, contact, alpha = if (day) .22f else .46f)
+        }
+        scale(.78f, .068f, pivot = contact) {
+            drawCircle(shadow, side * .60f, contact, alpha = if (day) .37f else .72f)
+        }
+        drawRoundRect(wall, at(0f, .038f), body, corner)
+        drawRoundRect(bevel, base, body, corner)
+        drawRoundRect(enamel, origin, face, faceRadius)
+        drawRoundRect(reflection, origin, face, faceRadius, alpha = if (online) 1f else .38f)
+        if (grain != null) drawRoundRect(grain, origin, face, faceRadius)
+        drawRoundRect(roll, origin, face, faceRadius)
+        drawRoundRect(material.key, origin, face, faceRadius, alpha = .56f, style = hairline)
+        if (day) drawRoundRect(material.wall, base, body, corner, alpha = .42f, style = hairline)
+
+        drawPath(logo, cut, style = cutStroke)
+        drawPath(logo, engraving, alpha = if (online) 1f else .78f)
+        drawCircle(chamfer, bore * 1.36f, port)
+        drawCircle(Color(0xFF202126), bore, port)
+        drawCircle(Color(0xFF07080A), bore * .74f, port - Offset(0f, bore * .15f))
+        drawCircle(material.engraving, side * .013f, led, alpha = .58f)
+        if (online) drawCircle(if (day) palette.positive else Color.White, side * .0095f, led)
     }
 }
 
@@ -487,77 +688,16 @@ fun HuangTagHardwareRender(
     category: TagCategory,
     isRinging: Boolean,
     isOnline: Boolean,
-    modifier: Modifier = Modifier.size(116.dp),
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalGlassPalette.current
-    val metal = remember(category, isOnline) { finish(category, isOnline) }
+    val material = remember(palette.season, category, isOnline) {
+        palette.season.finish(category, isOnline)
+    }
+    // Fade the assembled shell as one layer so its sidewall cannot bleed through the face.
+    val opacity = if (isOnline) 1f else if (palette.isLight) .78f else .91f
     Box(modifier) {
-        Box(Modifier.matchParentSize().drawWithCache {
-            val side = size.minDimension * .78f
-            val base = Offset((size.width - side) / 2f, (size.height - side) / 2f - .018f * side)
-            val radius = side * (9.5f / 33.2f)
-            fun at(x: Float, y: Float) = base + Offset(x * side, y * side)
-            val edge = Brush.linearGradient(
-                0f to Color.White, .18f to metal.face, .51f to metal.shadow,
-                .77f to metal.face, 1f to metal.shadow, start = base, end = at(.8f, 1f),
-            )
-            val enamel = Brush.radialGradient(
-                0f to Color.White, .23f to metal.key, .72f to metal.face, 1f to metal.shadow,
-                center = at(.33f, .09f), radius = 1.18f * side,
-            )
-            val roll = Brush.verticalGradient(
-                0f to Color(0xBFFFFFFF), .085f to Color.Transparent, .80f to Color.Transparent,
-                .956f to Color(0x14141A25), 1f to Color(0x6640424A),
-                startY = base.y, endY = at(0f, 1f).y,
-            )
-            val logo = monogramPath(at(.5f, .445f), side * .286f)
-            val engraving = Brush.linearGradient(
-                0f to metal.shadow, .41f to metal.shadow.copy(alpha = .72f),
-                .5f to metal.key, .71f to metal.shadow, 1f to metal.face,
-                start = at(.36f, .29f), end = at(.64f, .60f),
-            )
-            val port = at(.5f, .754f)
-            val bore = side * .9f / 33.2f // Ø1.8 mm in a 33.2 mm shell.
-            val chamfer = Brush.verticalGradient(
-                listOf(Color(0xFF5A595C), Color(0xFFECEEF4), Color.White),
-                startY = port.y - bore, endY = port.y + bore,
-            )
-            val contact = at(.50f, 1.035f)
-            val shadowBase = if (palette.isLight) Color(0x523B2D3A) else Color(0xAA000000)
-            val shadowMid = if (palette.isLight) Color(0x283B2D3A) else Color(0x66000000)
-            val shadow = Brush.radialGradient(
-                0f to shadowBase, .60f to shadowMid, 1f to Color.Transparent,
-                center = contact, radius = .61f * side,
-            )
-            val hairline = Stroke(side * .007f)
-            val lightOutline = Stroke(side * .008f)
-            onDrawBehind {
-                val shift = Offset(0f, .038f * side)
-                val body = Size(side, side)
-                val corner = CornerRadius(radius)
-                val inset = .016f * side
-                val face = Size(side - 2 * inset, side - 2 * inset)
-                val faceRadius = CornerRadius(radius - inset)
-                val origin = base + Offset(inset, inset)
-                scale(1f, .22f, pivot = contact) { drawCircle(shadow, side * .61f, contact) }
-                drawRoundRect(metal.shadow, base + shift, body, corner)
-                drawRoundRect(edge, base, body, corner)
-                drawRoundRect(enamel, origin, face, faceRadius)
-                drawRoundRect(roll, origin, face, faceRadius)
-                drawRoundRect(Color(0x66FFFFFF), origin, face, faceRadius, style = hairline)
-                if (palette.isLight) {
-                    drawRoundRect(palette.edgeContrast.copy(alpha = .24f), base, body, corner, style = lightOutline)
-                }
-                translate(top = side * .008f) { drawPath(logo, Color(0xAFFFFFFF)) }
-                drawPath(logo, engraving, alpha = .87f)
-                drawCircle(chamfer, bore * 1.36f, port)
-                drawCircle(Color(0xFF18191B), bore, port)
-                drawCircle(Color(0xFF07080A), bore * .74f, port - Offset(0f, bore * .15f))
-                val led = at(.5f, .16f)
-                drawCircle(metal.shadow, side * .013f, led, alpha = .58f)
-                if (isOnline) drawCircle(if (palette.isLight) palette.positive else Color.White, side * .0095f, led)
-            }
-        })
+        Box(Modifier.matchParentSize().alpha(opacity).hardwareShell(material, palette, isOnline))
         if (isRinging && isOnline) {
             val motion = rememberInfiniteTransition(label = "tagSound")
             val progress by motion.animateFloat(

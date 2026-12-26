@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- required="false" 避免部分定制 ROM / 鸿蒙 / 平板在安装器侧误拦截，运行时动态校验 BLE 能力 -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
@@ -12,7 +13,8 @@
     <!-- Android 12 ~ 16 (API 31-36) 骁龙 / 天玑 / 三星 One UI / 澎湃 OS / MagicOS / ColorOS / OriginOS 标准 BLE 权限 -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation" />
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!-- 倒车雷达触觉震动与低电 / OTA 通知 -->
@@ -25,6 +27,9 @@
 
     <application
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/backup_rules"
+        tools:targetApi="tiramisu"
         android:enableOnBackInvokedCallback="true"
         android:icon="@drawable/ic_tag"
         android:label="@string/app_name"

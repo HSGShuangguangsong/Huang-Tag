@@ -70,7 +70,7 @@ class TagProtocolTest {
         assertArrayEquals(byteArrayOf(3, 30, 0, 0), cmdDefault)
 
         val cmdTuned = TagProtocol.encodeBuzzerCommand(BuzzerMode.RAPID, timeoutSec = 999, freqHz = 4060)
-        assertArrayEquals(byteArrayOf(4, 120, 0xDC.toByte(), 0x0F), cmdTuned)
+        assertArrayEquals(byteArrayOf(4, 30, 0xDC.toByte(), 0x0F), cmdTuned)
     }
 
     @Test
@@ -122,16 +122,41 @@ class TagProtocolTest {
 
     @Test
     fun wchOtaCommands_encodeCorrectLittleEndianHeaders() {
-        val erase = TagProtocol.buildOtaEraseCmd(0x00038000, 12)
+        val erase = TagProtocol.buildOtaEraseCmd(0x00040000, 12)
         assertArrayEquals(
-            byteArrayOf(TagProtocol.CMD_IAP_ERASE, 0x02, 0x00, 0x38, 0x0C, 0x00),
+            byteArrayOf(TagProtocol.CMD_IAP_ERASE, 0x02, 0x00, 0x40, 0x0C, 0x00),
             erase,
         )
-        val prom = TagProtocol.buildOtaProgramCmd(0x00038010, byteArrayOf(0xAA.toByte(), 0xBB.toByte()))
-        assertArrayEquals(
-            byteArrayOf(TagProtocol.CMD_IAP_PROM, 0x02, 0x01, 0x38, 0xAA.toByte(), 0xBB.toByte()),
-            prom,
-        )
+        val chunk = ByteArray(16) { it.toByte() }
+        assertArrayEquals(byteArrayOf(TagProtocol.CMD_IAP_PROM, 16, 1, 0x40) + chunk,
+            TagProtocol.buildOtaProgramCmd(0x40010, chunk))
+        assertArrayEquals(byteArrayOf(TagProtocol.CMD_IAP_VERIFY, 16, 1, 1) + chunk,
+            TagProtocol.buildOtaVerifyCmd(0x1010, chunk))
+        assertArrayEquals(byteArrayOf(TagProtocol.CMD_IAP_AUTH, 16, 7, 0) + chunk,
+            TagProtocol.buildOtaAuthCmd(112, chunk))
+        assertArrayEquals("OTA!".toByteArray(), TagProtocol.OTA_TRIGGER_MAGIC)
+        assertArrayEquals(byteArrayOf(0x84.toByte(), 0, 0, 0), TagProtocol.buildOtaInfoCmd())
+        assertArrayEquals(byteArrayOf(0x83.toByte(), 0, 0, 0), TagProtocol.buildOtaEndCmd())
+    }
+
+    @Test fun nearbyRing_isShortAndDistinctFromAutomaticRadar() {
+        assertArrayEquals(byteArrayOf(6, 3, 0xa0.toByte(), 0x0f),
+            TagProtocol.encodeBuzzerCommand(BuzzerMode.ALERT_TRIPLE, freqHz = 4000))
+        assertEquals(1, TagProtocol.ringTimeout(BuzzerMode.SINGLE_CHIRP))
+        assertEquals(30, TagProtocol.ringTimeout(BuzzerMode.MEDIUM))
+        assertEquals(0, TagProtocol.encodeBuzzerCommand(BuzzerMode.OFF)[0].toInt())
+        val f = RssiRadarFilter()
+        f.update(-80)
+        assertEquals(-74.0, f.update(-60).first, 1e-6)
+    }
+
+    @Test fun rejectsOldLayoutAndUnalignedChunks() {
+        for (base in listOf(0, 0x38000, 0x4e000, 0x50000, 0x40001, 0x400f0)) {
+            assertTrue(runCatching { TagProtocol.buildOtaProgramCmd(base, ByteArray(32)) }.isFailure)
+            assertTrue(runCatching { TagProtocol.buildOtaVerifyCmd(base, ByteArray(32)) }.isFailure)
+            assertTrue(runCatching { TagProtocol.buildOtaEraseCmd(base, 1) }.isFailure)
+        }
+        assertTrue(runCatching { TagProtocol.buildOtaAuthCmd(128, ByteArray(16)) }.isFailure)
     }
 
     @Test
@@ -180,9 +205,13 @@ class TagProtocolTest {
         assertEquals("https://example.com/releases/Huang-tag-v2.3.apk", parsed.apkUrl)
         assertEquals("abcdef1234", parsed.sha256)
 
-        val routes = AppCloudUpdater.buildCandidateUrls(AppCloudUpdater.DEFAULT_GITHUB_MANIFEST_URL)
-        assertTrue(routes.size >= 4)
-        assertEquals(AppCloudUpdater.DEFAULT_GITHUB_MANIFEST_URL, routes[0])
-        assertTrue(routes.any { it.contains("cdn.jsdelivr.net/gh/HSGShuangguangsong/Huang-Tag@main/code/android/update_manifest.json") })
+        val manifestRoutes = AppCloudUpdater.buildCandidateUrls(AppCloudUpdater.DEFAULT_GITHUB_MANIFEST_URL, preferCdnForBinary = false)
+        assertTrue(manifestRoutes.size >= 5)
+        assertTrue(manifestRoutes[0].startsWith("https://gh-proxy.com/"))
+        assertTrue(manifestRoutes.any { it.contains("testingcf.jsdelivr.net/gh/HSGShuangguangsong/Huang-Tag@main/code/android/update_manifest.json") })
+
+        val binaryRoutes = AppCloudUpdater.buildCandidateUrls(AppCloudUpdater.DEFAULT_GUIDE_VIDEO_URL, preferCdnForBinary = true)
+        assertTrue(binaryRoutes[0].startsWith("https://testingcf.jsdelivr.net/"))
+        assertTrue(binaryRoutes.any { it.startsWith("https://gh-proxy.com/") })
     }
 }

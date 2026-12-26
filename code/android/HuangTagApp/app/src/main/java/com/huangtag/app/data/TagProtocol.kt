@@ -8,7 +8,7 @@ import kotlin.math.pow
 /**
  * Huang-Tag BLE & WCH BLE OTA 通信协议定义（与 CH592F 固件字节级严格一致）。
  *
- * 协议规范参考: docs/architecture_and_protocol.md
+ * 签名升级协议与地址见 ch592f_tag/BOOT/ht_ota.c。
  */
 object TagProtocol {
     // 1. 标准蓝牙电池服务 (Battery Service)
@@ -42,6 +42,11 @@ object TagProtocol {
     const val MIN_FREQ_HZ: Int = 2500
     const val MAX_FREQ_HZ: Int = 5500
     const val DEFAULT_RING_TIMEOUT_SEC: Int = 30
+    fun ringTimeout(mode: BuzzerMode): Int = when (mode) {
+        BuzzerMode.ALERT_TRIPLE -> 3  // Three clusters of three chirps
+        BuzzerMode.OFF, BuzzerMode.SINGLE_CHIRP -> 1
+        else -> DEFAULT_RING_TIMEOUT_SEC
+    }
 
     // OTA 触发魔数 "OTA!"
     val OTA_TRIGGER_MAGIC: ByteArray = byteArrayOf(0x4F, 0x54, 0x41, 0x21)
@@ -53,9 +58,11 @@ object TagProtocol {
     const val CMD_IAP_END: Byte = 0x83.toByte()
     const val CMD_IAP_INFO: Byte = 0x84.toByte()
 
-    // Flash 备份分区布局 (ImageB staging area)
-    const val OTA_IMAGE_B_BASE_ADDR: Int = 0x00038000
-    const val OTA_MAX_IMAGE_BYTES: Int = 192 * 1024
+    // HTF1 为 R1.1 独立签名协议。仅能写入 IAP 指定的非活动槽。
+    const val CMD_IAP_AUTH: Byte = 0x85.toByte()
+    const val OTA_IMAGE_A_BASE_ADDR: Int = 0x00001000
+    const val OTA_IMAGE_B_BASE_ADDR: Int = 0x00040000
+    const val OTA_MAX_IMAGE_BYTES: Int = 56 * 1024
     const val OTA_MIN_IMAGE_BYTES: Int = 1024
     const val OTA_SECTOR_SIZE: Int = 4096
 
@@ -86,14 +93,14 @@ object TagProtocol {
 
     /**
      * 编码 0xFF11 蜂鸣控制特征值（4 字节）：[mode, timeoutSec, freqLo, freqHi]
-     * freqHz = 0 表示使用固件默认 4000Hz；传入 2500..5500 用于在线扫频找最响共鸣点。
+     * freqHz = 0 表示沿用标签当前频率（初始为 4000 Hz）；传入 2500..5500 用于在线扫频找最响共鸣点。
      */
     fun encodeBuzzerCommand(
         mode: BuzzerMode,
-        timeoutSec: Int = DEFAULT_RING_TIMEOUT_SEC,
+        timeoutSec: Int = ringTimeout(mode),
         freqHz: Int = 0,
     ): ByteArray {
-        val clampedTimeout = timeoutSec.coerceIn(1, 120)
+        val clampedTimeout = timeoutSec.coerceIn(1, 30)
         val clampedFreq = if (freqHz == 0) 0 else freqHz.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ)
         return byteArrayOf(
             mode.code.toByte(),
@@ -145,8 +152,7 @@ object TagProtocol {
             val vLo = table[i + 2]
             val pLo = table[i + 3]
             if (mv in vLo..vHi) {
-                val ratio = (mv - vLo).toDouble() / (vHi - vLo).toDouble()
-                return (pLo + ratio * (pHi - pLo)).toInt().coerceIn(0, 100)
+                return pLo + (mv - vLo) * (pHi - pLo) / (vHi - vLo)
             }
             i += 2
         }
@@ -173,7 +179,15 @@ object TagProtocol {
 
     fun buildOtaInfoCmd(): ByteArray = byteArrayOf(CMD_IAP_INFO, 0x00, 0x00, 0x00)
 
+    fun buildOtaAuthCmd(offset: Int, headerChunk: ByteArray): ByteArray {
+        require(offset in 0..112 && offset % 16 == 0 && headerChunk.isNotEmpty())
+        require(headerChunk.size % 16 == 0 && offset + headerChunk.size <= 128)
+        return byteArrayOf(CMD_IAP_AUTH, headerChunk.size.toByte(), (offset / 16).toByte(), 0) + headerChunk
+    }
+
     fun buildOtaEraseCmd(startAddr: Int, blockCount4k: Int): ByteArray {
+        require(startAddr == OTA_IMAGE_A_BASE_ADDR || startAddr == OTA_IMAGE_B_BASE_ADDR)
+        require(blockCount4k in 1..OTA_MAX_IMAGE_BYTES / OTA_SECTOR_SIZE)
         val addrUnit = startAddr ushr 4
         return ByteBuffer.allocate(6).order(ByteOrder.LITTLE_ENDIAN)
             .put(CMD_IAP_ERASE)
@@ -183,8 +197,15 @@ object TagProtocol {
             .array()
     }
 
+    private fun requireValidChunk(address: Int, chunk: ByteArray) {
+        require(address % 16 == 0 && chunk.size in 16..128 && chunk.size % 16 == 0)
+        val base = if (address >= OTA_IMAGE_B_BASE_ADDR) OTA_IMAGE_B_BASE_ADDR else OTA_IMAGE_A_BASE_ADDR
+        require(address >= base && address <= base + OTA_MAX_IMAGE_BYTES - chunk.size)
+        require(address % 256 + chunk.size <= 256)
+    }
+
     fun buildOtaProgramCmd(address: Int, chunk: ByteArray): ByteArray {
-        require(chunk.size <= 240) { "OTA chunk size exceeds 240 bytes" }
+        requireValidChunk(address, chunk)
         val addrUnit = address ushr 4
         return ByteBuffer.allocate(4 + chunk.size).order(ByteOrder.LITTLE_ENDIAN)
             .put(CMD_IAP_PROM)
@@ -195,7 +216,7 @@ object TagProtocol {
     }
 
     fun buildOtaVerifyCmd(address: Int, chunk: ByteArray): ByteArray {
-        require(chunk.size <= 240) { "OTA verify chunk size exceeds 240 bytes" }
+        requireValidChunk(address, chunk)
         val addrUnit = address ushr 4
         return ByteBuffer.allocate(4 + chunk.size).order(ByteOrder.LITTLE_ENDIAN)
             .put(CMD_IAP_VERIFY)

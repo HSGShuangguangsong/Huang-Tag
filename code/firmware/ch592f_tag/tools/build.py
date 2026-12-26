@@ -112,7 +112,7 @@ def entry(k,base,ver,payload):
     data=header+b''.join(x.to_bytes(32,'big') for x in utils.decode_dss_signature(sig))
     assert len(data)==128
     return data+payload
-def factory(k,ver):
+def factory(k,ver,filename='HuangTag_Factory_Merged.hex'):
     bootdata=make(BOOT)
     image=entry(k,A,ver,make(A,ver))
     rom=IntelHex(str(ble/'LIB/CH59xBLE_ROM.hex'))
@@ -122,7 +122,7 @@ def factory(k,ver):
     for addr,data in [(0,jump()),(A,image[128:]),(A+SIZE,image[:128]),(A+SIZE+512,struct.pack('<I',0x4B4F5448)),(B,b'\xff'*(SIZE+4096)),(BOOT,bootdata)]:
         block=IntelHex();block.puts(addr,data);h.merge(block,overlap='error')
     assert h.minaddr()==0 and h.maxaddr()<LIMIT
-    path=out/'HuangTag_Factory_Merged.hex'
+    path=out/filename
     h.write_hex_file(str(path),write_start_addr=False,byte_count=16)
     chk=IntelHex(str(path))
     assert chk.segments()==h.segments() and chk.tobinstr()==h.tobinstr()
@@ -131,18 +131,24 @@ def publish(k,ver):
     package=b''.join(entry(k,at,ver,make(at,ver)) for at in [A,B])
     folder=out/'ota';folder.mkdir(exist_ok=True)
     path=folder/f'HuangTag_R11_{ver>>8}.{ver&255}.bin'
+    if path.exists() and path.read_bytes()!=package:
+        raise ValueError('This OTA version already has a different payload. Increase the version.')
     path.write_bytes(package)
     manifest=dict(format='HTF1',board='HT11',chip='CH592F',versionCode=ver,versionName=f'{ver>>8}.{ver&255}',url=path.name,size=len(package),sha256=digest(path))
     (folder/'firmware.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
     print('BLE:',path.name,digest(path))
 def main():
+    if not __debug__: raise RuntimeError('Do not disable release checks')
     cli=argparse.ArgumentParser()
-    cli.add_argument('--factory',type=version,metavar='MAJOR.MINOR')
+    cli.add_argument('--factory',type=version,metavar='MAJOR.MINOR',
+                     help='Build a versioned USB image. Does not replace the original 1.0 test baseline.')
     cli.add_argument('--ota',type=version,metavar='MAJOR.MINOR')
     args=cli.parse_args()
     if not args.factory and not args.ota:cli.error('choose --factory and/or --ota')
-    if args.factory and args.ota and args.ota<=args.factory:cli.error('OTA version must be newer')
+    if args.factory and args.ota and args.ota<args.factory:cli.error('OTA release cannot be older than factory')
     k=get_key();init();out.mkdir(exist_ok=True)
-    if args.factory:factory(k,args.factory)
+    if args.factory:
+        name=f'HuangTag_R11_USB_{args.factory>>8}.{args.factory&255}.hex'
+        factory(k,args.factory,name)
     if args.ota:publish(k,args.ota)
 if __name__=='__main__':main()

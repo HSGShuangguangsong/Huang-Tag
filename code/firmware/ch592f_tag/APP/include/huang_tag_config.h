@@ -2,7 +2,7 @@
 #define __HUANG_TAG_CONFIG_H__
 
 /* ============================================================================
- * Huang-Tag v1.0 沁恒 CH592F 系统配置头文件
+ * Huang-Tag R1.1 沁恒 CH592F 系统配置头文件
  * 适配 openwch/ch592 官方 BLE SDK + MounRiver Studio
  * 极简硬件 BOM（14 颗件）：
  *   - 内部 32kHz RC (省去外部 32.768kHz 晶振与 2 颗电容)
@@ -43,7 +43,7 @@
 
 /* 压电片声学与 100uH NR3015 短占空比反激驱动参数 */
 #define HUANG_TAG_BUZZER_PIN           GPIO_Pin_12  /* PA12 = CH_PWM4 */
-#define HUANG_TAG_DEFAULT_FREQ_HZ      4060         /* 设计参考 3D 外壳 4.06kHz 亥姆霍兹腔峰 */
+#define HUANG_TAG_DEFAULT_FREQ_HZ      4000         /* 与手机默认值一致。首件合壳后实测调谐。 */
 #define HUANG_TAG_MIN_FREQ_HZ          2500
 #define HUANG_TAG_MAX_FREQ_HZ          5500
 /* R1.1 100 µH，保守试板脉宽。首件核对峰值电流和漏极波形。 */

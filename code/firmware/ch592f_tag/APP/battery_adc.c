@@ -9,7 +9,7 @@ static uint16_t adc_raw_to_mv(int32_t raw_avg)
     const int32_t vref_mv = 1050;
     int32_t mv = (raw_avg * vref_mv) / 512 - 3 * vref_mv;
     if (mv < 1500) mv = 1500;
-    if (mv > 3600) mv = 3600;
+    if (mv > 5000) mv = 5000; /* Keep abnormal values visible to the OTA voltage guard. */
     return (uint16_t)mv;
 }
 
@@ -37,7 +37,7 @@ uint16_t Battery_ReadVoltageMv(void)
         sum += val;
     }
 
-    /* 4. 采样完成后立即关闭 ADC 电源以保持 12-18uA 休眠电流 */
+    /* 4. 采样完成后立即关闭 ADC 电源，待机电流需装板实测 */
     R8_ADC_CFG &= ~RB_ADC_POWER_ON;
 
     int32_t avg = (sum - min_v - max_v) / (VBAT_SAMPLE_COUNT - 2);

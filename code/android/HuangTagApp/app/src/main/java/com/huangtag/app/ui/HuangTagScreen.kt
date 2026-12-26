@@ -1,5 +1,7 @@
 package com.huangtag.app.ui
 
+import android.net.Uri
+import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +51,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
@@ -61,8 +65,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -102,7 +108,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.huangtag.app.R
 import com.huangtag.app.data.AppSeason
 import com.huangtag.app.data.BuzzerMode
@@ -115,7 +123,10 @@ import com.huangtag.app.data.TagCategory
 import com.huangtag.app.data.TagProtocol
 import com.huangtag.app.data.TagUiState
 import com.huangtag.app.update.AppUpdateState
+import com.huangtag.app.update.GuideVideoState
 import com.huangtag.app.update.UpdateManifest
+import kotlinx.coroutines.delay
+import java.io.File
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -129,7 +140,7 @@ private val DiscoveredTag.title get() = customName?.takeIf { it.isNotBlank() } ?
 private fun metersText(meters: Double) = String.format(Locale.US, "%.1f", meters)
 
 private val TagUiState.notice: String?
-    get() = statusBanner?.takeUnless { it.isBlank() || (demoModeEnabled && it.startsWith("已开启无硬件演示模式")) }
+    get() = statusBanner?.takeIf { it.isNotBlank() }
 
 private fun AppSeason.symbol(): Symbol = when (this) {
     AppSeason.SPRING -> Symbol.Blossom
@@ -146,18 +157,21 @@ fun HuangTagAppRoot(
     effectsEnabled: Boolean,
     manifestUrl: String,
     updateState: AppUpdateState,
+    updateDialogVisible: Boolean,
+    inlineUpdateHint: String?,
+    guideVideoState: GuideVideoState,
     currentVersionName: String,
     onSelectSeasonPreference: (SeasonPreference) -> Unit,
     onToggleEffects: (Boolean) -> Unit,
-    onCheckCloudUpdate: (String) -> Unit,
+    onManualCheckUpdate: () -> Unit,
+    onSaveManifestUrlAndCheck: (String) -> Unit,
     onDownloadCloudUpdate: (UpdateManifest) -> Unit,
     onInstallCloudUpdate: (String) -> Unit,
-    onDismissUpdateState: () -> Unit,
+    onDismissUpdateDialog: () -> Unit,
+    onPrepareGuideVideo: (Boolean) -> Unit,
     onRequestPermissions: () -> Unit,
     onEnableBluetooth: () -> Unit,
     onToggleScan: () -> Unit,
-    onToggleDemoMode: () -> Unit,
-    onDemoRssiChange: (Int) -> Unit,
     onHapticToggle: (Boolean) -> Unit,
     onOpenTag: (String, Boolean) -> Unit,
     onCloseDetail: () -> Unit,
@@ -168,12 +182,15 @@ fun HuangTagAppRoot(
     onSendBuzzerMode: (BuzzerMode) -> Unit,
     onFrequencyChange: (Int, Boolean) -> Unit,
     onRefreshTelemetry: () -> Unit,
+    firmwareUrl: String,
+    onCheckFirmware: (String) -> Unit,
+    onConfirmFirmware: () -> Unit,
     onPickOtaFirmware: () -> Unit,
     onDismissOta: () -> Unit,
 ) {
     var isGridView by rememberSaveable { mutableStateOf(false) }
     var showSeasonSheet by rememberSaveable { mutableStateOf(false) }
-    var showUpdateDialog by rememberSaveable { mutableStateOf(false) }
+    var showVideoGuide by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState { state.tags.size }
     val seasonalArt = rememberSeasonalArt(season)
     val palette = remember(season) { season.toGlassPalette() }
@@ -196,11 +213,13 @@ fun HuangTagAppRoot(
                         onSaveMeta = { name, cat -> onSaveTagMeta(selectedTag.address, name, cat) },
                         onRemoveSaved = { onRemoveSavedTag(selectedTag.address) },
                         onHapticToggle = onHapticToggle,
-                        onDemoRssiChange = onDemoRssiChange,
                         onToggleAutoRadar = onToggleAutoRadar,
                         onSendBuzzerMode = onSendBuzzerMode,
                         onFrequencyChange = onFrequencyChange,
                         onRefreshTelemetry = onRefreshTelemetry,
+                        firmwareUrl = firmwareUrl,
+                        onCheckFirmware = onCheckFirmware,
+                        onConfirmFirmware = onConfirmFirmware,
                         onPickOtaFirmware = onPickOtaFirmware,
                         onDismissOta = onDismissOta,
                     )
@@ -214,13 +233,17 @@ fun HuangTagAppRoot(
                         pagerState = pagerState,
                         currentVersionName = currentVersionName,
                         updateState = updateState,
+                        inlineUpdateHint = inlineUpdateHint,
+                        onOpenVideoGuide = {
+                            showVideoGuide = true
+                            onPrepareGuideVideo(false)
+                        },
                         onOpenSeasonSheet = { showSeasonSheet = true },
-                        onOpenUpdateDialog = { showUpdateDialog = true },
+                        onManualCheckUpdate = onManualCheckUpdate,
                         onToggleViewMode = { isGridView = !isGridView },
                         onRequestPermissions = onRequestPermissions,
                         onEnableBluetooth = onEnableBluetooth,
                         onToggleScan = onToggleScan,
-                        onToggleDemoMode = onToggleDemoMode,
                         onOpenTag = onOpenTag,
                         onSaveTagMeta = onSaveTagMeta,
                     )
@@ -231,27 +254,37 @@ fun HuangTagAppRoot(
                         activeSeason = season,
                         seasonPreference = seasonPreference,
                         effectsEnabled = effectsEnabled,
+                        manifestUrl = manifestUrl,
                         currentVersionName = currentVersionName,
                         onSelectSeason = onSelectSeasonPreference,
                         onToggleEffects = onToggleEffects,
-                        onOpenUpdate = {
+                        onSaveManifestUrlAndCheck = { url ->
                             showSeasonSheet = false
-                            showUpdateDialog = true
+                            onSaveManifestUrlAndCheck(url)
                         },
                         onDismiss = { showSeasonSheet = false },
                     )
                 }
 
-                if (showUpdateDialog) {
+                // 严格遵循：只有检测到新版本（或下载/安装阶段）才弹出更新卡片，无更新绝不弹窗
+                // Never interrupt an in-progress tag flash with the app updater.
+                if (updateDialogVisible && state.otaState !is OtaState.InProgress) {
                     GlassAppUpdateDialog(
-                        manifestUrl = manifestUrl,
                         updateState = updateState,
                         currentVersionName = currentVersionName,
-                        onCheckCloudUpdate = onCheckCloudUpdate,
                         onDownloadCloudUpdate = onDownloadCloudUpdate,
                         onInstallCloudUpdate = onInstallCloudUpdate,
-                        onDismissUpdateState = onDismissUpdateState,
-                        onDismiss = { showUpdateDialog = false },
+                        onRetryCheck = onManualCheckUpdate,
+                        onDismiss = onDismissUpdateDialog,
+                    )
+                }
+
+                // 点击右上角 ▶ 播放图标或「使用说明视频」打开内置带配音的产品教学视频播放器
+                if (showVideoGuide) {
+                    GlassVideoGuideDialog(
+                        videoState = guideVideoState,
+                        onRetry = { onPrepareGuideVideo(true) },
+                        onDismiss = { showVideoGuide = false },
                     )
                 }
             }
@@ -269,13 +302,14 @@ private fun CosmicGlassHomeScreen(
     pagerState: PagerState,
     currentVersionName: String,
     updateState: AppUpdateState,
+    inlineUpdateHint: String?,
+    onOpenVideoGuide: () -> Unit,
     onOpenSeasonSheet: () -> Unit,
-    onOpenUpdateDialog: () -> Unit,
+    onManualCheckUpdate: () -> Unit,
     onToggleViewMode: () -> Unit,
     onRequestPermissions: () -> Unit,
     onEnableBluetooth: () -> Unit,
     onToggleScan: () -> Unit,
-    onToggleDemoMode: () -> Unit,
     onOpenTag: (String, Boolean) -> Unit,
     onSaveTagMeta: (String, String, TagCategory) -> Unit,
 ) {
@@ -295,12 +329,11 @@ private fun CosmicGlassHomeScreen(
     val header: @Composable () -> Unit = {
         HomeHeader(
             season = season,
-            demo = state.demoModeEnabled,
             scanning = state.isScanning,
             ambient = effectsEnabled,
             grid = isGridView,
             scanLabel = scanLabel,
-            onDemo = onToggleDemoMode,
+            onPlayGuide = onOpenVideoGuide,
             onScan = scanAction,
             onOpenSeason = onOpenSeasonSheet,
             onView = onToggleViewMode,
@@ -324,7 +357,7 @@ private fun CosmicGlassHomeScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) { StatusBannerChip(message) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    if (needsAccess && !state.demoModeEnabled) {
+                    if (needsAccess) {
                         AccessButton(scanLabel, scanAction)
                     } else {
                         Row(
@@ -334,14 +367,19 @@ private fun CosmicGlassHomeScreen(
                         ) {
                             Text("我的物品  ·  ${tags.count { it.isOnline }} 台在线", color = p.subtext, fontSize = 14.sp)
                             LiquidGlassButton(
-                                onClick = onOpenUpdateDialog,
+                                onClick = onManualCheckUpdate,
                                 tint = if (updateState is AppUpdateState.Available || updateState is AppUpdateState.ReadyToInstall) p.positive else null,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 modifier = Modifier.heightIn(min = 36.dp),
                             ) {
                                 LineIcon(Symbol.CloudUpdate, size = 15.dp, color = p.inkStrong)
                                 Spacer(Modifier.width(5.dp))
-                                Text("检查更新", color = p.inkStrong, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                                Text(
+                                    text = inlineUpdateHint ?: "检查更新",
+                                    color = p.inkStrong,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
                             }
                         }
                     }
@@ -358,7 +396,18 @@ private fun CosmicGlassHomeScreen(
     } else {
         HomeStage(art, season, effectsEnabled, header) { hardware, compact ->
             if (tags.isEmpty()) {
-                EmptyHero(state, hardware, scanLabel, scanAction, onToggleDemoMode, currentVersionName, updateState, onOpenUpdateDialog, compact)
+                EmptyHero(
+                    state = state,
+                    hardware = hardware,
+                    scanLabel = scanLabel,
+                    onScan = scanAction,
+                    onOpenVideoGuide = onOpenVideoGuide,
+                    currentVersionName = currentVersionName,
+                    updateState = updateState,
+                    inlineUpdateHint = inlineUpdateHint,
+                    onManualCheckUpdate = onManualCheckUpdate,
+                    compact = compact,
+                )
             } else {
                 val page = pagerState.currentPage.coerceIn(tags.indices)
                 val current = tags[page]
@@ -380,7 +429,7 @@ private fun CosmicGlassHomeScreen(
                     PageIndicator(tags.size, page, compact || hardware < 110.dp)
                 }
                 ConsolePanel {
-                    if (needsAccess && !current.isDemo) AccessButton(scanLabel, scanAction)
+                    if (needsAccess) AccessButton(scanLabel, scanAction)
                     DeviceSummary(current, onEdit = { editingTag = current })
                     ActionPair(
                         first = { modifier ->
@@ -399,7 +448,8 @@ private fun CosmicGlassHomeScreen(
                     CheckUpdateGlassButton(
                         currentVersionName = currentVersionName,
                         updateState = updateState,
-                        onClick = onOpenUpdateDialog,
+                        inlineUpdateHint = inlineUpdateHint,
+                        onClick = onManualCheckUpdate,
                     )
                     state.notice?.let { StatusBannerChip(it) }
                 }
@@ -467,12 +517,11 @@ private fun HomeStage(
 @Composable
 private fun HomeHeader(
     season: AppSeason,
-    demo: Boolean,
     scanning: Boolean,
     ambient: Boolean,
     grid: Boolean,
     scanLabel: String,
-    onDemo: () -> Unit,
+    onPlayGuide: () -> Unit,
     onScan: () -> Unit,
     onOpenSeason: () -> Unit,
     onView: () -> Unit,
@@ -507,10 +556,11 @@ private fun HomeHeader(
             Spacer(Modifier.width(7.dp))
             LiquidGlassSurface(shape = CircleShape, style = GlassStyle.DarkPill) {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ToolKey(Symbol.Play, if (demo) "退出演示" else "开启演示", demo, keyWidth, onDemo)
+                    // 右上角 ▶ 图标：点击直接播放带配音的 Huang-Tag 使用说明视频
+                    ToolKey(Symbol.Play, "播放使用说明视频", false, keyWidth, onPlayGuide)
                     ToolKey(Symbol.Scan, scanLabel, scanning, keyWidth, onScan)
                     Box(Modifier.size(1.dp, 15.dp).background(p.divider))
-                    ToolKey(season.symbol(), "季节主题与云端更新（${season.badge}）", ambient, keyWidth, onOpenSeason)
+                    ToolKey(season.symbol(), "切换季节背景（${season.badge}）", ambient, keyWidth, onOpenSeason)
                     if (doubleView) {
                         ToolKey(Symbol.Card, "单卡视图", !grid, viewWidth) { if (grid) onView() }
                         ToolKey(Symbol.Grid, "网格视图", grid, viewWidth) { if (!grid) onView() }
@@ -746,15 +796,17 @@ private fun AccessButton(label: String, onClick: () -> Unit) {
 private fun CheckUpdateGlassButton(
     currentVersionName: String,
     updateState: AppUpdateState,
+    inlineUpdateHint: String?,
     onClick: () -> Unit,
 ) {
     val p = LocalGlassPalette.current
     val hasNew = updateState is AppUpdateState.Available || updateState is AppUpdateState.ReadyToInstall
-    val statusLabel = when (updateState) {
-        is AppUpdateState.Checking -> "正在检查更新..."
-        is AppUpdateState.Available -> "发现新版 v${updateState.manifest.versionName} · 点击下载"
-        is AppUpdateState.Downloading -> "正在下载更新 ${(updateState.progress * 100).roundToInt()}%"
-        is AppUpdateState.ReadyToInstall -> "新版已就绪 · 点击安装"
+    val statusLabel = when {
+        updateState is AppUpdateState.Available -> "发现新版 v${updateState.manifest.versionName.substringBefore('-')} · 点击更新"
+        updateState is AppUpdateState.Downloading -> "正在下载更新 ${(updateState.progress * 100).roundToInt()}%"
+        updateState is AppUpdateState.ReadyToInstall -> "新版已就绪 · 点击安装"
+        !inlineUpdateHint.isNullOrBlank() -> inlineUpdateHint
+        updateState is AppUpdateState.Checking -> "正在检查更新..."
         else -> "检查更新  ·  v${currentVersionName.substringBefore('-')}"
     }
     LiquidGlassButton(
@@ -786,10 +838,11 @@ private fun EmptyHero(
     hardware: Dp,
     scanLabel: String,
     onScan: () -> Unit,
-    onTryDemo: () -> Unit,
+    onOpenVideoGuide: () -> Unit,
     currentVersionName: String,
     updateState: AppUpdateState,
-    onOpenUpdateDialog: () -> Unit,
+    inlineUpdateHint: String?,
+    onManualCheckUpdate: () -> Unit,
     compact: Boolean,
 ) {
     val p = LocalGlassPalette.current
@@ -797,7 +850,7 @@ private fun EmptyHero(
         Row(verticalAlignment = Alignment.CenterVertically) {
             LineIcon(Symbol.Scan, 17.dp, color = p.ink)
             Spacer(Modifier.width(6.dp))
-            Text(if (state.isScanning) "正在扫描" else "等待连接", color = p.ink, fontSize = 13.sp)
+            Text(if (state.isScanning) "正在扫描附近设备" else "暂未连接设备", color = p.ink, fontSize = 13.sp)
         }
     }
     LiquidGlassSurface(
@@ -815,6 +868,7 @@ private fun EmptyHero(
         } else {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 HuangTagHardwareRender(TagCategory.KEYS, false, false, Modifier.size(hardware))
+                Spacer(Modifier.height(4.dp))
                 status()
             }
         }
@@ -834,21 +888,22 @@ private fun EmptyHero(
             Text(
                 when {
                     !state.hasBlePermissions -> "授权后即可搜索附近的 Huang-Tag 并控制响铃。"
-                    !state.isBluetoothEnabled -> "打开蓝牙以搜索设备，也可以先体验演示。"
-                    else -> "装入 CR2032 电池，将设备靠近手机。"
+                    !state.isBluetoothEnabled -> "打开蓝牙以搜索设备，也可先观看使用说明视频。"
+                    else -> "装入 CR2032 电池并将设备靠近手机，即可自动发现。"
                 },
                 color = p.subtext, fontSize = 13.sp,
             )
         }
         ActionPair(
-            secondWeight = 1.28f,
-            first = { GlassAction("演示", Symbol.Play, onTryDemo, it) },
+            secondWeight = 1.24f,
+            first = { GlassAction("使用视频", Symbol.Play, onOpenVideoGuide, it) },
             second = { GlassAction(scanLabel, Symbol.Scan, onScan, it, tint = p.accent) },
         )
         CheckUpdateGlassButton(
             currentVersionName = currentVersionName,
             updateState = updateState,
-            onClick = onOpenUpdateDialog,
+            inlineUpdateHint = inlineUpdateHint,
+            onClick = onManualCheckUpdate,
         )
         state.notice?.let { StatusBannerChip(it) }
     }
@@ -866,20 +921,45 @@ private fun CosmicRadarDetailScreen(
     onSaveMeta: (String, TagCategory) -> Unit,
     onRemoveSaved: () -> Unit,
     onHapticToggle: (Boolean) -> Unit,
-    onDemoRssiChange: (Int) -> Unit,
     onToggleAutoRadar: () -> Unit,
     onSendBuzzerMode: (BuzzerMode) -> Unit,
     onFrequencyChange: (Int, Boolean) -> Unit,
     onRefreshTelemetry: () -> Unit,
+    firmwareUrl: String,
+    onCheckFirmware: (String) -> Unit,
+    onConfirmFirmware: () -> Unit,
     onPickOtaFirmware: () -> Unit,
     onDismissOta: () -> Unit,
 ) {
     val p = LocalGlassPalette.current
     var showEdit by rememberSaveable(tag.address) { mutableStateOf(false) }
     var showAdvanced by rememberSaveable(tag.address) { mutableStateOf(false) }
-    val connected = state.connectionState == ConnectionState.CONNECTED
+    val updating = state.otaState is OtaState.InProgress
+    val connected = state.connectionState == ConnectionState.CONNECTED && !updating
     val zoneColor = if (tag.isOnline) zoneGlowColor(tag.radarZone, p) else p.muted
     val ringing = state.autoRadarRinging || state.activeBuzzerMode != BuzzerMode.OFF
+
+    if (updating) {
+        FirmwareProgress(tag.title, state.otaState as OtaState.InProgress)
+        return
+    }
+    if (state.otaState is OtaState.Success) {
+        Dialog(onDismissRequest = onDismissOta) {
+            LiquidGlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("标签已升级", color = p.positive, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                    Text(state.otaState.message, color = p.inkStrong, fontSize = 15.sp)
+                    LiquidGlassButton(
+                        onClick = { onDismissOta(); onReconnect() }, tint = p.accent,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("重新连接标签", color = p.inkStrong) }
+                    LiquidGlassButton(onClick = onDismissOta, modifier = Modifier.fillMaxWidth()) {
+                        Text("完成", color = p.inkStrong)
+                    }
+                }
+            }
+        }
+    }
 
     RadarLayout(
         header = {
@@ -894,7 +974,7 @@ private fun CosmicRadarDetailScreen(
                 }
                 LiquidGlassSurface(shape = CircleShape, style = GlassStyle.DarkPill) {
                     Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ToolKey(season.symbol(), "季节主题与云端更新", effectsEnabled, 41.dp, onOpenSeasonSheet)
+                        ToolKey(season.symbol(), "切换季节背景", effectsEnabled, 41.dp, onOpenSeasonSheet)
                         Box(Modifier.size(41.dp, 44.dp).glassPress({ showEdit = true }), contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.Edit, "编辑设备", Modifier.size(18.dp), tint = p.ink)
                         }
@@ -936,57 +1016,50 @@ private fun CosmicRadarDetailScreen(
         },
         controls = {
             state.notice?.let { StatusBannerChip(it) }
-            if (tag.isDemo) {
-                LiquidGlassSurface(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 18.dp, vertical = 9.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("演示信号", color = p.ink, fontSize = 13.sp)
-                            Text("${state.demoSimulatedRssi} dBm", color = p.subtext, fontSize = 13.sp)
-                        }
-                        GlassSlider(
-                            label = "演示信号强度",
-                            value = state.demoSimulatedRssi.toFloat(), range = -92f..-42f, tint = zoneColor,
-                            onChange = { onDemoRssiChange(it.roundToInt()) },
-                        )
-                    }
-                }
-            }
 
             LiquidGlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(30.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassAction(
                         text = when {
+                            state.connectionState == ConnectionState.CONNECTING -> "连接标签中…"
                             !connected -> "重新连接"
-                            state.autoRadarRinging -> "停止雷达响铃"
-                            else -> "开启倒车雷达响铃"
+                            ringing -> "停止响铃"
+                            else -> "让标签响铃"
                         },
                         symbol = if (connected) Symbol.Bell else Symbol.Scan,
-                        onClick = if (connected) onToggleAutoRadar else onReconnect,
+                        onClick = {
+                            if (!connected) onReconnect()
+                            else onSendBuzzerMode(if (ringing) BuzzerMode.OFF else BuzzerMode.ALERT_TRIPLE)
+                        },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         enabled = state.connectionState != ConnectionState.CONNECTING &&
                             state.connectionState != ConnectionState.DISCONNECTING,
-                        tint = if (state.autoRadarRinging) p.danger else p.accent,
+                        tint = if (ringing) p.danger else p.accent,
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(BuzzerMode.SINGLE_CHIRP, BuzzerMode.ALERT_TRIPLE, BuzzerMode.OFF).forEach { mode ->
+                    if (connected) {
+                        Text(
+                            if (state.autoRadarRinging) "标签会随距离变化响铃，点上方按钮可停止。"
+                            else "每次响三组短音，约 3 秒后自动停止。",
+                            color = p.subtext, fontSize = 13.sp,
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             LiquidGlassButton(
-                                onClick = { onSendBuzzerMode(mode) }, enabled = connected,
-                                modifier = Modifier.weight(1f), contentPadding = PaddingValues(5.dp),
+                                onClick = { onSendBuzzerMode(BuzzerMode.SINGLE_CHIRP) },
+                                modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp),
+                            ) { Text("滴一声", color = p.inkStrong, fontSize = 14.sp) }
+                            LiquidGlassButton(
+                                onClick = onToggleAutoRadar,
+                                modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp),
+                                tint = if (state.autoRadarRinging) p.danger else null,
                             ) {
-                                Text(
-                                    when (mode) {
-                                        BuzzerMode.SINGLE_CHIRP -> "滴一声"
-                                        BuzzerMode.ALERT_TRIPLE -> "三连音"
-                                        else -> "静音"
-                                    },
-                                    color = p.inkStrong, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                                )
+                                Text(if (state.autoRadarRinging) "关掉雷达" else "随距离加速",
+                                    color = p.inkStrong, fontSize = 14.sp)
                             }
                         }
                     }
                     HorizontalDivider(color = p.divider)
                     GlassToggleSwitch(
-                        label = "触觉反馈", description = "越靠近，手机振动越快",
+                        label = "雷达触觉反馈", description = "开启随距离加速时，手机也会振动",
                         checked = state.hapticEnabled, onCheckedChange = onHapticToggle,
                     )
                 }
@@ -1018,7 +1091,7 @@ private fun CosmicRadarDetailScreen(
                     ) {
                         Icon(Icons.Default.Build, null, Modifier.size(17.dp), tint = p.subtext)
                         Spacer(Modifier.width(10.dp))
-                        Text("声腔调谐与固件升级", Modifier.weight(1f), color = p.inkStrong,
+                        Text("调节蜂鸣频率", Modifier.weight(1f), color = p.inkStrong,
                             fontWeight = FontWeight.Medium, fontSize = 15.sp)
                         Text(if (showAdvanced) "收起" else "展开", color = p.subtext, fontSize = 13.sp)
                     }
@@ -1039,41 +1112,20 @@ private fun CosmicRadarDetailScreen(
                                 },
                                 onFinished = { onFrequencyChange(state.tunedFreqHz, true) },
                             )
-                            Text("松开滑块后，Huang-Tag 会短响一声。", color = p.subtext, fontSize = 12.sp)
-                            Spacer(Modifier.height(16.dp))
-                            HorizontalDivider(color = p.divider)
-                            Spacer(Modifier.height(16.dp))
-                            Text("蓝牙固件升级（Tag OTA）", color = p.inkStrong, fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(7.dp))
-                            Text("选择适用于 CH592F 主板的 .bin 文件，免拆壳蓝牙无线写入新固件。", color = p.subtext,
-                                fontSize = 12.sp, lineHeight = 18.sp)
-                            Spacer(Modifier.height(14.dp))
-                            when (val ota = state.otaState) {
-                                OtaState.Idle -> LiquidGlassButton(
-                                    onClick = onPickOtaFirmware, enabled = connected, tint = p.accent,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("选择固件并升级", color = p.inkStrong, fontSize = 14.sp)
-                                }
-                                is OtaState.InProgress -> {
-                                    Text(ota.stage.branded(), color = p.accent, fontSize = 13.sp)
-                                    Spacer(Modifier.height(9.dp))
-                                    GlassMeter(ota.progress, p.accent)
-                                }
-                                is OtaState.Success, is OtaState.Error -> {
-                                    val success = ota is OtaState.Success
-                                    val message = if (ota is OtaState.Success) ota.message else (ota as OtaState.Error).message
-                                    Text(message.branded(), color = if (success) p.positive else p.danger, fontSize = 13.sp)
-                                    Spacer(Modifier.height(10.dp))
-                                    LiquidGlassButton(onClick = onDismissOta, modifier = Modifier.fillMaxWidth()) {
-                                        Text(if (success) "完成" else "关闭提示", color = p.inkStrong, fontSize = 14.sp)
-                                    }
-                                }
-                            }
+                            Text("松手后短响一声，手机会记住这枚标签的频率。", color = p.subtext, fontSize = 12.sp)
                         }
                     }
                 }
+            }
+
+            LiquidGlassSurface(Modifier.fillMaxWidth()) {
+                FirmwarePanel(
+                    connected = connected, ringing = ringing, tag = tag,
+                    currentVersion = state.telemetry?.firmwareVersion ?: tag.firmwareVersion,
+                    state = state.otaState, initialUrl = firmwareUrl,
+                    onCheck = onCheckFirmware, onConfirm = onConfirmFirmware,
+                    onPick = onPickOtaFirmware, onDismiss = onDismissOta,
+                )
             }
         },
     )
@@ -1085,7 +1137,7 @@ private fun CosmicRadarDetailScreen(
                 onSaveMeta(name, cat)
                 showEdit = false
             },
-            onRemove = if (tag.isSaved && !tag.isDemo) onRemoveSaved else null,
+            onRemove = if (tag.isSaved) onRemoveSaved else null,
         )
     }
 }
@@ -1253,7 +1305,7 @@ private fun GlassToggleSwitch(
 }
 
 @Composable
-private fun GlassMeter(progress: Float, tint: Color) {
+internal fun GlassMeter(progress: Float, tint: Color) {
     val p = LocalGlassPalette.current
     Box(Modifier.fillMaxWidth().height(9.dp).liquidGlass(CircleShape, GlassStyle.DarkPill, borderWidth = .6.dp, palette = p)) {
         val barBrush = if (p.isLight) {
@@ -1463,7 +1515,222 @@ private fun HolographicGlassRadarOrb(tag: DiscoveredTag, ringing: Boolean, accen
 }
 
 /**
- * 季节主题切换弹层（自动 / 春夏秋冬 + 动态落花/飘雪开关）。
+ * 内置 Apple Liquid Glass 使用说明视频播放器（点击右上角 ▶ 打开）：
+ * 首次从国内免代理高速节点缓存视频到本地，后续随时离线秒播；支持播放/暂停、重播与进度条拖动。
+ */
+@Composable
+private fun GlassVideoGuideDialog(
+    videoState: GuideVideoState,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val p = LocalGlassPalette.current
+    var isPlaying by remember { mutableStateOf(true) }
+    var currentPosMs by remember { mutableIntStateOf(0) }
+    var durationMs by remember { mutableIntStateOf(0) }
+    var videoViewRef by remember { mutableStateOf<VideoView?>(null) }
+
+    LaunchedEffect(videoState, isPlaying, videoViewRef) {
+        while (videoState is GuideVideoState.Ready && videoViewRef != null) {
+            val vv = videoViewRef
+            if (vv != null && vv.duration > 0) {
+                durationMs = vv.duration
+                currentPosMs = vv.currentPosition.coerceIn(0, vv.duration)
+                isPlaying = vv.isPlaying
+            }
+            delay(250L)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                videoViewRef?.stopPlayback()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 460.dp)
+                .background(p.dialogBacking, RoundedCornerShape(30.dp)),
+            shape = RoundedCornerShape(30.dp),
+        ) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Huang-Tag 使用说明视频", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text("语音讲解 · 安装电池、雷达寻物与云端更新", color = p.subtext, fontSize = 11.5.sp)
+                    }
+                    LiquidGlassIconButton(onClick = onDismiss, size = 38.dp) {
+                        Icon(Icons.Default.Close, "关闭视频", tint = p.inkStrong, modifier = Modifier.size(18.dp))
+                    }
+                }
+
+                when (videoState) {
+                    is GuideVideoState.Idle, is GuideVideoState.Downloading -> {
+                        val prog = (videoState as? GuideVideoState.Downloading)?.progress ?: 0.15f
+                        val dlText = if (videoState is GuideVideoState.Downloading && videoState.totalKb > 0) {
+                            "正在从国内加速节点加载视频 (${videoState.downloadedKb} / ${videoState.totalKb} KB)..."
+                        } else {
+                            "正在加载使用说明视频（首次加载后本地自动缓存）..."
+                        }
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(9f / 14f)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (p.isLight) Color(0x16000000) else Color(0xFF0A0C12)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(
+                                Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                LineIcon(Symbol.Play, size = 42.dp, color = p.accent)
+                                Text(dlText, color = p.ink, fontSize = 13.sp, textAlign = TextAlign.Center)
+                                GlassMeter(prog, p.accent)
+                            }
+                        }
+                    }
+
+                    is GuideVideoState.Error -> {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(9f / 12f)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(if (p.isLight) Color(0x14000000) else Color(0xFF0A0C12)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(
+                                Modifier.padding(22.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(videoState.message, color = p.danger, fontSize = 13.sp, textAlign = TextAlign.Center)
+                                LiquidGlassButton(onClick = onRetry, tint = p.accent) {
+                                    Text("重新加载视频", color = p.inkStrong, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                        }
+                    }
+
+                    is GuideVideoState.Ready -> {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 520.dp)
+                                .aspectRatio(9f / 16f, matchHeightConstraintsFirst = true)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.Black),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AndroidView(
+                                modifier = Modifier.fillMaxSize(),
+                                factory = { ctx ->
+                                    VideoView(ctx).apply {
+                                        setVideoURI(Uri.fromFile(File(videoState.localPath)))
+                                        setOnPreparedListener { mp ->
+                                            mp.isLooping = false
+                                            durationMs = mp.duration
+                                            start()
+                                            isPlaying = true
+                                        }
+                                        setOnCompletionListener {
+                                            isPlaying = false
+                                            currentPosMs = durationMs
+                                        }
+                                        videoViewRef = this
+                                    }
+                                },
+                                update = { vv ->
+                                    videoViewRef = vv
+                                },
+                            )
+                        }
+
+                        if (durationMs > 0) {
+                            Column(Modifier.fillMaxWidth()) {
+                                GlassSlider(
+                                    label = "视频播放进度",
+                                    value = currentPosMs.toFloat(),
+                                    range = 0f..durationMs.toFloat().coerceAtLeast(1f),
+                                    tint = p.accent,
+                                    onChange = { pos ->
+                                        currentPosMs = pos.roundToInt()
+                                        videoViewRef?.seekTo(currentPosMs)
+                                    },
+                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(formatDurationMs(currentPosMs), color = p.subtext, fontSize = 11.5.sp)
+                                    Text(formatDurationMs(durationMs), color = p.subtext, fontSize = 11.5.sp)
+                                }
+                            }
+                        }
+
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            LiquidGlassButton(
+                                onClick = {
+                                    val vv = videoViewRef ?: return@LiquidGlassButton
+                                    if (vv.isPlaying) {
+                                        vv.pause()
+                                        isPlaying = false
+                                    } else {
+                                        if (durationMs > 0 && currentPosMs >= durationMs - 300) {
+                                            vv.seekTo(0)
+                                        }
+                                        vv.start()
+                                        isPlaying = true
+                                    }
+                                },
+                                tint = p.accent,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(if (isPlaying) "暂停播放" else "继续播放", color = p.inkStrong, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            LiquidGlassButton(
+                                onClick = {
+                                    videoViewRef?.let { vv ->
+                                        vv.seekTo(0)
+                                        vv.start()
+                                        isPlaying = true
+                                    }
+                                },
+                                modifier = Modifier.weight(0.72f),
+                            ) {
+                                Text("重播", color = p.ink, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatDurationMs(ms: Int): String {
+    val totalSec = (ms / 1000).coerceAtLeast(0)
+    return String.format(Locale.US, "%02d:%02d", totalSec / 60, totalSec % 60)
+}
+
+/**
+ * 季节主题切换弹层（自动 / 春夏秋冬 + 动态落花/飘雪开关 + 可选高级更新源配置）。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1471,14 +1738,17 @@ private fun GlassSeasonDialog(
     activeSeason: AppSeason,
     seasonPreference: SeasonPreference,
     effectsEnabled: Boolean,
+    manifestUrl: String,
     currentVersionName: String,
     onSelectSeason: (SeasonPreference) -> Unit,
     onToggleEffects: (Boolean) -> Unit,
-    onOpenUpdate: () -> Unit,
+    onSaveManifestUrlAndCheck: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val p = LocalGlassPalette.current
     val autoDetected = remember { AppSeason.currentCalendarSeason() }
+    var showSourceUrl by rememberSaveable { mutableStateOf(false) }
+    var urlText by rememberSaveable(manifestUrl) { mutableStateOf(manifestUrl) }
 
     Dialog(onDismissRequest = onDismiss) {
         LiquidGlassSurface(
@@ -1549,15 +1819,43 @@ private fun GlassSeasonDialog(
 
                 HorizontalDivider(color = p.divider)
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    LiquidGlassButton(onClick = onOpenUpdate, tint = p.accent, modifier = Modifier.weight(1f)) {
-                        LineIcon(Symbol.CloudUpdate, size = 16.dp, color = p.inkStrong)
-                        Spacer(Modifier.width(5.dp))
-                        Text("检查更新 v${currentVersionName.substringBefore('-')}", color = p.inkStrong, fontSize = 13.sp)
+                Row(
+                    Modifier.fillMaxWidth().clickable { showSourceUrl = !showSourceUrl }.padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("更新源地址（当前 v${currentVersionName.substringBefore('-')}）", color = p.subtext, fontSize = 12.sp)
+                    Text(if (showSourceUrl) "收起" else "自定义", color = p.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+
+                AnimatedVisibility(visible = showSourceUrl) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = urlText,
+                            onValueChange = { urlText = it },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = p.inkStrong,
+                                unfocusedTextColor = p.ink,
+                                focusedBorderColor = p.accent,
+                                unfocusedBorderColor = p.divider,
+                                cursorColor = p.accent,
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        LiquidGlassButton(
+                            onClick = { onSaveManifestUrlAndCheck(urlText) },
+                            tint = p.accent,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("保存地址并检查更新", color = p.inkStrong, fontSize = 13.sp)
+                        }
                     }
-                    LiquidGlassButton(onClick = onDismiss, modifier = Modifier.weight(0.75f)) {
-                        Text("完成", color = p.subtext, fontSize = 14.sp)
-                    }
+                }
+
+                LiquidGlassButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    Text("完成", color = p.inkStrong, fontSize = 14.sp)
                 }
             }
         }
@@ -1565,30 +1863,18 @@ private fun GlassSeasonDialog(
 }
 
 /**
- * 专属一键「检查更新」液态玻璃弹窗：打开即自动联网检测最新版，发现新版本一键下载、校验并覆盖安装！
+ * 新版本更新弹窗（严格遵循：仅在发现新版本、下载中或待安装时才弹出；无更新时绝不打扰用户）。
  */
 @Composable
 private fun GlassAppUpdateDialog(
-    manifestUrl: String,
     updateState: AppUpdateState,
     currentVersionName: String,
-    onCheckCloudUpdate: (String) -> Unit,
     onDownloadCloudUpdate: (UpdateManifest) -> Unit,
     onInstallCloudUpdate: (String) -> Unit,
-    onDismissUpdateState: () -> Unit,
+    onRetryCheck: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val p = LocalGlassPalette.current
-    var urlText by rememberSaveable(manifestUrl) { mutableStateOf(manifestUrl) }
-    var showSourceConfig by rememberSaveable { mutableStateOf(false) }
-
-    // 点击「检查更新」打开弹窗时自动立即检查一次，实现真正的一键检测体验
-    LaunchedEffect(Unit) {
-        if ((updateState is AppUpdateState.Idle || updateState is AppUpdateState.UpToDate) && urlText.isNotBlank()) {
-            onCheckCloudUpdate(urlText)
-        }
-    }
-
     Dialog(onDismissRequest = onDismiss) {
         LiquidGlassSurface(
             modifier = Modifier.fillMaxWidth().background(p.dialogBacking, RoundedCornerShape(28.dp)),
@@ -1604,60 +1890,35 @@ private fun GlassAppUpdateDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column {
-                        Text("软件在线更新", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                        Text("发现新版本", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                         Text("当前版本：v$currentVersionName", color = p.subtext, fontSize = 12.sp)
                     }
-                    LineIcon(Symbol.CloudUpdate, size = 23.dp, color = p.accent)
+                    LineIcon(Symbol.CloudUpdate, size = 23.dp, color = p.positive)
                 }
 
-                when (val st = updateState) {
-                    is AppUpdateState.Idle -> {
-                        Text("点击下方按钮连接云端/局域网更新源检查最新版本。", color = p.subtext, fontSize = 13.sp)
-                        LiquidGlassButton(
-                            onClick = { onCheckCloudUpdate(urlText) },
-                            tint = p.accent,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("立即检查更新", color = p.inkStrong, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    is AppUpdateState.Checking -> {
-                        Text("正在连接 GitHub 云端检查新版 Huang-Tag...", color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        GlassMeter(0.45f, p.accent)
-                    }
-                    is AppUpdateState.UpToDate -> {
-                        Text("当前已是最新版本（v${st.versionName}）", color = p.positive, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                        Text("下次电脑端改完并打包新版本后，再次点击「检查更新」即可直接下载安装。", color = p.subtext, fontSize = 12.sp)
-                        LiquidGlassButton(
-                            onClick = { onCheckCloudUpdate(urlText) },
-                            tint = p.accent,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("重新检查", color = p.inkStrong, fontSize = 13.5.sp)
-                        }
-                    }
+                when (updateState) {
                     is AppUpdateState.Available -> {
-                        Text("发现新版本：v${st.manifest.versionName}", color = p.positive, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(st.manifest.changelog, color = p.ink, fontSize = 12.5.sp, lineHeight = 18.sp)
+                        Text("最新版本：v${updateState.manifest.versionName}", color = p.positive, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(updateState.manifest.changelog, color = p.ink, fontSize = 12.5.sp, lineHeight = 18.sp)
                         LiquidGlassButton(
-                            onClick = { onDownloadCloudUpdate(st.manifest) },
+                            onClick = { onDownloadCloudUpdate(updateState.manifest) },
                             tint = p.positive,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         ) {
                             LineIcon(Symbol.CloudUpdate, size = 18.dp, color = p.inkStrong)
                             Spacer(Modifier.width(7.dp))
-                            Text("下载最新手机端软件", color = p.inkStrong, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text("立即下载最新软件", color = p.inkStrong, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     is AppUpdateState.Downloading -> {
-                        val sizeText = if (st.totalKb > 0) "${st.downloadedKb} / ${st.totalKb} KB" else "${st.downloadedKb} KB"
-                        Text("正在下载最新安装包（$sizeText）...", color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        GlassMeter(st.progress, p.accent)
+                        val sizeText = if (updateState.totalKb > 0) "${updateState.downloadedKb} / ${updateState.totalKb} KB" else "${updateState.downloadedKb} KB"
+                        Text("正在从国内加速节点下载（$sizeText）...", color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        GlassMeter(updateState.progress, p.accent)
                     }
                     is AppUpdateState.ReadyToInstall -> {
-                        Text("v${st.manifest.versionName} 下载并安全校验完成！", color = p.positive, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("v${updateState.manifest.versionName} 下载并校验完成！", color = p.positive, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         LiquidGlassButton(
-                            onClick = { onInstallCloudUpdate(st.apkPath) },
+                            onClick = { onInstallCloudUpdate(updateState.apkPath) },
                             tint = p.positive,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         ) {
@@ -1665,61 +1926,16 @@ private fun GlassAppUpdateDialog(
                         }
                     }
                     is AppUpdateState.Error -> {
-                        Text(st.message, color = p.danger, fontSize = 12.5.sp, lineHeight = 18.sp)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LiquidGlassButton(onClick = onDismissUpdateState, modifier = Modifier.weight(1f)) {
-                                Text("重置", color = p.subtext, fontSize = 13.sp)
-                            }
-                            LiquidGlassButton(
-                                onClick = { onCheckCloudUpdate(urlText) },
-                                tint = p.accent,
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text("重试检查", color = p.inkStrong, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            }
+                        Text(updateState.message, color = p.danger, fontSize = 12.5.sp, lineHeight = 18.sp)
+                        LiquidGlassButton(onClick = onRetryCheck, tint = p.accent, modifier = Modifier.fillMaxWidth()) {
+                            Text("重试", color = p.inkStrong, fontSize = 13.5.sp)
                         }
                     }
-                }
-
-                HorizontalDivider(color = p.divider)
-
-                Row(
-                    Modifier.fillMaxWidth().clickable { showSourceConfig = !showSourceConfig }.padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("更新源地址（云端 / Wi-Fi 局域网）", color = p.subtext, fontSize = 12.sp)
-                    Text(if (showSourceConfig) "收起" else "修改", color = p.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-
-                AnimatedVisibility(visible = showSourceConfig || updateState is AppUpdateState.Error) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = urlText,
-                            onValueChange = { urlText = it },
-                            singleLine = true,
-                            placeholder = { Text("https://.../update_manifest.json", color = p.muted, fontSize = 12.sp) },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = p.inkStrong,
-                                unfocusedTextColor = p.ink,
-                                focusedBorderColor = p.accent,
-                                unfocusedBorderColor = p.divider,
-                                cursorColor = p.accent,
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            "支持 Gitee/GitHub 云端直链或电脑局域网 Wi-Fi 地址，填好点「重试/重新检查」即自动记住。",
-                            color = p.muted,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                        )
-                    }
+                    else -> Unit
                 }
 
                 LiquidGlassButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                    Text("关闭", color = p.subtext, fontSize = 14.sp)
+                    Text("稍后再说", color = p.subtext, fontSize = 14.sp)
                 }
             }
         }
@@ -1877,7 +2093,6 @@ private fun LineIcon(symbol: Symbol, size: Dp, color: Color = LocalGlassPalette.
                     lineTo(14.8f, 4f)
                 }
                 Symbol.Blossom -> {
-                    // Single cherry petal rotated 5x around center (12, 12)
                     moveTo(12f, 10f)
                     cubicTo(9.2f, 7.6f, 9.2f, 3.4f, 11.2f, 2.4f)
                     lineTo(12f, 3.6f)

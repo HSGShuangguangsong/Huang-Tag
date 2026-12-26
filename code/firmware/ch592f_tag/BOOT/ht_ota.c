@@ -9,7 +9,7 @@ static bool slot(uint32_t addr) {return addr==HT_SLOT_A || addr==HT_SLOT_B;}
 static bool header_ok(const HtHeader *h, uint32_t base) {
     uint8_t hash[32];
     if(!slot(base) || h->base!=base || h->length<1024 || h->length>HT_MAX ||
-       (h->length&15) || !h->version || h->version>65535 || h->abi!=HT_ABI ||
+       (h->length&15) || h->version<256 || h->version>65535 || h->abi!=HT_ABI ||
        memcmp(h->magic,"HTF1",4) || memcmp(h->board,"HT11",4) || memcmp(h->chip,"CH592F\0",8)) return false;
     return !mbedtls_sha256((const uint8_t*)h,64,hash,0) &&
            p256_ecdsa_verify(h->rs,ht_public_key,hash,sizeof hash)==P256_SUCCESS;
@@ -106,7 +106,7 @@ void ht_frame(HtTransfer *s,const uint8_t *p,uint16_t n) {
         return;}
     case HT_VERIFY:
         if(s->stage!=CHECKING || addr!=s->target+s->checked || !len || (len&15) ||
-           len>s->h.length-s->checked){fail(s,HT_ORDER);return;}
+           len>s->h.length-s->checked || (addr%HT_PAGE)+len>HT_PAGE){fail(s,HT_ORDER);return;}
         if(memcmp(ht_mapped(addr),data,len)){fail(s,HT_MISMATCH);return;}
         s->checked+=len;
         if(s->checked==s->h.length)s->stage=DONE;

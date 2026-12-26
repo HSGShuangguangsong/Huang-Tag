@@ -6,10 +6,12 @@
 D:\Desktop\Huang-tag\
 ├── code\                                  # 【软件与固件总目录】
 │   ├── android\
-│   │   ├── Huang-Tag-v2.3-LiquidGlass.apk # ★ 四季自适应（默认当季+手动切春夏秋冬）+ GitHub 云端一键检查更新最新版 APK（12/12 单测全过）
-│   │   ├── update_manifest.json           # GitHub 云端 / 局域网实时热更新清单（含自动生成的 SHA-256 校验值）
+│   │   ├── Huang-Tag-v2.4-LiquidGlass.apk # ★ 四季方块配色融合 + 去除假设备 + 无更新不弹窗 + 国内免代理直连 + ▶内置视频说明最新版 APK（21/21 单测全过）
+│   │   ├── update_manifest.json           # GitHub 云端（国内多镜像加速）/ 局域网实时热更新清单（含 SHA-256 校验）
 │   │   ├── 一键开启WiFi更新服务.bat         # 可选：双击即可同 Wi-Fi 手机局域网更新
 │   │   └── HuangTagApp\                   # 原生 Kotlin + Jetpack Compose 完整源码工程
+│   ├── media\
+│   │   └── huang_tag_guide.mp4            # 本地 Qwen3-TTS 配音的 Huang-Tag 使用说明视频（App 右上角 ▶ 按钮一键观看）
 │   ├── firmware\
 │   │   └── ch592f_tag\                    # 沁恒 CH592F BLE 5.4 + 内部测电 + 7us短脉宽反激升压 + BLE OTA 固件
 │   └── docs\
@@ -51,4 +53,4 @@ D:\Desktop\Huang-tag\
 | **嘉立创制板验证** | KiCad 8.0.9 原生 **ERC=0、DRC=0、未连接=0、原理图一致性=0**；14/14 网络 Gerber/钻孔反查连通；0 机械碰撞 |
 | **发声与供电** | CR2032 + `CH_INTE_VBAT` 零漏电测压 + `100 µH (C42427990)` `7 µs` 短脉宽反激升压（210mA 安全不饱和）+ 4.06 kHz 共鸣音腔 |
 | **蓝牙烧录 (BLE OTA)** | 首次：背面 5 个测试焊盘 0 元 USB 刷一次（⚠️**严禁接 5V！**）；第 2 次起：**100% 手机蓝牙无线烧录（双区防变砖）** |
-| **安卓 App 实测** | 已编译 [Huang-Tag-v2.3-LiquidGlass.apk](file:///D:/Desktop/Huang-tag/code/android/Huang-Tag-v2.3-LiquidGlass.apk)（应用名 `Huang-Tag`，**12/12 单测全过**），默认自动跟随当前季节并支持随时切换春夏秋冬（春亮白落樱 / 冬曜石飘雪）+ 直连 [GitHub 仓库](https://github.com/HSGShuangguangsong/Huang-Tag) 一键「检查更新」实时下载覆盖安装！ |
+| **安卓 App 实测** | 已编译 [Huang-Tag-v2.4-LiquidGlass.apk](file:///D:/Desktop/Huang-tag/code/android/Huang-Tag-v2.4-LiquidGlass.apk)（应用名 `Huang-Tag`，**21/21 单测全过**），默认纯净无假设备、四季方块材质自动融合、无更新不弹窗（国内免代理直连检查与下载）+ 右上角 `▶` 内置本地 Qwen3-TTS 配音使用说明视频！ |

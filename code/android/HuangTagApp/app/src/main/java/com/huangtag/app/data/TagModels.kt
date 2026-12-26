@@ -78,7 +78,6 @@ data class DiscoveredTag(
     val category: TagCategory = TagCategory.KEYS,
     val isSaved: Boolean = false,
     val isOnline: Boolean = true,
-    val isDemo: Boolean = false,
     val shortIdHex: String,
     val rawRssi: Int,
     val smoothedRssi: Double,
@@ -107,6 +106,9 @@ enum class ConnectionState(val label: String) {
 
 sealed class OtaState {
     data object Idle : OtaState()
+    data class Preparing(val stage: String) : OtaState()
+    data class Current(val installed: String, val offered: String) : OtaState()
+    data class Ready(val current: String, val version: String, val bytes: Int) : OtaState()
     data class InProgress(val stage: String, val progress: Float) : OtaState()
     data class Success(val message: String) : OtaState()
     data class Error(val message: String) : OtaState()
@@ -116,8 +118,6 @@ data class TagUiState(
     val hasBlePermissions: Boolean = false,
     val isBluetoothEnabled: Boolean = true,
     val isScanning: Boolean = false,
-    val demoModeEnabled: Boolean = false,
-    val demoSimulatedRssi: Int = -68,
     val hapticEnabled: Boolean = true,
     val tags: List<DiscoveredTag> = emptyList(),
     val selectedAddress: String? = null,

@@ -1,7 +1,8 @@
 ﻿{
-  "versionCode": 4,
-  "versionName": "2.3-LiquidGlass-H",
-  "apkUrl": "Huang-Tag-v2.3-LiquidGlass.apk",
-  "changelog": "应用名统一为 Huang-Tag，主界面独立「检查更新」按键默认直连 GitHub 云端（含国内高速多线路兜底），四季背景默认跟随当前季节并支持手动切换",
-  "sha256": "80f2fa83eeb219595b4d2bbbdce247c046713ce4ca1238a1fbe546d727b3d1b2"
+  "versionCode": 6,
+  "versionName": "2.4-LiquidGlass-H",
+  "apkUrl": "Huang-Tag-v2.4-LiquidGlass.apk",
+  "guideVideoUrl": "../media/huang_tag_guide.mp4",
+  "changelog": "1. 全面优化国内免代理极速检查更新与下载；2. 移除虚拟演示设备，初始洁净无假设备；3. 无更新不弹窗，有新版自动弹窗；4. 右上角播放按钮升级为内置 Qwen3-TTS 配音使用说明视频；5. 四季中央硬件方块与卡片全面配色融合",
+  "sha256": "610a3a1ac0874886cd20c496b9ee60c474b953abf14232c2ac6c942d05d8d54e"
 }

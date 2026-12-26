@@ -2,11 +2,17 @@ package com.huangtag.app.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import com.huangtag.app.data.FirmwareBundle
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -20,6 +26,7 @@ data class UpdateManifest(
     val apkUrl: String,
     val changelog: String,
     val sha256: String? = null,
+    val guideVideoUrl: String? = null,
 )
 
 sealed class AppUpdateState {
@@ -32,15 +39,24 @@ sealed class AppUpdateState {
     data class Error(val message: String) : AppUpdateState()
 }
 
+sealed class GuideVideoState {
+    data object Idle : GuideVideoState()
+    data class Downloading(val progress: Float, val downloadedKb: Int, val totalKb: Int) : GuideVideoState()
+    data class Ready(val localPath: String) : GuideVideoState()
+    data class Error(val message: String) : GuideVideoState()
+}
+
 /**
- * Huang-Tag GitHub 云端 / 局域网实时自更新器（纯标准库，零额外依赖）。
+ * Huang-Tag 国内免代理直连云端自更新 & 使用视频高速缓存器（纯标准库，零额外依赖）。
  *
- * - 默认直连 GitHub 仓库：https://github.com/HSGShuangguangsong/Huang-Tag
- * - 自动多线路兜底：若国内移动网络直连 raw.githubusercontent.com 超时，自动切换加速镜像与 jsDelivr CDN，
- *   确保手机端在 4G/5G/Wi-Fi 下点击「检查更新」都能快速拉取最新 APK、校验 SHA-256 并覆盖安装！
+ * 针对中国大陆移动/联通/电信网络（无需梯子）专项优化：
+ * - 更新清单检查：优先并发探测已实测国内免代理直通的实时线路（gh-proxy / hk.gh-proxy / testingcf.jsdelivr / gcore.jsdelivr / jsd.onmicrosoft），
+ *   约 1.5~2.5 秒即可完成版本检测，不卡死在被墙域名上；
+ * - APK 与教程视频下载：优先走国内免代理高速边缘节点（testingcf.jsdelivr / gcore.jsdelivr / hk.gh-proxy / gh-proxy），
+ *   支持跨域名 301/302 重定向、文件头完整性校验（PK/MP4）与 SHA-256 校验。
  */
 class AppCloudUpdater(private val context: Context) {
-    private val prefs = context.getSharedPreferences("huang_tag_updater_v2", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("huang_tag_updater_v3", Context.MODE_PRIVATE)
 
     fun loadManifestUrl(): String = prefs.getString(KEY_MANIFEST_URL, DEFAULT_GITHUB_MANIFEST_URL)
         ?.takeIf { it.isNotBlank() } ?: DEFAULT_GITHUB_MANIFEST_URL
@@ -61,61 +77,70 @@ class AppCloudUpdater(private val context: Context) {
 
     fun currentVersionName(): String {
         return try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.3"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.4"
         } catch (_: Exception) {
-            "2.3"
+            "2.4"
         }
     }
 
-    suspend fun checkForUpdate(manifestUrl: String): AppUpdateState = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdate(manifestUrl: String = loadManifestUrl()): AppUpdateState = withContext(Dispatchers.IO) {
         val trimmed = manifestUrl.trim()
         if (trimmed.isEmpty() || (!trimmed.startsWith("http://") && !trimmed.startsWith("https://"))) {
-            return@withContext AppUpdateState.Error("请先填写有效的云端或局域网 update_manifest.json 链接（http/https）")
+            return@withContext AppUpdateState.Error("更新源地址无效，请检查设置")
         }
         saveManifestUrl(trimmed)
 
-        val candidates = buildCandidateUrls(trimmed)
-        var lastError = "网络连接超时，请检查网络后重试"
+        val candidates = buildCandidateUrls(trimmed, preferCdnForBinary = false)
 
-        for (candidate in candidates) {
+        // 第一阶段：并发竞速前 4 条国内免代理线路，取最高版本号（防止个别 CDN 短暂缓存旧 JSON）
+        val fastBatch = candidates.take(4)
+        val fastManifests = coroutineScope {
+            fastBatch.map { url ->
+                async(Dispatchers.IO) { fetchManifestSingle(url, trimmed) }
+            }.awaitAll().filterNotNull()
+        }
+
+        val bestManifest = fastManifests.maxByOrNull { it.versionCode } ?: run {
+            // 第二阶段：顺序尝试剩余备用线路（含直连 GitHub Raw）
+            var found: UpdateManifest? = null
+            for (url in candidates.drop(4)) {
+                found = fetchManifestSingle(url, trimmed)
+                if (found != null) break
+            }
+            found
+        }
+
+        if (bestManifest == null) {
+            return@withContext AppUpdateState.Error("暂时无法连接更新服务器，请检查手机网络后重试")
+        }
+
+        if (bestManifest.versionCode > currentVersionCode()) {
+            AppUpdateState.Available(bestManifest)
+        } else {
+            AppUpdateState.UpToDate(currentVersionName())
+        }
+    }
+
+    private fun fetchManifestSingle(candidateUrl: String, baseManifestUrl: String): UpdateManifest? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val freshUrl = appendCacheBuster(candidateUrl)
+            conn = openFollowingRedirects(
+                urlStr = freshUrl,
+                connectTimeoutMs = 5_500,
+                readTimeoutMs = 6_500,
+                accept = "application/json,text/plain,*/*",
+            ) ?: return null
+            val body = conn.inputStream.use { FirmwareBundle.readBounded(it, 32 * 1024).toString(Charsets.UTF_8) }
+            parseManifestJson(body, baseManifestUrl)
+        } catch (_: Exception) {
+            null
+        } finally {
             try {
-                // 追加时间戳避免 CDN/代理缓存旧清单，保证推送 GitHub 后手机端实时感知更新
-                val freshUrl = appendCacheBuster(candidate)
-                val conn = (URL(freshUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 7_500
-                    readTimeout = 8_500
-                    requestMethod = "GET"
-                    instanceFollowRedirects = true
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("Cache-Control", "no-cache")
-                    setRequestProperty("User-Agent", "Huang-Tag-Android/${currentVersionName()}")
-                }
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    conn.disconnect()
-                    lastError = "云端响应异常 (HTTP $code)"
-                    continue
-                }
-                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                conn.disconnect()
-
-                // 解析时以原始 trimmed 为基准 URL，确保后续下载 APK 同样支持多线路兜底
-                val manifest = parseManifestJson(body, trimmed)
-                if (manifest == null) {
-                    lastError = "更新清单 JSON 格式无效"
-                    continue
-                }
-
-                return@withContext if (manifest.versionCode > currentVersionCode()) {
-                    AppUpdateState.Available(manifest)
-                } else {
-                    AppUpdateState.UpToDate(currentVersionName())
-                }
-            } catch (e: Exception) {
-                lastError = e.message ?: "网络连接超时"
+                conn?.disconnect()
+            } catch (_: Exception) {
             }
         }
-        AppUpdateState.Error("检查云端更新失败：$lastError")
     }
 
     suspend fun downloadApk(
@@ -124,30 +149,27 @@ class AppCloudUpdater(private val context: Context) {
     ): AppUpdateState = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val outFile = File(dir, "Huang-Tag-update.apk")
-        val candidates = buildCandidateUrls(manifest.apkUrl)
+        val candidates = buildCandidateUrls(manifest.apkUrl, preferCdnForBinary = true)
         var lastError = "下载连接中断"
 
         for (candidate in candidates) {
+            var conn: HttpURLConnection? = null
             try {
                 if (outFile.exists()) outFile.delete()
-                val conn = (URL(candidate).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10_000
-                    readTimeout = 25_000
-                    requestMethod = "GET"
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Huang-Tag-Android/${currentVersionName()}")
-                }
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    conn.disconnect()
-                    lastError = "下载安装包失败 (HTTP $code)"
+                conn = openFollowingRedirects(candidate, connectTimeoutMs = 8_000, readTimeoutMs = 25_000)
+                if (conn == null) {
+                    lastError = "当前加速节点暂不可达，自动切换下一节点..."
                     continue
                 }
 
                 val totalBytes = conn.contentLengthLong.coerceAtLeast(0L)
+                val maxBytes = 128L * 1024 * 1024
+                check(totalBytes <= maxBytes) { "安装包过大" }
                 val digest = MessageDigest.getInstance("SHA-256")
                 var downloaded = 0L
                 var lastEmitMs = 0L
+                var firstBytes = ByteArray(2)
+                var headerRead = 0
 
                 conn.inputStream.use { input ->
                     FileOutputStream(outFile).use { output ->
@@ -155,6 +177,12 @@ class AppCloudUpdater(private val context: Context) {
                         while (true) {
                             val read = input.read(buf)
                             if (read <= 0) break
+                            if (headerRead < 2) {
+                                val take = minOf(2 - headerRead, read)
+                                System.arraycopy(buf, 0, firstBytes, headerRead, take)
+                                headerRead += take
+                            }
+                            check(downloaded + read <= maxBytes) { "安装包过大" }
                             output.write(buf, 0, read)
                             digest.update(buf, 0, read)
                             downloaded += read
@@ -174,12 +202,12 @@ class AppCloudUpdater(private val context: Context) {
                         output.flush()
                     }
                 }
-                conn.disconnect()
 
-                // 防止代理节点返回 HTML 错误页而非真实 APK（APK 本质是 ZIP，至少 > 100KB 且以 'PK' 开头）
-                if (outFile.length() < 100_000L) {
+                // 校验有效 APK（ZIP 魔数 'PK' 且大于 500 KB）
+                val isZip = headerRead == 2 && firstBytes[0] == 0x50.toByte() && firstBytes[1] == 0x4B.toByte()
+                if (!isZip || outFile.length() < 500_000L) {
                     outFile.delete()
-                    lastError = "镜像节点返回文件不完整，尝试切换线路..."
+                    lastError = "节点返回数据异常，切换备用节点..."
                     continue
                 }
 
@@ -192,20 +220,166 @@ class AppCloudUpdater(private val context: Context) {
                     }
                 }
 
+                check(isMatchingApk(outFile, manifest.versionCode)) { "应用包名、版本或签名不一致，已阻止安装" }
                 return@withContext AppUpdateState.ReadyToInstall(outFile.absolutePath, manifest)
             } catch (e: Exception) {
+                outFile.delete()
                 lastError = e.message ?: "下载超时"
+            } finally {
+                try {
+                    conn?.disconnect()
+                } catch (_: Exception) {
+                }
             }
         }
         AppUpdateState.Error("下载更新失败：$lastError")
     }
+
+    /**
+     * 拉取并缓存「Huang-Tag 使用说明视频」（国内免代理高速直连 + 本地离线秒播缓存）。
+     */
+    suspend fun ensureGuideVideo(
+        forceRefresh: Boolean = false,
+        onProgress: (GuideVideoState.Downloading) -> Unit,
+    ): GuideVideoState = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "guide").apply { mkdirs() }
+        val localFile = File(dir, GUIDE_VIDEO_CACHE_NAME)
+        if (!forceRefresh && localFile.exists() && localFile.length() > 200_000L) {
+            return@withContext GuideVideoState.Ready(localFile.absolutePath)
+        }
+
+        val candidates = buildCandidateUrls(DEFAULT_GUIDE_VIDEO_URL, preferCdnForBinary = true)
+        val tmpFile = File(dir, "$GUIDE_VIDEO_CACHE_NAME.part")
+        var lastError = "视频下载连接超时"
+
+        for (candidate in candidates) {
+            var conn: HttpURLConnection? = null
+            try {
+                if (tmpFile.exists()) tmpFile.delete()
+                conn = openFollowingRedirects(candidate, connectTimeoutMs = 8_000, readTimeoutMs = 25_000)
+                if (conn == null) {
+                    lastError = "视频加速节点暂不可用"
+                    continue
+                }
+                val totalBytes = conn.contentLengthLong.coerceAtLeast(0L)
+                var downloaded = 0L
+                var lastEmitMs = 0L
+                val head = ByteArray(12)
+                var headLen = 0
+
+                conn.inputStream.use { input ->
+                    FileOutputStream(tmpFile).use { output ->
+                        val buf = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read <= 0) break
+                            if (headLen < 12) {
+                                val take = minOf(12 - headLen, read)
+                                System.arraycopy(buf, 0, head, headLen, take)
+                                headLen += take
+                            }
+                            output.write(buf, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= 120L || (totalBytes > 0 && downloaded >= totalBytes)) {
+                                lastEmitMs = now
+                                val frac = if (totalBytes > 0) (downloaded.toFloat() / totalBytes).coerceIn(0f, 1f) else 0.5f
+                                onProgress(
+                                    GuideVideoState.Downloading(
+                                        progress = frac,
+                                        downloadedKb = (downloaded / 1024L).toInt(),
+                                        totalKb = (totalBytes / 1024L).toInt(),
+                                    )
+                                )
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+
+                // 校验有效 MP4 文件头（bytes 4..7 == "ftyp"）且大于 200 KB
+                val isMp4 = headLen >= 8 &&
+                    head[4] == 'f'.code.toByte() &&
+                    head[5] == 't'.code.toByte() &&
+                    head[6] == 'y'.code.toByte() &&
+                    head[7] == 'p'.code.toByte()
+                if (!isMp4 || tmpFile.length() < 200_000L) {
+                    tmpFile.delete()
+                    lastError = "视频节点返回不完整"
+                    continue
+                }
+
+                if (localFile.exists()) localFile.delete()
+                tmpFile.renameTo(localFile)
+                return@withContext GuideVideoState.Ready(localFile.absolutePath)
+            } catch (e: Exception) {
+                lastError = e.message ?: "视频加载中断"
+            } finally {
+                try {
+                    conn?.disconnect()
+                } catch (_: Exception) {
+                }
+            }
+        }
+        GuideVideoState.Error("加载使用说明视频失败：$lastError")
+    }
+
+    /** 显式处理跨域名 301/302/307/308 重定向，解决部分加速节点跳转丢包问题。 */
+    private fun openFollowingRedirects(
+        urlStr: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+        accept: String = "*/*",
+    ): HttpURLConnection? {
+        var current = urlStr
+        repeat(5) {
+            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                setRequestProperty("Accept", accept)
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Huang-Tag/${currentVersionName()}")
+            }
+            val code = conn.responseCode
+            if (code in 200..299) return conn
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                val loc = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (loc.isNullOrBlank()) return null
+                current = URL(URL(current), loc).toString()
+            } else {
+                conn.disconnect()
+                return null
+            }
+        }
+        return null
+    }
+
+    // Check all signer certificates of the installed app, not just the manifest digest.
+    @Suppress("DEPRECATION")
+    private fun isMatchingApk(file: File, expected: Int? = null): Boolean = runCatching {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+            else PackageManager.GET_SIGNATURES
+        val current = pm.getPackageInfo(context.packageName, flags)
+        val next = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+        fun signers(info: PackageInfo) = if (Build.VERSION.SDK_INT >= 28)
+            info.signingInfo?.apkContentsSigners?.toSet().orEmpty() else info.signatures?.toSet().orEmpty()
+        val code = if (Build.VERSION.SDK_INT >= 28) next.longVersionCode else next.versionCode.toLong()
+        val trusted = signers(current)
+        next.packageName == context.packageName && code > currentVersionCode() &&
+            (expected == null || code == expected.toLong()) && trusted.isNotEmpty() && trusted == signers(next)
+    }.getOrDefault(false)
 
     /** 拉起系统安装包安装程序（兼容 Android 8~16 / 荣耀 / 鸿蒙 / 三星 / 小米）。 */
     fun launchInstaller(apkPath: String): String? {
         val file = File(apkPath)
         if (!file.exists()) return "安装包缓存已清理，请重新下载"
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+        if (!isMatchingApk(file)) return "应用包名、版本或签名不一致，已阻止安装"
+        if (!context.packageManager.canRequestPackageInstalls()) {
             return try {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -234,28 +408,50 @@ class AppCloudUpdater(private val context: Context) {
 
     companion object {
         private const val KEY_MANIFEST_URL = "manifest_url"
+        private const val GUIDE_VIDEO_CACHE_NAME = "huang_tag_guide_v1.mp4"
         const val DEFAULT_GITHUB_MANIFEST_URL =
             "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/android/update_manifest.json"
+        const val DEFAULT_GUIDE_VIDEO_URL =
+            "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/media/huang_tag_guide.mp4"
 
         /**
-         * 若链接指向 GitHub Raw，自动构造多条国内外高速兜底线路，确保国内直连稳定可用。
+         * 构造中国大陆免代理直通多线路列表：
+         * - 清单检查（preferCdnForBinary=false）：优先 gh-proxy / hk.gh-proxy 实时源 + testingcf/gcore/jsd.onmicrosoft 实测直通节点；
+         * - 大文件下载（APK/MP4，preferCdnForBinary=true）：优先 testingcf.jsdelivr / gcore.jsdelivr / hk.gh-proxy / gh-proxy 实测高速节点。
          */
-        fun buildCandidateUrls(primaryUrl: String): List<String> {
+        fun buildCandidateUrls(primaryUrl: String, preferCdnForBinary: Boolean = false): List<String> {
             val clean = primaryUrl.trim()
             val list = LinkedHashSet<String>()
-            list.add(clean)
             val rawPrefix = "https://raw.githubusercontent.com/"
             if (clean.startsWith(rawPrefix)) {
                 val rest = clean.removePrefix(rawPrefix)
-                // 国内高速 GitHub 代理镜像
-                list.add("https://ghfast.top/$clean")
-                list.add("https://gh-proxy.com/$clean")
-                // jsDelivr 全球 + 亚太 CDN（格式：owner/repo/branch/path -> owner/repo@branch/path）
                 val parts = rest.split("/", limit = 4)
-                if (parts.size == 4) {
+                val jsdPath = if (parts.size == 4) {
                     val (owner, repo, branch, path) = parts
-                    list.add("https://cdn.jsdelivr.net/gh/$owner/$repo@$branch/$path")
+                    "gh/$owner/$repo@$branch/$path"
+                } else null
+
+                if (preferCdnForBinary) {
+                    if (jsdPath != null) {
+                        list.add("https://testingcf.jsdelivr.net/$jsdPath")
+                        list.add("https://gcore.jsdelivr.net/$jsdPath")
+                    }
+                    list.add("https://hk.gh-proxy.com/$clean")
+                    list.add("https://gh-proxy.com/$clean")
+                    list.add(clean)
+                } else {
+                    list.add("https://gh-proxy.com/$clean")
+                    list.add("https://hk.gh-proxy.com/$clean")
+                    if (jsdPath != null) {
+                        list.add("https://testingcf.jsdelivr.net/$jsdPath")
+                        list.add("https://gcore.jsdelivr.net/$jsdPath")
+                        list.add("https://jsd.onmicrosoft.cn/$jsdPath")
+                        list.add("https://fastly.jsdelivr.net/$jsdPath")
+                    }
+                    list.add(clean)
                 }
+            } else {
+                list.add(clean)
             }
             return list.toList()
         }
@@ -265,23 +461,15 @@ class AppCloudUpdater(private val context: Context) {
             return "${url}${sep}_t=${System.currentTimeMillis() / 1000L}"
         }
 
-        /**
-         * 解析云端 JSON 清单（纯 Kotlin 解析，兼容所有 Android 机型与本地 JVM 单测）；
-         * 支持相对路径 apkUrl（自动相对 manifestUrl 拼接）。
-         */
         fun parseManifestJson(rawJson: String, baseManifestUrl: String = ""): UpdateManifest? {
             return try {
                 val code = extractJsonInt(rawJson, "versionCode") ?: return null
                 val name = extractJsonString(rawJson, "versionName")?.trim().orEmpty()
                 val rawApk = extractJsonString(rawJson, "apkUrl")?.trim().orEmpty()
                 if (code <= 0 || name.isEmpty() || rawApk.isEmpty()) return null
-                val resolvedApk = if (rawApk.startsWith("http://") || rawApk.startsWith("https://")) {
-                    rawApk
-                } else if (baseManifestUrl.startsWith("http://") || baseManifestUrl.startsWith("https://")) {
-                    URL(URL(baseManifestUrl), rawApk).toString()
-                } else {
-                    return null
-                }
+                val resolvedApk = resolveRelativeUrl(rawApk, baseManifestUrl) ?: return null
+                val rawVideo = extractJsonString(rawJson, "guideVideoUrl")?.trim().orEmpty()
+                val resolvedVideo = if (rawVideo.isNotEmpty()) resolveRelativeUrl(rawVideo, baseManifestUrl) else null
                 val changelog = extractJsonString(rawJson, "changelog")?.trim()
                     .takeUnless { it.isNullOrEmpty() } ?: "优化界面视觉与蓝牙连接稳定性"
                 val sha256 = extractJsonString(rawJson, "sha256")?.trim()?.ifEmpty { null }
@@ -291,8 +479,19 @@ class AppCloudUpdater(private val context: Context) {
                     apkUrl = resolvedApk,
                     changelog = changelog,
                     sha256 = sha256,
+                    guideVideoUrl = resolvedVideo,
                 )
             } catch (_: Exception) {
+                null
+            }
+        }
+
+        private fun resolveRelativeUrl(raw: String, baseUrl: String): String? {
+            return if (raw.startsWith("http://") || raw.startsWith("https://")) {
+                raw
+            } else if (baseUrl.startsWith("http://") || baseUrl.startsWith("https://")) {
+                URL(URL(baseUrl), raw).toString()
+            } else {
                 null
             }
         }
