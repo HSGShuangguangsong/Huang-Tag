@@ -333,12 +333,16 @@ private fun CosmicGlassHomeScreen(
             ambient = effectsEnabled,
             grid = isGridView,
             scanLabel = scanLabel,
+            updateState = updateState,
+            currentVersionName = currentVersionName,
             onPlayGuide = onOpenVideoGuide,
             onScan = scanAction,
             onOpenSeason = onOpenSeasonSheet,
+            onManualCheckUpdate = onManualCheckUpdate,
             onView = onToggleViewMode,
         )
     }
+    val bannerMessage = inlineUpdateHint?.takeIf { it.isNotBlank() } ?: state.notice
     val needsAccess = !state.hasBlePermissions || !state.isBluetoothEnabled
     val tags = state.tags
     if (isGridView && tags.isNotEmpty()) {
@@ -353,35 +357,14 @@ private fun CosmicGlassHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                state.notice?.let { message ->
+                bannerMessage?.let { message ->
                     item(span = { GridItemSpan(maxLineSpan) }) { StatusBannerChip(message) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     if (needsAccess) {
                         AccessButton(scanLabel, scanAction)
                     } else {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text("我的物品  ·  ${tags.count { it.isOnline }} 台在线", color = p.subtext, fontSize = 14.sp)
-                            LiquidGlassButton(
-                                onClick = onManualCheckUpdate,
-                                tint = if (updateState is AppUpdateState.Available || updateState is AppUpdateState.ReadyToInstall) p.positive else null,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                modifier = Modifier.heightIn(min = 36.dp),
-                            ) {
-                                LineIcon(Symbol.CloudUpdate, size = 15.dp, color = p.inkStrong)
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = inlineUpdateHint ?: "检查更新",
-                                    color = p.inkStrong,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                        }
+                        Text("我的物品  ·  ${tags.count { it.isOnline }} 台在线", color = p.subtext, fontSize = 14.sp)
                     }
                 }
                 items(tags, key = { it.address }) { tag ->
@@ -402,10 +385,7 @@ private fun CosmicGlassHomeScreen(
                     scanLabel = scanLabel,
                     onScan = scanAction,
                     onOpenVideoGuide = onOpenVideoGuide,
-                    currentVersionName = currentVersionName,
-                    updateState = updateState,
-                    inlineUpdateHint = inlineUpdateHint,
-                    onManualCheckUpdate = onManualCheckUpdate,
+                    bannerMessage = bannerMessage,
                     compact = compact,
                 )
             } else {
@@ -445,13 +425,7 @@ private fun CosmicGlassHomeScreen(
                             )
                         },
                     )
-                    CheckUpdateGlassButton(
-                        currentVersionName = currentVersionName,
-                        updateState = updateState,
-                        inlineUpdateHint = inlineUpdateHint,
-                        onClick = onManualCheckUpdate,
-                    )
-                    state.notice?.let { StatusBannerChip(it) }
+                    bannerMessage?.let { StatusBannerChip(it) }
                 }
             }
         }
@@ -521,21 +495,29 @@ private fun HomeHeader(
     ambient: Boolean,
     grid: Boolean,
     scanLabel: String,
+    updateState: AppUpdateState,
+    currentVersionName: String,
     onPlayGuide: () -> Unit,
     onScan: () -> Unit,
     onOpenSeason: () -> Unit,
+    onManualCheckUpdate: () -> Unit,
     onView: () -> Unit,
 ) {
     val p = LocalGlassPalette.current
+    val hasNewUpdate = updateState is AppUpdateState.Available || updateState is AppUpdateState.ReadyToInstall
+    val checkingUpdate = updateState is AppUpdateState.Checking || updateState is AppUpdateState.Downloading
+    val updateLabel = when {
+        hasNewUpdate -> "发现新版本，点击更新"
+        checkingUpdate -> "正在检查更新"
+        else -> "检查更新（当前 v${currentVersionName.substringBefore('-')}）"
+    }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 8.dp)) {
-        val compact = maxWidth < 350.dp
-        val doubleView = maxWidth >= 322.dp
+        val compact = maxWidth < 360.dp
         val keyWidth = when {
-            maxWidth < 290.dp -> 36.dp
-            compact -> 39.dp
-            else -> 43.dp
+            maxWidth < 300.dp -> 35.dp
+            compact -> 38.dp
+            else -> 41.dp
         }
-        val viewWidth = if (compact) 34.dp else 37.dp
         val wordmarkSize = with(LocalDensity.current) { (if (compact) 14.dp else 15.dp).toSp() }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             LiquidGlassSurface(
@@ -556,20 +538,19 @@ private fun HomeHeader(
             Spacer(Modifier.width(7.dp))
             LiquidGlassSurface(shape = CircleShape, style = GlassStyle.DarkPill) {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // 右上角 ▶ 图标：点击直接播放带配音的 Huang-Tag 使用说明视频
+                    // 右上角极简 5 键：视频说明 · 雷达扫描 | 四季背景 · 检查更新 · 视图切换
                     ToolKey(Symbol.Play, "播放使用说明视频", false, keyWidth, onPlayGuide)
                     ToolKey(Symbol.Scan, scanLabel, scanning, keyWidth, onScan)
                     Box(Modifier.size(1.dp, 15.dp).background(p.divider))
                     ToolKey(season.symbol(), "切换季节背景（${season.badge}）", ambient, keyWidth, onOpenSeason)
-                    if (doubleView) {
-                        ToolKey(Symbol.Card, "单卡视图", !grid, viewWidth) { if (grid) onView() }
-                        ToolKey(Symbol.Grid, "网格视图", grid, viewWidth) { if (!grid) onView() }
-                    } else {
-                        ToolKey(
-                            if (grid) Symbol.Card else Symbol.Grid, if (grid) "切换到单卡视图" else "切换到网格视图",
-                            false, keyWidth, onView,
-                        )
-                    }
+                    ToolKey(Symbol.CloudUpdate, updateLabel, hasNewUpdate || checkingUpdate, keyWidth, onManualCheckUpdate)
+                    ToolKey(
+                        symbol = if (grid) Symbol.Card else Symbol.Grid,
+                        label = if (grid) "切换到单卡视图" else "切换到网格视图",
+                        active = grid,
+                        width = keyWidth,
+                        onClick = onView,
+                    )
                 }
             }
         }
@@ -591,13 +572,19 @@ private fun ToolKey(symbol: Symbol, label: String, active: Boolean, width: Dp, o
             Box(Modifier.size(33.dp).liquidGlass(CircleShape, GlassStyle.ControlButton, p.accent, .65.dp, p))
         }
         val iconTint = when {
+            active && symbol == Symbol.CloudUpdate -> p.positive
             active && (symbol == Symbol.Blossom || symbol == Symbol.Sun || symbol == Symbol.Leaf) -> p.accent
             active -> p.inkStrong
             else -> p.subtext
         }
-        LineIcon(symbol, size = if (view) 17.dp else 20.dp, color = iconTint)
+        LineIcon(
+            symbol = symbol,
+            size = if (view) 17.dp else 20.dp,
+            color = iconTint,
+            animate = active && symbol == Symbol.Scan,
+        )
         if (active && !view) {
-            val dot = if (symbol == Symbol.Scan) p.positive else p.accent
+            val dot = if (symbol == Symbol.Scan || symbol == Symbol.CloudUpdate) p.positive else p.accent
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(3.5.dp).background(dot, CircleShape))
         }
     }
@@ -772,13 +759,14 @@ private fun GlassAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color? = null,
+    animateIcon: Boolean = false,
 ) {
     val p = LocalGlassPalette.current
     LiquidGlassButton(
         onClick, modifier.heightIn(min = 50.dp), enabled, tint,
         contentPadding = PaddingValues(horizontal = 7.dp, vertical = 11.dp),
     ) {
-        LineIcon(symbol, size = 19.dp, color = p.inkStrong)
+        LineIcon(symbol, size = 19.dp, color = p.inkStrong, animate = animateIcon)
         Spacer(Modifier.width(7.dp))
         Text(text, color = p.inkStrong, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
@@ -793,62 +781,19 @@ private fun AccessButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CheckUpdateGlassButton(
-    currentVersionName: String,
-    updateState: AppUpdateState,
-    inlineUpdateHint: String?,
-    onClick: () -> Unit,
-) {
-    val p = LocalGlassPalette.current
-    val hasNew = updateState is AppUpdateState.Available || updateState is AppUpdateState.ReadyToInstall
-    val statusLabel = when {
-        updateState is AppUpdateState.Available -> "发现新版 v${updateState.manifest.versionName.substringBefore('-')} · 点击更新"
-        updateState is AppUpdateState.Downloading -> "正在下载更新 ${(updateState.progress * 100).roundToInt()}%"
-        updateState is AppUpdateState.ReadyToInstall -> "新版已就绪 · 点击安装"
-        !inlineUpdateHint.isNullOrBlank() -> inlineUpdateHint
-        updateState is AppUpdateState.Checking -> "正在检查更新..."
-        else -> "检查更新  ·  v${currentVersionName.substringBefore('-')}"
-    }
-    LiquidGlassButton(
-        onClick = onClick,
-        tint = if (hasNew) p.positive else null,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
-    ) {
-        LineIcon(Symbol.CloudUpdate, size = 17.dp, color = if (hasNew) p.positive else p.inkStrong)
-        Spacer(Modifier.width(7.dp))
-        Text(
-            text = statusLabel,
-            color = p.inkStrong,
-            fontSize = 13.sp,
-            fontWeight = if (hasNew) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (hasNew) {
-            Spacer(Modifier.width(6.dp))
-            Box(Modifier.size(6.dp).background(p.positive, CircleShape))
-        }
-    }
-}
-
-@Composable
 private fun EmptyHero(
     state: TagUiState,
     hardware: Dp,
     scanLabel: String,
     onScan: () -> Unit,
     onOpenVideoGuide: () -> Unit,
-    currentVersionName: String,
-    updateState: AppUpdateState,
-    inlineUpdateHint: String?,
-    onManualCheckUpdate: () -> Unit,
+    bannerMessage: String?,
     compact: Boolean,
 ) {
     val p = LocalGlassPalette.current
     val status: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LineIcon(Symbol.Scan, 17.dp, color = p.ink)
+            LineIcon(Symbol.Scan, 17.dp, color = p.ink, animate = state.isScanning)
             Spacer(Modifier.width(6.dp))
             Text(if (state.isScanning) "正在扫描附近设备" else "暂未连接设备", color = p.ink, fontSize = 13.sp)
         }
@@ -875,6 +820,11 @@ private fun EmptyHero(
     }
     if (compact) Spacer(Modifier.height(10.dp))
     ConsolePanel {
+        val helperText = when {
+            !state.hasBlePermissions -> "授权后即可搜索附近的 Huang-Tag 并控制响铃。"
+            !state.isBluetoothEnabled -> "打开蓝牙以搜索设备，也可先观看使用说明视频。"
+            else -> null
+        }
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
                 when {
@@ -885,27 +835,16 @@ private fun EmptyHero(
                 },
                 color = p.inkStrong, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
             )
-            Text(
-                when {
-                    !state.hasBlePermissions -> "授权后即可搜索附近的 Huang-Tag 并控制响铃。"
-                    !state.isBluetoothEnabled -> "打开蓝牙以搜索设备，也可先观看使用说明视频。"
-                    else -> "装入 CR2032 电池并将设备靠近手机，即可自动发现。"
-                },
-                color = p.subtext, fontSize = 13.sp,
-            )
+            helperText?.let {
+                Text(it, color = p.subtext, fontSize = 13.sp)
+            }
         }
         ActionPair(
             secondWeight = 1.24f,
             first = { GlassAction("使用视频", Symbol.Play, onOpenVideoGuide, it) },
-            second = { GlassAction(scanLabel, Symbol.Scan, onScan, it, tint = p.accent) },
+            second = { GlassAction(scanLabel, Symbol.Scan, onScan, it, tint = p.accent, animateIcon = state.isScanning) },
         )
-        CheckUpdateGlassButton(
-            currentVersionName = currentVersionName,
-            updateState = updateState,
-            inlineUpdateHint = inlineUpdateHint,
-            onClick = onManualCheckUpdate,
-        )
-        state.notice?.let { StatusBannerChip(it) }
+        bannerMessage?.let { StatusBannerChip(it) }
     }
 }
 
@@ -1574,7 +1513,7 @@ private fun GlassVideoGuideDialog(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Huang-Tag 使用说明视频", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Text("3D 实操演示 · 硬件装电池、软件适配与响铃寻物", color = p.subtext, fontSize = 11.5.sp)
+                        Text("火柴人生活实操演示 · 装电池、蓝牙适配与响铃寻物", color = p.subtext, fontSize = 11.5.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         LiquidGlassIconButton(onClick = onRetry, size = 38.dp) {
@@ -2062,8 +2001,25 @@ private enum class Symbol { Play, Scan, Snow, Blossom, Sun, Leaf, Grid, Card, Be
 
 /** Thin rounded strokes on a 24-unit grid, with no extended icon dependency. */
 @Composable
-private fun LineIcon(symbol: Symbol, size: Dp, color: Color = LocalGlassPalette.current.ink) {
+private fun LineIcon(
+    symbol: Symbol,
+    size: Dp,
+    color: Color = LocalGlassPalette.current.ink,
+    animate: Boolean = false,
+) {
     val stroke = remember { Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round) }
+    val sweepAngle = if (symbol == Symbol.Scan && animate) {
+        val transition = rememberInfiniteTransition(label = "radarScanIcon")
+        val deg by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 1750, easing = LinearEasing)),
+            label = "radarSweepDeg",
+        )
+        deg
+    } else {
+        -42f
+    }
     val shape = remember(symbol) {
         Path().apply {
             when (symbol) {
@@ -2083,12 +2039,6 @@ private fun LineIcon(symbol: Symbol, size: Dp, color: Color = LocalGlassPalette.
                     cubicTo(11f, 22f, 13f, 22f, 14f, 20f)
                     moveTo(12f, 2f)
                     lineTo(12f, 3.3f)
-                }
-                Symbol.Scan -> {
-                    moveTo(3f, 8f)
-                    lineTo(3f, 6f)
-                    quadraticTo(3f, 3f, 6f, 3f)
-                    lineTo(8f, 3f)
                 }
                 Symbol.Snow -> {
                     moveTo(12f, 12f)
@@ -2135,8 +2085,22 @@ private fun LineIcon(symbol: Symbol, size: Dp, color: Color = LocalGlassPalette.
                     drawPath(shape, color, style = Stroke(1.4f, join = StrokeJoin.Round))
                 }
                 Symbol.Scan -> {
-                    repeat(4) { rotate(90f * it, c) { drawPath(shape, color, style = stroke) } }
-                    line(4f, 12f, 20f, 12f)
+                    // 雷达转圈扫描图标：双层同心雷达环 + 扇形扫描波 + 旋转扫描指针 + 信号圆点
+                    drawCircle(color, 9.2f, c, style = stroke)
+                    drawCircle(color.copy(alpha = 0.42f), 5.0f, c, style = Stroke(1.35f, cap = StrokeCap.Round))
+                    rotate(sweepAngle, c) {
+                        drawArc(
+                            color = color.copy(alpha = 0.24f),
+                            startAngle = -68f,
+                            sweepAngle = 68f,
+                            useCenter = true,
+                            topLeft = Offset(3.1f, 3.1f),
+                            size = Size(17.8f, 17.8f),
+                        )
+                        line(12f, 12f, 20.6f, 12f)
+                        drawCircle(color, 1.35f, Offset(17.2f, 8.2f))
+                    }
+                    drawCircle(color, 1.75f, c)
                 }
                 Symbol.Snow -> repeat(6) { rotate(60f * it, c) { drawPath(shape, color, style = stroke) } }
                 Symbol.Blossom -> {

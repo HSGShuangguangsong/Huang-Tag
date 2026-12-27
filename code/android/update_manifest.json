@@ -1,8 +1,8 @@
 ﻿{
-  "versionCode": 8,
-  "versionName": "2.6-LiquidGlass-H",
-  "apkUrl": "Huang-Tag-v2.6-LiquidGlass.apk",
-  "guideVideoUrl": "../media/huang_tag_guide_3d_v2.mp4",
-  "changelog": "1. 重做 68 秒写实 3D 人物与客厅实操视频（62 骨骼写实人物 + 独立五指自然握持，彻底替换旧版玩偶建模）；2. 严格还原 33.2×33.2×9.0 mm 略大于一元硬币的真实标签尺寸比例；3. 自动清理旧视频缓存，点右上角播放即可免梯子极速观看最新 3D 实操视频",
-  "sha256": "a28df48d5023c3feaeb5b334cc23b029d78df737d66148018b04acbb8cc8fba0"
+  "versionCode": 9,
+  "versionName": "2.7-LiquidGlass-H",
+  "apkUrl": "Huang-Tag-v2.7-LiquidGlass.apk",
+  "guideVideoUrl": "../media/huang_tag_guide_stickman.mp4",
+  "changelog": "1. 全新上线 68 秒高感染力火柴人居家实操视频（真实 33.2mm 硬币级尺寸 + 轻快配乐与真实蜂鸣音效，自动清旧缓存）；2. 扫描按钮升级为动态雷达转圈扫描图标；3. 顶部工具栏去冗余（单视图切换键 + 集成检查更新小图标），并移除底部冗长检查更新栏与多余引导文字，首页更清爽高级",
+  "sha256": "7cd24f66371a600b37255079743b627efe1c626b22448190eb6b506ca3473d5f"
 }
