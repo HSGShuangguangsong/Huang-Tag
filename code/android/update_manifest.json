@@ -1,8 +1,8 @@
 ﻿{
-  "versionCode": 9,
-  "versionName": "2.7-LiquidGlass-H",
-  "apkUrl": "Huang-Tag-v2.7-LiquidGlass.apk",
-  "guideVideoUrl": "../media/huang_tag_guide_stickman.mp4",
-  "changelog": "1. 全新上线 68 秒高感染力火柴人居家实操视频（真实 33.2mm 硬币级尺寸 + 轻快配乐与真实蜂鸣音效，自动清旧缓存）；2. 扫描按钮升级为动态雷达转圈扫描图标；3. 顶部工具栏去冗余（单视图切换键 + 集成检查更新小图标），并移除底部冗长检查更新栏与多余引导文字，首页更清爽高级",
-  "sha256": "7cd24f66371a600b37255079743b627efe1c626b22448190eb6b506ca3473d5f"
+  "versionCode": 10,
+  "versionName": "2.8-LiquidGlass-H",
+  "apkUrl": "Huang-Tag-v2.8-LiquidGlass.apk",
+  "guideVideoUrl": "../media/huang_tag_guide_cartoon.mp4",
+  "changelog": "1. 全新上线经典普通卡通火柴人居家实操视频（白圆头黑描边、更生动可爱的表情与漫画动效，自动清旧缓存）；2. 默认静默停留在「暂未连接设备」，仅在点击雷达图标后开始扫描；3. 移除首页初始底部多余卡片，画面更纯净；4. 点击右上角 ⊞ 图标支持底部平滑上拉「我的设备」管理面板，可直观查看已连接数量并随时重命名备注放置位置",
+  "sha256": "5b117795a0a0a65782e0c5f3ffbb998a100cdb5d1ca701cb51f304214d707b05"
 }

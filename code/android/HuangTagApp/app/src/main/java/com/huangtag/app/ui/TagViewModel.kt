@@ -253,22 +253,32 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** 默认不自动扫描，仅在用户主动点击雷达扫描图标后才开始扫描；若点击时因权限/蓝牙未开被拦截，则记下意图。 */
+    private var pendingManualScan = false
+
     fun onPermissionsUpdated(granted: Boolean) {
         hasPermissions.value = granted
         btEnabled.value = ble.isBluetoothEnabled()
-        if (granted && btEnabled.value && selectedAddr.value == null && ble.otaState.value !is OtaState.InProgress) {
+        if (granted && btEnabled.value && pendingManualScan && selectedAddr.value == null && ble.otaState.value !is OtaState.InProgress) {
+            pendingManualScan = false
             ble.startScan()
         }
     }
 
     fun onBluetoothStateChanged(enabled: Boolean) {
         btEnabled.value = enabled
-        if (enabled && hasPermissions.value && selectedAddr.value == null && ble.otaState.value !is OtaState.InProgress) {
+        if (enabled && hasPermissions.value && pendingManualScan && selectedAddr.value == null && ble.otaState.value !is OtaState.InProgress) {
+            pendingManualScan = false
             ble.startScan()
         } else if (!enabled) {
+            pendingManualScan = false
             ble.stopScan()
             ble.disconnect()
         }
+    }
+
+    fun requestManualScanAfterAccess() {
+        pendingManualScan = true
     }
 
     fun refreshBluetoothState() {
@@ -278,8 +288,10 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleScan() {
         btEnabled.value = ble.isBluetoothEnabled()
         if (ble.isScanning.value) {
+            pendingManualScan = false
             ble.stopScan()
         } else {
+            pendingManualScan = false
             ble.startScan()
         }
     }
@@ -299,9 +311,6 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
         ble.disconnect()
         ble.clearOtaState()
         selectedAddr.value = null
-        if (hasPermissions.value && ble.isBluetoothEnabled()) {
-            ble.startScan()
-        }
     }
 
     fun reconnectSelected() {

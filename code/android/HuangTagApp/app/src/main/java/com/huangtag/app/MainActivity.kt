@@ -147,8 +147,12 @@ class MainActivity : ComponentActivity() {
                     onInstallCloudUpdate = { viewModel.installCloudUpdate(it) },
                     onDismissUpdateDialog = { viewModel.dismissUpdateDialog() },
                     onPrepareGuideVideo = { force -> viewModel.prepareGuideVideo(force) },
-                    onRequestPermissions = { requestBlePermissions() },
+                    onRequestPermissions = {
+                        viewModel.requestManualScanAfterAccess()
+                        requestBlePermissions()
+                    },
                     onEnableBluetooth = {
+                        viewModel.requestManualScanAfterAccess()
                         try {
                             enableBtLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
                         } catch (_: Exception) {

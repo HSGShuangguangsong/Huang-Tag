@@ -58,11 +58,13 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -188,7 +190,7 @@ fun HuangTagAppRoot(
     onPickOtaFirmware: () -> Unit,
     onDismissOta: () -> Unit,
 ) {
-    var isGridView by rememberSaveable { mutableStateOf(false) }
+    var showDevicesSheet by rememberSaveable { mutableStateOf(false) }
     var showSeasonSheet by rememberSaveable { mutableStateOf(false) }
     var showVideoGuide by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState { state.tags.size }
@@ -229,7 +231,7 @@ fun HuangTagAppRoot(
                         season = season,
                         state = state,
                         effectsEnabled = effectsEnabled,
-                        isGridView = isGridView,
+                        devicesSheetVisible = showDevicesSheet,
                         pagerState = pagerState,
                         currentVersionName = currentVersionName,
                         updateState = updateState,
@@ -240,12 +242,14 @@ fun HuangTagAppRoot(
                         },
                         onOpenSeasonSheet = { showSeasonSheet = true },
                         onManualCheckUpdate = onManualCheckUpdate,
-                        onToggleViewMode = { isGridView = !isGridView },
+                        onOpenDevicesSheet = { showDevicesSheet = true },
+                        onDismissDevicesSheet = { showDevicesSheet = false },
                         onRequestPermissions = onRequestPermissions,
                         onEnableBluetooth = onEnableBluetooth,
                         onToggleScan = onToggleScan,
                         onOpenTag = onOpenTag,
                         onSaveTagMeta = onSaveTagMeta,
+                        onRemoveSavedTag = onRemoveSavedTag,
                     )
                 }
 
@@ -298,7 +302,7 @@ private fun CosmicGlassHomeScreen(
     season: AppSeason,
     state: TagUiState,
     effectsEnabled: Boolean,
-    isGridView: Boolean,
+    devicesSheetVisible: Boolean,
     pagerState: PagerState,
     currentVersionName: String,
     updateState: AppUpdateState,
@@ -306,12 +310,14 @@ private fun CosmicGlassHomeScreen(
     onOpenVideoGuide: () -> Unit,
     onOpenSeasonSheet: () -> Unit,
     onManualCheckUpdate: () -> Unit,
-    onToggleViewMode: () -> Unit,
+    onOpenDevicesSheet: () -> Unit,
+    onDismissDevicesSheet: () -> Unit,
     onRequestPermissions: () -> Unit,
     onEnableBluetooth: () -> Unit,
     onToggleScan: () -> Unit,
     onOpenTag: (String, Boolean) -> Unit,
     onSaveTagMeta: (String, String, TagCategory) -> Unit,
+    onRemoveSavedTag: (String) -> Unit,
 ) {
     val p = LocalGlassPalette.current
     var editingTag by remember { mutableStateOf<DiscoveredTag?>(null) }
@@ -331,7 +337,8 @@ private fun CosmicGlassHomeScreen(
             season = season,
             scanning = state.isScanning,
             ambient = effectsEnabled,
-            grid = isGridView,
+            devicesOpen = devicesSheetVisible,
+            deviceCount = state.tags.size,
             scanLabel = scanLabel,
             updateState = updateState,
             currentVersionName = currentVersionName,
@@ -339,106 +346,96 @@ private fun CosmicGlassHomeScreen(
             onScan = scanAction,
             onOpenSeason = onOpenSeasonSheet,
             onManualCheckUpdate = onManualCheckUpdate,
-            onView = onToggleViewMode,
+            onOpenDevices = onOpenDevicesSheet,
         )
     }
     val bannerMessage = inlineUpdateHint?.takeIf { it.isNotBlank() } ?: state.notice
     val needsAccess = !state.hasBlePermissions || !state.isBluetoothEnabled
     val tags = state.tags
-    if (isGridView && tags.isNotEmpty()) {
-        CosmicBackground(art = art, season = season, ambientEnabled = effectsEnabled, showMonogram = false)
-        Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            header()
-            val cardMinWidth = (150.dp * LocalDensity.current.fontScale).coerceAtLeast(150.dp)
-            LazyVerticalGrid(
-                modifier = Modifier.weight(1f).widthIn(max = 1120.dp).fillMaxWidth(),
-                columns = GridCells.Adaptive(cardMinWidth),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                bannerMessage?.let { message ->
-                    item(span = { GridItemSpan(maxLineSpan) }) { StatusBannerChip(message) }
-                }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    if (needsAccess) {
-                        AccessButton(scanLabel, scanAction)
-                    } else {
-                        Text("我的物品  ·  ${tags.count { it.isOnline }} 台在线", color = p.subtext, fontSize = 14.sp)
+
+    HomeStage(art, season, effectsEnabled, header) { hardware, compact ->
+        if (tags.isEmpty()) {
+            EmptyHero(
+                state = state,
+                hardware = hardware,
+                scanLabel = scanLabel,
+                needsAccess = needsAccess,
+                onScan = scanAction,
+                bannerMessage = bannerMessage,
+                compact = compact,
+            )
+        } else {
+            val page = pagerState.currentPage.coerceIn(tags.indices)
+            val current = tags[page]
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                HorizontalPager(
+                    state = pagerState,
+                    key = { tags[it].address },
+                    pageSpacing = 12.dp,
+                    modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+                ) { index ->
+                    val tag = tags[index]
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        DeviceCard(
+                            tag = tag, hardwareSize = hardware, grid = false, compact = compact,
+                            onOpen = { onOpenTag(tag.address, false) },
+                        )
                     }
                 }
-                items(tags, key = { it.address }) { tag ->
-                    DeviceCard(
-                        tag = tag, hardwareSize = 101.dp, grid = true,
-                        onOpen = { onOpenTag(tag.address, false) },
-                        onRing = { onOpenTag(tag.address, true) },
-                    )
-                }
+                PageIndicator(tags.size, page, compact || hardware < 110.dp)
             }
-        }
-    } else {
-        HomeStage(art, season, effectsEnabled, header) { hardware, compact ->
-            if (tags.isEmpty()) {
-                EmptyHero(
-                    state = state,
-                    hardware = hardware,
-                    scanLabel = scanLabel,
-                    onScan = scanAction,
-                    onOpenVideoGuide = onOpenVideoGuide,
-                    bannerMessage = bannerMessage,
-                    compact = compact,
+            ConsolePanel {
+                if (needsAccess) AccessButton(scanLabel, scanAction)
+                DeviceSummary(current, onEdit = { editingTag = current })
+                ActionPair(
+                    first = { modifier ->
+                        GlassAction(
+                            text = "一键响铃", symbol = Symbol.Bell, enabled = current.isOnline,
+                            onClick = { onOpenTag(current.address, true) }, modifier = modifier,
+                        )
+                    },
+                    second = { modifier ->
+                        GlassAction(
+                            text = if (current.isOnline) "精准寻物" else "查看记录", symbol = Symbol.Scope,
+                            onClick = { onOpenTag(current.address, false) }, modifier = modifier, tint = p.accent,
+                        )
+                    },
                 )
-            } else {
-                val page = pagerState.currentPage.coerceIn(tags.indices)
-                val current = tags[page]
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    HorizontalPager(
-                        state = pagerState,
-                        key = { tags[it].address },
-                        pageSpacing = 12.dp,
-                        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-                    ) { index ->
-                        val tag = tags[index]
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            DeviceCard(
-                                tag = tag, hardwareSize = hardware, grid = false, compact = compact,
-                                onOpen = { onOpenTag(tag.address, false) },
-                            )
-                        }
-                    }
-                    PageIndicator(tags.size, page, compact || hardware < 110.dp)
-                }
-                ConsolePanel {
-                    if (needsAccess) AccessButton(scanLabel, scanAction)
-                    DeviceSummary(current, onEdit = { editingTag = current })
-                    ActionPair(
-                        first = { modifier ->
-                            GlassAction(
-                                text = "一键响铃", symbol = Symbol.Bell, enabled = current.isOnline,
-                                onClick = { onOpenTag(current.address, true) }, modifier = modifier,
-                            )
-                        },
-                        second = { modifier ->
-                            GlassAction(
-                                text = if (current.isOnline) "精准寻物" else "查看记录", symbol = Symbol.Scope,
-                                onClick = { onOpenTag(current.address, false) }, modifier = modifier, tint = p.accent,
-                            )
-                        },
-                    )
-                    bannerMessage?.let { StatusBannerChip(it) }
-                }
+                bannerMessage?.let { StatusBannerChip(it) }
             }
         }
     }
 
+    if (devicesSheetVisible) {
+        GlassDevicesBottomSheet(
+            tags = tags,
+            isScanning = state.isScanning,
+            scanLabel = scanLabel,
+            onToggleScan = scanAction,
+            onOpenTag = { addr, autoRing ->
+                onDismissDevicesSheet()
+                onOpenTag(addr, autoRing)
+            },
+            onRenameTag = { tag -> editingTag = tag },
+            onDismiss = onDismissDevicesSheet,
+        )
+    }
+
     editingTag?.let { tag ->
         GlassEditTagDialog(
-            initialName = tag.title, initialCategory = tag.category,
+            initialName = tag.title,
+            initialCategory = tag.category,
             onDismiss = { editingTag = null },
             onConfirm = { name, category ->
                 onSaveTagMeta(tag.address, name, category)
                 editingTag = null
             },
+            onRemove = if (tag.isSaved) {
+                {
+                    onRemoveSavedTag(tag.address)
+                    editingTag = null
+                }
+            } else null,
         )
     }
 }
@@ -493,7 +490,8 @@ private fun HomeHeader(
     season: AppSeason,
     scanning: Boolean,
     ambient: Boolean,
-    grid: Boolean,
+    devicesOpen: Boolean,
+    deviceCount: Int,
     scanLabel: String,
     updateState: AppUpdateState,
     currentVersionName: String,
@@ -501,7 +499,7 @@ private fun HomeHeader(
     onScan: () -> Unit,
     onOpenSeason: () -> Unit,
     onManualCheckUpdate: () -> Unit,
-    onView: () -> Unit,
+    onOpenDevices: () -> Unit,
 ) {
     val p = LocalGlassPalette.current
     val hasNewUpdate = updateState is AppUpdateState.Available || updateState is AppUpdateState.ReadyToInstall
@@ -538,18 +536,18 @@ private fun HomeHeader(
             Spacer(Modifier.width(7.dp))
             LiquidGlassSurface(shape = CircleShape, style = GlassStyle.DarkPill) {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // 右上角极简 5 键：视频说明 · 雷达扫描 | 四季背景 · 检查更新 · 视图切换
+                    // 右上角极简 5 键：视频说明 · 雷达扫描 | 四季背景 · 检查更新 · 已连接设备抽屉
                     ToolKey(Symbol.Play, "播放使用说明视频", false, keyWidth, onPlayGuide)
                     ToolKey(Symbol.Scan, scanLabel, scanning, keyWidth, onScan)
                     Box(Modifier.size(1.dp, 15.dp).background(p.divider))
                     ToolKey(season.symbol(), "切换季节背景（${season.badge}）", ambient, keyWidth, onOpenSeason)
                     ToolKey(Symbol.CloudUpdate, updateLabel, hasNewUpdate || checkingUpdate, keyWidth, onManualCheckUpdate)
                     ToolKey(
-                        symbol = if (grid) Symbol.Card else Symbol.Grid,
-                        label = if (grid) "切换到单卡视图" else "切换到网格视图",
-                        active = grid,
+                        symbol = Symbol.Grid,
+                        label = if (deviceCount > 0) "查看已连接的 $deviceCount 台设备" else "查看设备列表",
+                        active = devicesOpen,
                         width = keyWidth,
-                        onClick = onView,
+                        onClick = onOpenDevices,
                     )
                 }
             }
@@ -785,66 +783,271 @@ private fun EmptyHero(
     state: TagUiState,
     hardware: Dp,
     scanLabel: String,
+    needsAccess: Boolean,
     onScan: () -> Unit,
-    onOpenVideoGuide: () -> Unit,
     bannerMessage: String?,
     compact: Boolean,
 ) {
     val p = LocalGlassPalette.current
+    val shape = RoundedCornerShape(if (compact) 26.dp else 34.dp)
     val status: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LineIcon(Symbol.Scan, 17.dp, color = p.ink, animate = state.isScanning)
+            LineIcon(Symbol.Scan, 17.dp, color = if (state.isScanning) p.positive else p.ink, animate = state.isScanning)
             Spacer(Modifier.width(6.dp))
-            Text(if (state.isScanning) "正在扫描附近设备" else "暂未连接设备", color = p.ink, fontSize = 13.sp)
-        }
-    }
-    LiquidGlassSurface(
-        Modifier.width(if (compact) 252.dp else hardware + 65.dp),
-        shape = RoundedCornerShape(if (compact) 26.dp else 34.dp), style = GlassStyle.FrostedHero,
-    ) {
-        if (compact) {
-            Row(
-                Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                HuangTagHardwareRender(TagCategory.KEYS, false, false, Modifier.size(hardware))
-                status()
-            }
-        } else {
-            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                HuangTagHardwareRender(TagCategory.KEYS, false, false, Modifier.size(hardware))
-                Spacer(Modifier.height(4.dp))
-                status()
-            }
-        }
-    }
-    if (compact) Spacer(Modifier.height(10.dp))
-    ConsolePanel {
-        val helperText = when {
-            !state.hasBlePermissions -> "授权后即可搜索附近的 Huang-Tag 并控制响铃。"
-            !state.isBluetoothEnabled -> "打开蓝牙以搜索设备，也可先观看使用说明视频。"
-            else -> null
-        }
-        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
-                when {
-                    !state.hasBlePermissions -> "允许发现附近的设备"
-                    !state.isBluetoothEnabled -> "蓝牙已关闭"
-                    state.isScanning -> "正在寻找 Huang-Tag"
-                    else -> "添加 Huang-Tag"
-                },
-                color = p.inkStrong, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                if (state.isScanning) "正在扫描附近设备" else "暂未连接设备",
+                color = p.ink,
+                fontSize = 13.sp,
             )
-            helperText?.let {
-                Text(it, color = p.subtext, fontSize = 13.sp)
+        }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 18.dp),
+    ) {
+        LiquidGlassSurface(
+            Modifier
+                .width(if (compact) 252.dp else hardware + 65.dp)
+                .glassPress(onScan, shape = shape),
+            shape = shape,
+            style = GlassStyle.FrostedHero,
+        ) {
+            if (compact) {
+                Row(
+                    Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    HuangTagHardwareRender(TagCategory.KEYS, false, false, Modifier.size(hardware))
+                    status()
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    HuangTagHardwareRender(TagCategory.KEYS, false, false, Modifier.size(hardware))
+                    Spacer(Modifier.height(4.dp))
+                    status()
+                }
             }
         }
-        ActionPair(
-            secondWeight = 1.24f,
-            first = { GlassAction("使用视频", Symbol.Play, onOpenVideoGuide, it) },
-            second = { GlassAction(scanLabel, Symbol.Scan, onScan, it, tint = p.accent, animateIcon = state.isScanning) },
-        )
-        bannerMessage?.let { StatusBannerChip(it) }
+        if (needsAccess) {
+            Box(Modifier.widthIn(max = 260.dp)) {
+                AccessButton(scanLabel, onScan)
+            }
+        }
+        bannerMessage?.let {
+            Box(Modifier.widthIn(max = 360.dp)) {
+                StatusBannerChip(it)
+            }
+        }
+    }
+}
+
+/**
+ * 点击右上角 ⊞ 图标从底部平滑上拉的液态玻璃「设备管理」面板：
+ * - 显示当前在线与已保存的设备数量；
+ * - 支持直接点击每台设备的「重命名」，自由标注放置位置/用途（如客厅钥匙、通勤背包、卧室遥控器）；
+ * - 支持在抽屉内一键发起雷达扫描、快捷响铃或进入设备详情页。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GlassDevicesBottomSheet(
+    tags: List<DiscoveredTag>,
+    isScanning: Boolean,
+    scanLabel: String,
+    onToggleScan: () -> Unit,
+    onOpenTag: (String, Boolean) -> Unit,
+    onRenameTag: (DiscoveredTag) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val p = LocalGlassPalette.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val onlineCount = tags.count { it.isOnline }
+    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        scrimColor = Color.Black.copy(alpha = if (p.isLight) 0.28f else 0.52f),
+        dragHandle = null,
+    ) {
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(p.dialogBacking, sheetShape),
+            shape = sheetShape,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // 顶部居中拖拽手柄条
+                Box(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(width = 40.dp, height = 4.5.dp)
+                        .background(p.muted.copy(alpha = 0.5f), CircleShape),
+                )
+
+                // 标题与设备数量汇总 + 快捷扫描按钮
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "我的设备（${tags.size}）",
+                            color = p.inkStrong,
+                            fontSize = 18.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = when {
+                                tags.isEmpty() -> "当前暂无已连接设备 · 点击扫描添加"
+                                onlineCount > 0 -> "当前在线 $onlineCount 台 · 共管理 ${tags.size} 台设备"
+                                else -> "已保存 ${tags.size} 台设备 · 当前均离线"
+                            },
+                            color = p.subtext,
+                            fontSize = 12.5.sp,
+                        )
+                    }
+                    LiquidGlassButton(
+                        onClick = onToggleScan,
+                        tint = if (isScanning) p.positive else p.accent,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.heightIn(min = 38.dp),
+                    ) {
+                        LineIcon(Symbol.Scan, size = 16.dp, color = p.inkStrong, animate = isScanning)
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = if (isScanning) "停止" else "扫描",
+                            color = p.inkStrong,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = p.divider)
+
+                if (tags.isEmpty()) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        HuangTagHardwareRender(TagCategory.KEYS, false, false, Modifier.size(72.dp))
+                        Text("暂未发现 Huang-Tag 设备", color = p.inkStrong, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            "点击上方或下方雷达按钮即可扫描附近设备，发现后可随时重命名备注使用位置。",
+                            color = p.subtext,
+                            fontSize = 12.5.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        LiquidGlassButton(
+                            onClick = onToggleScan,
+                            tint = p.accent,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            LineIcon(Symbol.Scan, size = 18.dp, color = p.inkStrong, animate = isScanning)
+                            Spacer(Modifier.width(7.dp))
+                            Text(scanLabel, color = p.inkStrong, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                } else {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        tags.forEach { tag ->
+                            val rowShape = RoundedCornerShape(22.dp)
+                            LiquidGlassSurface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .glassPress({ onOpenTag(tag.address, false) }, shape = rowShape),
+                                shape = rowShape,
+                                style = GlassStyle.FrostedHero,
+                                accentGlow = if (tag.isRinging) p.warning else null,
+                            ) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    HuangTagHardwareRender(
+                                        category = tag.category,
+                                        isRinging = tag.isRinging,
+                                        isOnline = tag.isOnline,
+                                        modifier = Modifier.size(48.dp),
+                                    )
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Box(
+                                                Modifier
+                                                    .size(7.dp)
+                                                    .background(if (tag.isOnline) p.positive else p.muted.copy(alpha = 0.55f), CircleShape),
+                                            )
+                                            Text(
+                                                text = tag.title,
+                                                color = p.inkStrong,
+                                                fontSize = 15.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Text(
+                                            text = if (tag.isOnline) {
+                                                "${tag.category.label} · ${tag.batteryPercent}% · 约 ${metersText(tag.estimatedMeters)} m"
+                                            } else {
+                                                "${tag.category.label} · 离线 · ${formatAgo(tag.lastSeenMs)}"
+                                            },
+                                            color = if (tag.isLowBattery && tag.isOnline) p.danger else p.subtext,
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    // 直接重命名按钮：方便随时修改设备名称与放置位置
+                                    LiquidGlassButton(
+                                        onClick = { onRenameTag(tag) },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
+                                        modifier = Modifier.heightIn(min = 36.dp),
+                                    ) {
+                                        Icon(Icons.Default.Edit, "重命名设备", tint = p.ink, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("重命名", color = p.inkStrong, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    }
+                                    if (tag.isOnline) {
+                                        LiquidGlassIconButton(
+                                            onClick = { onOpenTag(tag.address, true) },
+                                            size = 36.dp,
+                                        ) {
+                                            LineIcon(Symbol.Bell, size = 16.dp, color = p.accent)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+            }
+        }
     }
 }
 
@@ -1906,19 +2109,50 @@ private fun GlassEditTagDialog(
         ) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp),
             ) {
-                Text("编辑物品", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+                Text("重命名与位置备注", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
                 OutlinedTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
-                    placeholder = { Text("家门钥匙", color = p.muted) },
+                    placeholder = { Text("例如：客厅钥匙、通勤背包、卧室遥控器", color = p.muted) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = p.inkStrong, unfocusedTextColor = p.ink,
                         focusedBorderColor = p.accent, unfocusedBorderColor = p.divider, cursorColor = p.accent,
                     ),
                     shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth(),
                 )
-                Text("分类与机身配色", color = p.subtext, fontSize = 13.sp)
+                Text("常用位置快捷填入", color = p.subtext, fontSize = 12.5.sp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    listOf(
+                        "客厅钥匙" to TagCategory.KEYS,
+                        "家门钥匙" to TagCategory.KEYS,
+                        "车钥匙" to TagCategory.KEYS,
+                        "通勤背包" to TagCategory.BAG,
+                        "卧室遥控器" to TagCategory.REMOTE,
+                        "钱包卡包" to TagCategory.WALLET,
+                    ).forEach { (preset, cat) ->
+                        val active = text == preset
+                        LiquidGlassButton(
+                            onClick = {
+                                text = preset
+                                selectedCat = cat
+                            },
+                            tint = if (active) p.accent else null,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                preset,
+                                color = if (active) p.inkStrong else p.subtext,
+                                fontSize = 12.sp,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+                Text("分类与机身配色", color = p.subtext, fontSize = 12.5.sp)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),

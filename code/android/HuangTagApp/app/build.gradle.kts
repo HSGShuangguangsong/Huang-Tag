@@ -13,8 +13,8 @@ android {
         applicationId = "com.huangtag.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.7-LiquidGlass-H"
+        versionCode = 10
+        versionName = "2.8-LiquidGlass-H"
     }
 
     buildTypes {
