@@ -1,8 +1,8 @@
 ﻿{
-  "versionCode": 7,
-  "versionName": "2.5-LiquidGlass-H",
-  "apkUrl": "Huang-Tag-v2.5-LiquidGlass.apk",
-  "guideVideoUrl": "../media/huang_tag_guide_3d.mp4",
-  "changelog": "1. 全新上线 68 秒 3D 房间人物实操教程视频：直观演示装 CR2032 电池、手拿标签与手机蓝牙适配、一键响铃、房间走动雷达寻物与无线升级全流程；2. 播放器自动清理旧缓存并新增右上角「刷新」按钮，支持随时拉取最新教程视频；3. 优化四季液态玻璃质感与光泽细节",
-  "sha256": "4ee3e5ecc70fe695951fe48d8027b97dfe86414e838e680017a03679cc048852"
+  "versionCode": 8,
+  "versionName": "2.6-LiquidGlass-H",
+  "apkUrl": "Huang-Tag-v2.6-LiquidGlass.apk",
+  "guideVideoUrl": "../media/huang_tag_guide_3d_v2.mp4",
+  "changelog": "1. 重做 68 秒写实 3D 人物与客厅实操视频（62 骨骼写实人物 + 独立五指自然握持，彻底替换旧版玩偶建模）；2. 严格还原 33.2×33.2×9.0 mm 略大于一元硬币的真实标签尺寸比例；3. 自动清理旧视频缓存，点右上角播放即可免梯子极速观看最新 3D 实操视频",
+  "sha256": "a28df48d5023c3feaeb5b334cc23b029d78df737d66148018b04acbb8cc8fba0"
 }

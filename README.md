@@ -6,12 +6,12 @@
 D:\Desktop\Huang-tag\
 ├── code\                                  # 【软件与固件总目录】
 │   ├── android\
-│   │   ├── Huang-Tag-v2.5-LiquidGlass.apk # ★ 内置全新 3D 房间人物实操教学视频（支持一键刷新）+ 四季融合 + 国内免代理检查更新与下载（21/21 单测全过）
+│   │   ├── Huang-Tag-v2.6-LiquidGlass.apk # ★ 内置精细 3D 真人骨骼建模实操教学视频（还原硬币级 33mm 尺寸 + 自动清旧缓存）+ 国内免代理检查更新与下载（21/21 单测全过）
 │   │   ├── update_manifest.json           # GitHub 云端（国内多镜像加速）/ 局域网实时热更新清单（含 SHA-256 校验）
 │   │   ├── 一键开启WiFi更新服务.bat         # 可选：双击即可同 Wi-Fi 手机局域网更新
 │   │   └── HuangTagApp\                   # 原生 Kotlin + Jetpack Compose 完整源码工程
 │   ├── media\
-│   │   ├── huang_tag_guide_3d.mp4         # ★ 68 秒 3D 房间人物双持实操配音教程（讲清装电池、软件蓝牙适配、响铃雷达寻物与无线升级）
+│   │   ├── huang_tag_guide_3d_v2.mp4      # ★ 68 秒精细 3D 人物客厅双持实操配音教程（62 骨骼写实人物 + 真实 33.2mm 硬币级尺寸）
 │   │   └── huang_tag_guide.mp4            # 同内容兼容入口视频（App 右上角 ▶ 按钮一键观看）
 │   ├── firmware\
 │   │   └── ch592f_tag\                    # 沁恒 CH592F BLE 5.4 + 内部测电 + 7us短脉宽反激升压 + BLE OTA 固件
@@ -54,4 +54,4 @@ D:\Desktop\Huang-tag\
 | **嘉立创制板验证** | KiCad 8.0.9 原生 **ERC=0、DRC=0、未连接=0、原理图一致性=0**；14/14 网络 Gerber/钻孔反查连通；0 机械碰撞 |
 | **发声与供电** | CR2032 + `CH_INTE_VBAT` 零漏电测压 + `100 µH (C42427990)` `7 µs` 短脉宽反激升压（210mA 安全不饱和）+ 4.06 kHz 共鸣音腔 |
 | **蓝牙烧录 (BLE OTA)** | 首次：背面 5 个测试焊盘 0 元 USB 刷一次（⚠️**严禁接 5V！**）；第 2 次起：**100% 手机蓝牙无线烧录（双区防变砖）** |
-| **安卓 App 实测** | 已编译 [Huang-Tag-v2.5-LiquidGlass.apk](file:///D:/Desktop/Huang-tag/code/android/Huang-Tag-v2.5-LiquidGlass.apk)（应用名 `Huang-Tag`，**21/21 单测全过**），内置全新 68 秒 3D 房间人物双持实操配音教程（右上角 `▶` 一键观看并支持刷新），纯净无假设备、无更新不弹窗、国内免代理直连检查更新与下载！ |
+| **安卓 App 实测** | 已编译 [Huang-Tag-v2.6-LiquidGlass.apk](file:///D:/Desktop/Huang-tag/code/android/Huang-Tag-v2.6-LiquidGlass.apk)（应用名 `Huang-Tag`，**21/21 单测全过**），内置全新 68 秒精细 3D 人物双持实操配音教程（真实 33.2mm 硬币级尺寸、右上角 `▶` 一键观看并支持刷新），纯净无假设备、无更新不弹窗、国内免代理直连检查更新与下载！ |
