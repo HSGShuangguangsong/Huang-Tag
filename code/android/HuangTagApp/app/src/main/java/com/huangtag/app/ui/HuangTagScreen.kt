@@ -1574,10 +1574,15 @@ private fun GlassVideoGuideDialog(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Huang-Tag 使用说明视频", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Text("语音讲解 · 安装电池、雷达寻物与云端更新", color = p.subtext, fontSize = 11.5.sp)
+                        Text("3D 实操演示 · 硬件装电池、软件适配与响铃寻物", color = p.subtext, fontSize = 11.5.sp)
                     }
-                    LiquidGlassIconButton(onClick = onDismiss, size = 38.dp) {
-                        Icon(Icons.Default.Close, "关闭视频", tint = p.inkStrong, modifier = Modifier.size(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LiquidGlassIconButton(onClick = onRetry, size = 38.dp) {
+                            Icon(Icons.Default.Refresh, "重新拉取最新视频", tint = p.ink, modifier = Modifier.size(18.dp))
+                        }
+                        LiquidGlassIconButton(onClick = onDismiss, size = 38.dp) {
+                            Icon(Icons.Default.Close, "关闭视频", tint = p.inkStrong, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
 

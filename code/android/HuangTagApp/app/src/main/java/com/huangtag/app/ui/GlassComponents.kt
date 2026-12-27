@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
@@ -275,10 +274,14 @@ internal fun Modifier.liquidGlass(
             center = Offset(.78f * w, 1.09f * h), radius = maxOf(w * .68f, h * .74f),
         )
         val edge = if (day) palette.edgeContrast else palette.lowerAmbient
+        val falloff = depth / h
         val bevel = Brush.verticalGradient(
-            0f to sky.copy(alpha = if (day) .76f else .21f),
-            .38f to sky.copy(alpha = .04f),
-            1f to edge.copy(alpha = if (day) .10f else .14f),
+            0f to sky.copy(alpha = if (day) .48f else .12f),
+            .25f * falloff to sky.copy(alpha = if (day) .16f else .04f),
+            falloff to sky.copy(alpha = 0f),
+            1f - falloff to edge.copy(alpha = 0f),
+            1f - .24f * falloff to edge.copy(alpha = .026f),
+            1f to edge.copy(alpha = .082f),
         )
         val rim = Brush.linearGradient(
             0f to sky.copy(alpha = if (day) .94f else .78f),
@@ -290,16 +293,13 @@ internal fun Modifier.liquidGlass(
             1f to edge.copy(alpha = .25f),
             start = Offset.Zero, end = end,
         )
-        val soft = Stroke(2f * depth)
-        val inner = Stroke(.95f * depth)
-        val lip = Stroke(.36f * depth)
+        val lip = Stroke(.32f * depth)
         onDrawWithContent {
             drawRect(body)
             drawRect(reflection)
             drawRect(lower)
-            drawOutline(outline, bevel, .12f, soft)
-            drawOutline(outline, bevel, .19f, inner)
-            drawOutline(outline, bevel, .32f, lip)
+            drawRect(bevel)
+            drawOutline(outline, rim, .10f, lip)
             drawContent()
             drawOutline(outline, rim, style = outer)
         }
@@ -622,19 +622,28 @@ private fun Modifier.hardwareShell(material: Finish, palette: GlassPalette, onli
         1f to palette.lowerAmbient.copy(alpha = .22f),
         start = base, end = at(.72f, 1.10f),
     )
+    val sideLight = Brush.horizontalGradient(
+        0f to material.wall.copy(alpha = .22f),
+        .045f to material.key.copy(alpha = .32f),
+        .16f to material.key.copy(alpha = 0f),
+        .84f to material.key.copy(alpha = 0f),
+        .965f to material.key.copy(alpha = .16f),
+        1f to material.wall.copy(alpha = .34f),
+        startX = origin.x, endX = origin.x + face.width,
+    )
     val roll = Brush.verticalGradient(
         0f to material.key.copy(alpha = .85f), .06f to material.key.copy(alpha = 0f),
         .80f to material.wall.copy(alpha = 0f), .94f to material.wall.copy(alpha = .12f),
         1f to material.wall.copy(alpha = .54f),
         startY = origin.y, endY = origin.y + face.height,
     )
-    // Fine satin striations only on polished titanium. One tiled shader, no per-line draw loop.
-    val grain = if (online && !day) Brush.verticalGradient(
-        0f to material.key.copy(alpha = .04f), .13f to material.wall.copy(alpha = .045f),
-        .28f to Color.Transparent, .46f to material.key.copy(alpha = .025f),
-        .72f to material.wall.copy(alpha = .03f), .85f to Color.Transparent,
-        1f to material.key.copy(alpha = .04f),
-        startY = origin.y, endY = origin.y + 11f, tileMode = TileMode.Repeated,
+    // Keep the brushed bronze grain at pixel scale, even on high-density screens.
+    val grain = if (online && palette.season == AppSeason.AUTUMN) Brush.verticalGradient(
+        0f to material.key.copy(alpha = .020f), .16f to material.wall.copy(alpha = .021f),
+        .33f to material.key.copy(alpha = .015f), .55f to material.wall.copy(alpha = .012f),
+        .70f to material.key.copy(alpha = .010f), .84f to material.wall.copy(alpha = .016f),
+        1f to material.key.copy(alpha = .020f),
+        startY = origin.y, endY = origin.y + 7f, tileMode = TileMode.Repeated,
     ) else null
     val hairline = Stroke(side * .006f)
     val logo = monogramPath(at(.5f, .445f), side * .286f)
@@ -669,6 +678,7 @@ private fun Modifier.hardwareShell(material: Finish, palette: GlassPalette, onli
         drawRoundRect(enamel, origin, face, faceRadius)
         drawRoundRect(reflection, origin, face, faceRadius, alpha = if (online) 1f else .38f)
         if (grain != null) drawRoundRect(grain, origin, face, faceRadius)
+        drawRoundRect(sideLight, origin, face, faceRadius)
         drawRoundRect(roll, origin, face, faceRadius)
         drawRoundRect(material.key, origin, face, faceRadius, alpha = .56f, style = hairline)
         if (day) drawRoundRect(material.wall, base, body, corner, alpha = .42f, style = hairline)

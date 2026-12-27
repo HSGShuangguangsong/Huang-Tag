@@ -77,9 +77,9 @@ class AppCloudUpdater(private val context: Context) {
 
     fun currentVersionName(): String {
         return try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.4"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.5"
         } catch (_: Exception) {
-            "2.4"
+            "2.5"
         }
     }
 
@@ -243,6 +243,8 @@ class AppCloudUpdater(private val context: Context) {
         onProgress: (GuideVideoState.Downloading) -> Unit,
     ): GuideVideoState = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "guide").apply { mkdirs() }
+        // 自动清理旧版本缓存视频，确保始终播放最新 3D 实操视频
+        File(dir, "huang_tag_guide_v1.mp4").delete()
         val localFile = File(dir, GUIDE_VIDEO_CACHE_NAME)
         if (!forceRefresh && localFile.exists() && localFile.length() > 200_000L) {
             return@withContext GuideVideoState.Ready(localFile.absolutePath)
@@ -408,11 +410,11 @@ class AppCloudUpdater(private val context: Context) {
 
     companion object {
         private const val KEY_MANIFEST_URL = "manifest_url"
-        private const val GUIDE_VIDEO_CACHE_NAME = "huang_tag_guide_v1.mp4"
+        private const val GUIDE_VIDEO_CACHE_NAME = "huang_tag_guide_3d_v2.mp4"
         const val DEFAULT_GITHUB_MANIFEST_URL =
             "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/android/update_manifest.json"
         const val DEFAULT_GUIDE_VIDEO_URL =
-            "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/media/huang_tag_guide.mp4"
+            "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/media/huang_tag_guide_3d.mp4"
 
         /**
          * 构造中国大陆免代理直通多线路列表：
