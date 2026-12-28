@@ -1,5 +1,5 @@
 """Build one USB factory image and/or a signed two-slot BLE release for CH592F R1.1."""
-import argparse, pathlib, struct, subprocess, os, re, hashlib, json, concurrent.futures
+import argparse, io, struct, subprocess, os, re, hashlib, json, concurrent.futures, tempfile
 from pathlib import Path
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
@@ -19,6 +19,44 @@ def version(s):
     a,b=map(int,s.split('.'))
     if not(1<=a<=255 and 0<=b<=255):raise ValueError(s)
     return a*256+b
+
+def current_ota():
+    path=out/'ota'/'firmware.json'
+    if not path.exists():
+        return 0
+    meta=json.loads(path.read_bytes())
+    code=version(meta['versionName'])
+    if (meta.get('format'),meta.get('board'),meta.get('chip'),meta.get('versionCode'))!=('HTF1','HT11','CH592F',code):
+        raise ValueError('Check dist/ota/firmware.json before publishing')
+    return code
+
+def next_ota():
+    """Include USB-only builds and orphaned BINs so a version is never reused."""
+    latest=current_ota()
+    if not latest:
+        raise ValueError('Missing firmware.json. Use an explicit --ota MAJOR.MINOR for the first release.')
+    for path in [*out.glob('HuangTag_R11_USB_*.hex'),*(out/'ota').glob('HuangTag_R11_*.bin')]:
+        name=path.stem.rsplit('_',1)[-1]
+        if re.fullmatch(r'\d+\.\d+',name):
+            latest=max(latest,version(name))
+    if latest==0xffff:
+        raise ValueError('No HT11 version remains')
+    return latest+1
+
+def save_release(path,data):
+    """Install complete versioned files without overwriting an earlier release."""
+    if path.exists():
+        if path.read_bytes()!=data:
+            raise ValueError(f'{path.name} already has different contents. Increase the version.')
+        return
+    with tempfile.TemporaryDirectory(dir=path.parent) as work:
+        candidate=Path(work)/path.name
+        candidate.write_bytes(data)
+        # Windows rename and POSIX hard-link creation both reject occupied names.
+        if os.name=='nt':
+            candidate.rename(path)
+        else:
+            os.link(candidate,path)
 def init():
     global sdk,ble,mbed,src,drv,hal,gcc,ccargs,boot,app,m
     boot=ROOT/'BOOT';app=ROOT/'APP'
@@ -123,27 +161,41 @@ def factory(k,ver,filename='HuangTag_Factory_Merged.hex'):
         block=IntelHex();block.puts(addr,data);h.merge(block,overlap='error')
     assert h.minaddr()==0 and h.maxaddr()<LIMIT
     path=out/filename
-    h.write_hex_file(str(path),write_start_addr=False,byte_count=16)
-    chk=IntelHex(str(path))
+    encoded=io.StringIO()
+    h.write_hex_file(encoded,write_start_addr=False,byte_count=16)
+    chk=IntelHex(io.StringIO(encoded.getvalue()))
     assert chk.segments()==h.segments() and chk.tobinstr()==h.tobinstr()
+    save_release(path,encoded.getvalue().replace('\n',os.linesep).encode('ascii'))
     print('USB:',path.name,digest(path))
 def publish(k,ver):
+    if ver<current_ota():
+        raise ValueError('Refusing to downgrade the active OTA manifest')
     package=b''.join(entry(k,at,ver,make(at,ver)) for at in [A,B])
     folder=out/'ota';folder.mkdir(exist_ok=True)
     path=folder/f'HuangTag_R11_{ver>>8}.{ver&255}.bin'
-    if path.exists() and path.read_bytes()!=package:
-        raise ValueError('This OTA version already has a different payload. Increase the version.')
-    path.write_bytes(package)
+    save_release(path,package)
     manifest=dict(format='HTF1',board='HT11',chip='CH592F',versionCode=ver,versionName=f'{ver>>8}.{ver&255}',url=path.name,size=len(package),sha256=digest(path))
-    (folder/'firmware.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
+    with tempfile.TemporaryDirectory(dir=folder) as work:
+        pending=Path(work)/'firmware.json'
+        pending.write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
+        if ver<current_ota():
+            raise ValueError('A newer OTA manifest is already active')
+        pending.replace(folder/'firmware.json')
     print('BLE:',path.name,digest(path))
 def main():
     if not __debug__: raise RuntimeError('Do not disable release checks')
     cli=argparse.ArgumentParser()
     cli.add_argument('--factory',type=version,metavar='MAJOR.MINOR',
                      help='Build a versioned USB image. Does not replace the original 1.0 test baseline.')
-    cli.add_argument('--ota',type=version,metavar='MAJOR.MINOR')
+    target=cli.add_mutually_exclusive_group()
+    target.add_argument('--ota',type=version,metavar='MAJOR.MINOR')
+    target.add_argument('--next-ota',action='store_true',help='Sign the next local application release, leaving USB images intact')
     args=cli.parse_args()
+    if args.next_ota:
+        if args.factory:cli.error('Use an explicit --ota with --factory')
+        args.ota=next_ota()
+        print(f'Building HT11 OTA {args.ota>>8}.{args.ota&255}')
+    if args.ota and args.ota<current_ota():cli.error('The current OTA is newer. Use --next-ota.')
     if not args.factory and not args.ota:cli.error('choose --factory and/or --ota')
     if args.factory and args.ota and args.ota<args.factory:cli.error('OTA release cannot be older than factory')
     k=get_key();init();out.mkdir(exist_ok=True)

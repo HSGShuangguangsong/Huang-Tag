@@ -1,16 +1,16 @@
 # Huang-Tag R1.1 · CH592F 烧录、响铃与无线升级
 
-先用浏览器打开 [烧录接线与使用.html](烧录接线与使用.html)。四个页面分别说明首次烧录、PZ1 装配、手机响铃与无线升级。接线页点击焊盘名可高亮位置。需要把程序带到另一台电脑时，可解压本地生成的 [上手包](dist/HuangTag_R11_Starter_1.3.zip)，从 `00_烧录接线与使用.html` 开始。
+先用浏览器打开 [烧录接线与使用.html](烧录接线与使用.html)。四个页面分别说明首次烧录、PZ1 装配、手机响铃与无线升级。接线页点击焊盘名可高亮位置。需要把程序带到另一台电脑时，可解压本地生成的 [上手包](dist/HuangTag_R11_Starter_1.4.zip)，从 `00_烧录接线与使用.html` 开始。
 
 | 目的 | 使用的文件 | 用法 |
 |---|---|---|
 | 查看整板 | [HuangTag.eprj2](../../../PCB/HuangTag.eprj2) | 嘉立创 EDA 专业版打开 `PCB` 目录下的主工程，搜索 PZ1 |
-| 第一次烧录或救援 | [HuangTag_R11_USB_1.3.hex](dist/HuangTag_R11_USB_1.3.hex) | WCHISPTool 选 CH592、USB 下载，使用 HEX 原有地址 |
+| 第一次烧录或救援 | [HuangTag_R11_USB_1.4.hex](dist/HuangTag_R11_USB_1.4.hex) | WCHISPTool 选 CH592、USB 下载，使用 HEX 原有地址 |
 | 安装手机端 | [Huang-Tag.apk](../../Huang-Tag.apk) | Android 8 及以上，测试签名 |
-| 已有项目签名固件的标签升级 | [HuangTag_R11_1.3.bin](dist/ota/HuangTag_R11_1.3.bin) | 手机「标签固件升级」选择文件 |
+| 已有项目签名固件的标签升级 | [HuangTag_R11_1.4.bin](dist/ota/HuangTag_R11_1.4.bin) | 手机「标签固件升级」选择文件 |
 | 让手机联网取包 | [firmware.json](dist/ota/firmware.json) | 与其指定的签名 BIN 放在同一 HTTPS 目录，或用局域网工具 |
 
-当前建议首烧 1.3（含默认 +4 dBm / 低电自动降 0 dBm 发射功率与跨手机 DataFlash 名称同步）。旧的 `dist/HuangTag_Factory_Merged.hex` 是 1.0 测试基线，`dist/ota/HuangTag_R11_1.1.bin` 是早期已发布的签名包，回归测试使用这两份文件。使用 1.3 首烧后无需再通过蓝牙写入同版。不要把 HEX、APK、WCH 示例的裸 BIN 互换。
+当前建议首烧 1.4（含默认 +4 dBm / 低电自动降 0 dBm 发射功率、跨手机 DataFlash 名称同步与清空广播同步、150 ms 防抖落盘）。旧的 `dist/HuangTag_Factory_Merged.hex` 是 1.0 测试基线，`dist/ota/HuangTag_R11_1.1.bin` 是早期已发布的签名包，回归测试使用这两份文件。使用 1.4 首烧后无需再通过蓝牙写入同版。不要把 HEX、APK、WCH 示例的裸 BIN 互换。
 
 ## 组装和首次烧录
 
@@ -27,7 +27,7 @@
 | 右下 | GND / TP2 | 地 | 外部电源负极和 USB GND 共地 |
 
 1. 断电接好上表。检查 3V3 与地无短路，隔离 5 V 线，保持 BOOT 拉低，再上电。
-2. 在 [沁恒 WCHISPTool](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) 中选 CH592 和 USB 下载。选择代码文件 `HuangTag_R11_USB_1.3.hex`，开启下载校验。保留系统 ISP、PB22 下载入口和应用程序写入自身 CodeFlash 的能力，勿改保护位或另填 BIN 偏移。
+2. 在 [沁恒 WCHISPTool](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) 中选 CH592 和 USB 下载。选择代码文件 `HuangTag_R11_USB_1.4.hex`，开启下载校验。保留系统 ISP、PB22 下载入口和应用程序写入自身 CodeFlash 的能力，勿改保护位或另填 BIN 偏移。
 3. 工具检测到 USB 设备后，下载并核对成功记录。没有识别时断电重试，检查数据线、USB 极性、共地、引导脚和 32 MHz 晶振。参考 [CH592 评估板说明 §4.3](https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592EVT%20Evaluation%20Board%20Manual.pdf)。开发板的电源电路与本板不同。
 4. 校验完成后断开外供和 USB，去掉 BOOT 短接与所有探针。手焊 PZ1 并检查两根引线，再安装电池。
 5. BT1 是 [MY-2032-16 弹片](https://jlcpcb.com/partdetail/MYOUNG-MY_203216/C2902340)。从开口平推 CR2032 到中央，有文字和“+”的一面贴着金属弹片，另一面接 PCB 的圆形金色负极。装好电池再合壳。纽扣电池应远离儿童。
@@ -75,14 +75,19 @@ OTA 不写系统 BootLoader、DataFlash、InfoFlash、BLE ROM、复位入口或�
 
 Windows 下从本目录运行。建议 Python 3.12。第一次构建下载并校验固定版本的 WCH SDK、Mbed TLS 和 RISC-V GCC。也可设 `HT_GCC` 指向兼容的 WCH 编译器。音序在 `APP/buzzer_pwm.c`，广告、调度和静音在 `APP/huang_tag.c`，Gatt 属性在 `APP/huang_tag_profile.c`，参数在 `APP/include/huang_tag_config.h`。
 
+Windows 下改完应用后，直接双击 [一键生成蓝牙升级包.bat](一键生成蓝牙升级包.bat) 即可自动递增版本并生成新的签名 OTA 包（不会覆盖既有首烧文件），也可在命令行运行：
+
 ```powershell
 python -m pip install -r requirements.txt
-python tools/build.py --factory 1.2 --ota 1.2
+python tools/build.py --next-ota
+python tests/test_release_version.py
 python tests/test_server.py
-python tools/pack_release.py
+python tools/serve.py
 ```
 
-构建器会拒绝用不同内容覆盖同版本 OTA 镜像。改完应用后用更高版本，例如 `python tools/build.py --ota 1.3`。序号采用主版本 × 256 + 次版本。仅更新应用无需重烧引导程序。需要新的 USB 镜像时加 `--factory 1.3`。打包工具要求 USB、OTA、网页下载链接及 APK 清单保持一致，换版本时同步修改指南。
+构建器会拒绝用不同内容覆盖同版本 USB/OTA 镜像。日常改完应用直接用 `python tools/build.py --next-ota` 自动升到下一版（序号采用主版本 × 256 + 次版本），无需重烧引导程序。需要新的首烧 USB 镜像时显式指定更高版本，例如 `python tools/build.py --factory 1.5 --ota 1.5`。打包工具要求 USB、OTA、网页下载链接及 APK 清单保持一致，换版本时同步修改指南。
+
+双击入口与命令行二选一。先同步最新已发布的 `dist/ota/`，同一时间只由一台电脑生成新版本。双击后按 Y 启动本机更新服务，按 N 仅生成文件。服务启动时读取一次文件，再次构建后须重启服务。局域网更新无需重新打包 APK。只有准备包含同版本 HEX 的整套上手包时才运行 `python tools/pack_release.py`。升级引导程序本身仍要通过 USB。
 
 **先离线备份签名密钥。** 本机私钥受 Windows 当前账户 DPAPI 保护，存于 `.local`，不在上手包和版本库中。同一台电脑的其他账户或重装系统后可能无法再取用。使用 `python tools/keys.py backup E:\HuangTag-release.pem` 备份到外接介质，在本机提示中设置口令并分开保管。恢复时运行 `python tools/keys.py restore E:\HuangTag-release.pem`，工具会比对已有公钥。不要把私钥或备份放在更新服务器或上传到仓库。已有标签不能通过换公钥继续升级。
 

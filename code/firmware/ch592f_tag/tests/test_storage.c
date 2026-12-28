@@ -84,11 +84,12 @@ int main(void) {
     assert(!TagStorage_SaveAlias(0, max18, 19));
     assert(!TagStorage_SaveAlias(0, bad_ctrl, sizeof(bad_ctrl)));
 
-    /* 7. Clearing alias restores compact 6-byte Scan Response. */
+    /* 7. Clearing alias emits compact 11-byte Scan Response with 0x16 [cat=0] so other phones clear stale cache. */
     assert(TagStorage_SaveAlias(0, NULL, 0));
     TagStorage_LoadAlias(&cat, name, &len);
     assert(cat == 0 && len == 0);
-    assert(TagStorage_FormatScanRsp(rsp, cat, name, len) == 6);
+    rlen = TagStorage_FormatScanRsp(rsp, cat, name, len);
+    assert(rlen == 11 && rsp[6] == 4 && rsp[7] == 0x16 && rsp[8] == 0x10 && rsp[9] == 0xFF && rsp[10] == 0);
 
     puts("PASS TagStorage DataFlash CRC32, wear-skip, and ScanRsp format");
     return 0;

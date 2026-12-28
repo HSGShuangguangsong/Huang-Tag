@@ -49,6 +49,7 @@ class Cpu:
         self.uc.mem_write(self.stack_bottom, self.canary)
         self.events = []
         self.tx_powers = []
+        self.tx_status = 0
 
     def call(self, symbol, *args):
         for i, arg in enumerate(args):
@@ -84,7 +85,7 @@ class Cpu:
             self.events.append((b, c if num == 9 else 0))
         if num == 27:
             self.tx_powers.append(a & 0xFF)
-        uc.reg_write(UC_RISCV_REG_A0, 1 if num == 9 else 0)
+        uc.reg_write(UC_RISCV_REG_A0, self.tx_status if num == 27 else int(num == 9))
         uc.reg_write(UC_RISCV_REG_PC, uc.reg_read(UC_RISCV_REG_RA))
 
     def write_buzzer(self, data):
@@ -154,7 +155,7 @@ def check_sound(slot, release):
         assert cpu.read(0x400010ac, 4) == 0x1000
         assert cpu.call('Buzzer_GetMode') == 0
     print('PASS RISC-V FF11 -> TMOS -> PA12/PWM4 -> FF12, stop, disconnect: slot', hex(slot))
-    # Verify 0xFF14 hardware alias write ("钥匙") -> ScanRsp 0x16 Service Data + TMOS SAVE_ALIAS + readback.
+    # Verify 0xFF14 hardware alias write ("钥匙") -> ScanRsp 0x16 Service Data + TMOS SAVE_ALIAS (150ms) + readback.
     key_payload = b'\x00' + '钥匙'.encode('utf-8')
     assert cpu.write_alias(key_payload) == 0
     assert cpu.read_alias() == key_payload
@@ -162,16 +163,34 @@ def check_sound(slot, release):
     rsp_bytes = bytes(cpu.uc.mem_read(cpu.s['rsp'], 11 + len('钥匙'.encode('utf-8'))))
     assert rsp_bytes[6:11] == bytes([4 + 6, 0x16, 0x10, 0xFF, 0x00])
     assert rsp_bytes[11:] == '钥匙'.encode('utf-8')
-    assert any(ev == 0x40 for ev, _ in cpu.events)
+    assert any(ev == 0x40 and d == 240 for ev, d in cpu.events)
+    # Clearing name still emits 11-byte ScanRsp with 0x16 [cat=0] so peer phones clear stale cached aliases.
+    assert cpu.write_alias(b'\x00') == 0
+    assert cpu.read_alias() == b'\x00'
+    assert cpu.read(cpu.s['rsp_len'], 1) == 11
+    cleared_rsp = bytes(cpu.uc.mem_read(cpu.s['rsp'], 11))
+    assert cleared_rsp[6:11] == bytes([4, 0x16, 0x10, 0xFF, 0x00])
     assert cpu.write_alias(b'\x05abc') != 0
     assert cpu.write_alias(b'\x00' + b'A' * 19) != 0
-    print('PASS RISC-V FF14 hardware alias sync + ScanRsp 0x16: slot', hex(slot))
+    print('PASS RISC-V FF14 hardware alias sync + clear broadcast + ScanRsp 0x16: slot', hex(slot))
     # Verify adaptive +4 dBm <-> 0 dBm TX power hysteresis (link is INVALID_CONNHANDLE after disconnect above).
     assert cpu.read(cpu.s['adv'] + 24, 1) == (256 - 55)
+    cpu.tx_powers.clear()
+    cpu.uc.mem_write(cpu.s['link'], b'\x01\x00')
+    cpu.call('select_advertising_power', 2650)
+    cpu.uc.mem_write(cpu.s['link'], b'\xff\xff')
+    cpu.call('select_advertising_power', 2800)
+    assert not cpu.tx_powers and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 55)
+    # A rejected ROM call must not change the phone's 1 m calibration reference.
+    cpu.tx_status = 1
+    cpu.call('select_advertising_power', 2799)
+    assert cpu.tx_powers == [0x15] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 55)
+    cpu.tx_status = 0
     cpu.tx_powers.clear()
     cpu.call('select_advertising_power', 2799)
     assert cpu.tx_powers == [0x15] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 59)
     cpu.call('select_advertising_power', 2850)
+    cpu.call('select_advertising_power', 2899)
     assert cpu.tx_powers == [0x15] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 59)
     cpu.call('select_advertising_power', 2900)
     assert cpu.tx_powers == [0x15, 0x3B] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 55)

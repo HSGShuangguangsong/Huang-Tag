@@ -97,10 +97,10 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 <div aria-live="polite" id="hint">左侧三针和右侧两针均为 2 mm 间距。以板上文字核准方向。</div>
 <ol>
 <li>断电接线，先把 <b>BOOT 短接到 GND</b>。接好 USB 数据线、共地和稳压电源，再上电。</li>
-<li>打开 <b>WCHISPTool</b>，选 <b>CH592</b> 和 <b>USB 下载</b>。代码文件选 <code>HuangTag_R11_USB_1.3.hex</code>，保持文件原地址，下载并校验。保留系统 ISP 和应用区写入功能。</li>
+<li>打开 <b>WCHISPTool</b>，选 <b>CH592</b> 和 <b>USB 下载</b>。代码文件选 <code>HuangTag_R11_USB_1.4.hex</code>，保持文件原地址，下载并校验。保留系统 ISP 和应用区写入功能。</li>
 <li>成功后断开电源、USB 和短接线。取下探针，接下来安装蜂鸣片。未识别时先断电，检查 D+、D−、共地与 BOOT 再重试。</li>
 </ol>
-<div class="links"><a class="cta" href="dist/HuangTag_R11_USB_1.3.hex" download>取首烧 HEX</a><a class="cta alt" href="https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html" rel="noopener" target="_blank">官方烧录工具 ↗</a></div>
+<div class="links"><a class="cta" href="dist/HuangTag_R11_USB_1.4.hex" download>取首烧 HEX</a><a class="cta alt" href="https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html" rel="noopener" target="_blank">官方烧录工具 ↗</a></div>
 </article>
 </section>
 <section id="speaker">
@@ -149,7 +149,7 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 <li>断开所有外部电源后，扶住扣片根部把 CR2032 从弹片开口平推入位。<b>有“+”和字样的一面朝外、贴金属扣片</b>，负极贴 PCB 中央沉金圆盘，再旋紧后盖。</li>
 </ol>
 <details><summary>样片参数和试听方法</summary><p>福声 FT-15T-6.0A1-26 自由谐振为 6.0±0.5 kHz，配合前壳亥姆霍兹声腔理论计算约 4044 Hz，最大输入电压 30 Vp-p。合壳后从默认 4000 Hz 开始，在手机详情页拖动滑块在 2500–5500 Hz 范围比较试听，选实测最响亮清晰的一档。</p></details>
-<details><summary>核对元器件和尺寸</summary><p>R1.2D 主板为 28.0 × 28.0 × 0.60 mm 双层板（绿油白字、沉金；亦配 80 × 80 mm 同向四拼板供标准型 SMT 打样），优化了顶部 2.4 GHz 倒 F 天线（含壳+电池电磁仿真 2440 MHz 回波损耗由 −2.76 dB 改善至 −8.81 dB），外壳标称 31.50 × 31.50 × 7.70 mm（R6.20）。BT1 为 MY-2032-16（C2902340）；32 MHz 晶振为低阻 3225（C37635387，12 pF，ESR ≤ 30 Ω）；VDCIA 配本地退耦 C9 = 100 nF（C1525），天线留 π 型匹配空贴位 C10/C11；升压驱动使用 L2 100 µH 超薄屏蔽电感 FNR3012S（C167741，限高 1.20 mm）、Q1 AO3400A（C20917）和 D1 22 V（C2891786）；C4/C5 统一为 1 µF（C52923），C1/C2/C7/C8 为 4 颗 22 µF 0603（C710887），电源 L1 为 10 µH（C281107）。固件 1.3 支持默认 +4 dBm / 低电自动降 0 dBm 发射功率与跨手机硬件名称同步（DataFlash 持久化）。首板验证实际响度、驱动波形与蓝牙距离后再批量生产。</p></details>
+<details><summary>核对元器件和尺寸</summary><p>R1.2D 主板为 28.0 × 28.0 × 0.60 mm 双层板（绿油白字、沉金；亦配 80 × 80 mm 同向四拼板供标准型 SMT 打样），优化了顶部 2.4 GHz 倒 F 天线（含壳+电池电磁仿真 2440 MHz 回波损耗由 −2.76 dB 改善至 −8.81 dB），外壳标称 31.50 × 31.50 × 7.70 mm（R6.20）。BT1 为 MY-2032-16（C2902340）；32 MHz 晶振为低阻 3225（C37635387，12 pF，ESR ≤ 30 Ω）；VDCIA 配本地退耦 C9 = 100 nF（C1525），天线留 π 型匹配空贴位 C10/C11；升压驱动使用 L2 100 µH 超薄屏蔽电感 FNR3012S（C167741，限高 1.20 mm）、Q1 AO3400A（C20917）和 D1 22 V（C2891786）；C4/C5 统一为 1 µF（C52923），C1/C2/C7/C8 为 4 颗 22 µF 0603（C710887），电源 L1 为 10 µH（C281107）。固件 1.4 支持默认 +4 dBm / 低电自动降 0 dBm 发射功率与跨手机硬件名称同步（DataFlash 持久化、清空同步广播与 150 ms 防抖落盘）。首板验证实际响度、驱动波形与蓝牙距离后再批量生产。</p></details>
 <div class="links"><a class="cta" href="#ring">测试手机响铃 →</a></div>
 </article>
 </section>
@@ -193,9 +193,9 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 <li>核对编号、旧版本和新版本，再点 <em>确认升级这枚标签</em>。留在这个页面，保持供电和蓝牙。短暂断开后，手机会自动寻找同一枚标签。</li>
 <li>看到读回的新版本才算完成。若传输中断，请保持供电，等待约 40 秒再重连核对。未确认新版本时，断电重上可回到原先已确认的程序。</li>
 </ol>
-<div class="info"><b>本地为 1.3。</b> 刷入 1.3 首烧文件后无需再刷同一版（含 +4 dBm/低电 0 dBm 自适应发射功率与跨手机硬件重命名同步）。装有本项目 1.0/1.1/1.2 签名固件的标签可直接在手机端无线 OTA 升级到 1.3。</div>
-<details open><summary>同一 Wi-Fi 下从电脑下载</summary><p>在装有 Python 3 的电脑运行 <code>code/android/一键开启WiFi更新服务.bat</code>。手机连接同一个可信 Wi-Fi，点“更改下载地址”，填窗口显示的、以 <code>/firmware.json</code> 结尾的地址。<code>update_manifest.json</code> 只用于手机应用更新。下载完成后关闭窗口。</p></details>
-<div class="links"><a class="cta" href="dist/ota/HuangTag_R11_1.3.bin" download>取签名固件 BIN</a><a class="cta alt" href="#usb">返回接线图</a></div>
+<div class="info"><b>本地为 1.4。</b> 刷入 1.4 首烧文件后无需再刷同一版（含 +4 dBm/低电 0 dBm 自适应发射功率、跨手机硬件重命名/清空同步与多板串流）。装有本项目 1.0/1.1/1.2/1.3 签名固件的标签可直接在手机端无线 OTA 升级到 1.4。</div>
+<details open><summary>同一 Wi-Fi 下从电脑下载</summary><p>在装有 Python 3 的电脑运行 <code>code/android/一键开启WiFi更新服务.bat</code>（改完固件可直接双击 <code>code/firmware/ch592f_tag/一键生成蓝牙升级包.bat</code> 自动递增版本并开服）。手机连接同一个可信 Wi-Fi，点“更改下载地址”，填窗口显示的、以 <code>/firmware.json</code> 结尾的地址。<code>update_manifest.json</code> 只用于手机应用更新。下载完成后关闭窗口。</p></details>
+<div class="links"><a class="cta" href="dist/ota/HuangTag_R11_1.4.bin" download>取签名固件 BIN</a><a class="cta alt" href="#usb">返回接线图</a></div>
 </article>
 </section>
 <footer><span>Huang-Tag R1.2D　/　CH592F　·　首件须验证实际响度、驱动波形与蓝牙距离。</span><a href="https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592EVT%20Evaluation%20Board%20Manual.pdf" target="_blank" rel="noopener">沁恒 USB 下载说明 §4.3 ↗</a></footer>

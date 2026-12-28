@@ -1,8 +1,8 @@
 {
-    "versionCode": 14,
-    "versionName": "3.2-LiquidGlass-H",
-    "apkUrl": "Huang-Tag-v3.2-LiquidGlass.apk",
+    "versionCode": 15,
+    "versionName": "3.3-LiquidGlass-H",
+    "apkUrl": "Huang-Tag-v3.3-LiquidGlass.apk",
     "guideVideoUrl": "../media/huang_tag_guide_promo.mp4",
-    "changelog": "1. 新增「跨手机硬件名称与分类同步（信息串流）」：A 手机给硬件标签重命名为“钥匙”后自动写入 CH592F DataFlash 并随广播同步，B 手机靠近扫描或连接即可直接看到同一名称与分类，断电换电池与 OTA 升级均保留；2. 配套标签固件升级至 1.3（默认 +4 dBm 增强信号，低电 < 2.80 V 自动回退 0 dBm 保护纽扣电池）；3. 优化重命名弹窗字数提示与硬件同步状态显示",
-    "sha256": "9e915414507631fed79eb1c331931aa29f4996e589499a8a36df46ead6f6ec15"
+    "changelog": "1. 加固「跨手机多板信息串流」：支持连续给 C/D 多块标签重命名串行写入不打断、离线改名后靠近自动补写硬件、新手机首次连接自动记住离线身份；2. 配套标签固件升级至 1.4（清空名称也能通过 Scan Response 0x16 全手机即时同步，DataFlash 150 ms 防抖+断连自动落盘，默认 +4 dBm / 低电 0 dBm 自适应发射功率）；3. 集成电脑端「一键生成蓝牙升级包.bat」自动递增版本工作流",
+    "sha256": "0bb958e1456c0a71aa63bfe0afb0b21eff3c3a28c7346051b427bea3fc048da2"
 }

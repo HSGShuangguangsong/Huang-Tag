@@ -116,6 +116,8 @@ class TagBleManager(private val context: Context) {
     private var rssiPollJob: Job? = null
     private var connectJob: Job? = null
     private var bgSyncJob: Job? = null
+    private val pendingBgSyncQueue = ArrayDeque<String>()
+    private val lastAutoSyncAttemptMs = ConcurrentHashMap<String, Long>()
     private var offlineSweepJob: Job? = null
     private var pendingAutoRingOnConnect = false
     private var lastFrequency: Int? = null
@@ -415,6 +417,13 @@ class TagBleManager(private val context: Context) {
             }
         }
         publishSortedTags()
+        // 离线时改过的名称/分类，只要标签重新上线进入扫描范围，就自动静默补写进硬件。
+        if (hasPendingLocal && !upgrading && _connectedAddress.value == null) {
+            val lastTry = lastAutoSyncAttemptMs[addr] ?: 0L
+            if (now - lastTry >= AUTO_SYNC_RETRY_COOLDOWN_MS) {
+                enqueueBackgroundAliasSync(addr, immediate = false)
+            }
+        }
     }
 
     fun saveOrUpdateTagMeta(address: String, customName: String, category: TagCategory) {
@@ -448,7 +457,7 @@ class TagBleManager(private val context: Context) {
         if (_connectedAddress.value == addr && _connectionState.value == ConnectionState.CONNECTED && connectedGatt != null) {
             val ch = aliasChar
             if (ch == null) {
-                _statusMessage.value = "已保存本地备注「$label」；将标签固件升级至 1.3 后即可同步写入硬件"
+                _statusMessage.value = "已保存本地备注「$label」；将标签固件升级至 1.3 及以上版本后即可同步写入硬件"
                 return
             }
             scope.launch {
@@ -460,9 +469,9 @@ class TagBleManager(private val context: Context) {
                 }
             }
         } else if (!upgrading && _connectedAddress.value == null && tag.isOnline) {
-            syncAliasInBackground(addr, cleanName, category)
+            enqueueBackgroundAliasSync(addr, immediate = true)
         } else {
-            _statusMessage.value = "已保存本地备注「$label」，下次连接标签时将自动写入硬件"
+            _statusMessage.value = "已保存本地备注「$label」，靠近扫描或下次连接时将自动写入硬件"
         }
     }
 
@@ -507,48 +516,114 @@ class TagBleManager(private val context: Context) {
         val tag = tagMap[addr] ?: return
         val nextName = hw.name
         val nextCat = hw.category
+        val shouldAutoSave = saved == null && (!nextName.isNullOrBlank() || nextCat != TagCategory.KEYS)
+        val now = System.currentTimeMillis()
+        val nextRec = when {
+            saved != null -> saved.copy(
+                customName = nextName ?: "",
+                category = nextCat,
+                shortIdHex = tag.shortIdHex.ifBlank { saved.shortIdHex },
+                lastBatteryPercent = tag.batteryPercent,
+                lastBatteryMv = tag.batteryMv,
+                lastSeenMs = now,
+                pendingHardwareSync = false,
+            )
+            shouldAutoSave -> SavedTagRecord(
+                address = addr,
+                customName = nextName ?: "",
+                category = nextCat,
+                shortIdHex = tag.shortIdHex,
+                lastBatteryPercent = tag.batteryPercent,
+                lastBatteryMv = tag.batteryMv,
+                lastSeenMs = now,
+                pendingHardwareSync = false,
+            )
+            else -> null
+        }
+        if (nextRec != null) {
+            savedCache[addr] = nextRec
+            lastSavedPersistMs[addr] = now
+            savedStore.upsert(nextRec)
+        }
         tagMap[addr] = tag.copy(
             customName = nextName,
             category = nextCat,
+            isSaved = nextRec != null || tag.isSaved,
             hardwareSynced = true,
             pendingHardwareSync = false,
         )
-        if (saved != null) {
-            val nextRec = saved.copy(
-                customName = nextName ?: "",
-                category = nextCat,
-                pendingHardwareSync = false,
-            )
-            savedCache[addr] = nextRec
-            savedStore.upsert(nextRec)
-        }
         publishSortedTags()
     }
 
     /**
-     * 在主界面/设备抽屉中重命名附近在线但未打开详情页的标签时，静默完成一次短连接写入 0xFF14，
-     * 写完立即断开并恢复扫描，实现“改完名字、换台手机马上看到”的无缝体验。
+     * 串行后台同步队列：支持连续重命名 C、D 等多块标签，以及离线改名后靠近上线自动补写，
+     * 逐块短连接写入 0xFF14 并优雅断开，不取消前一块板的写入任务。
      */
-    private fun syncAliasInBackground(addr: String, cleanName: String, category: TagCategory) {
-        val device = devicesByAddress[addr] ?: runCatching { adapter?.getRemoteDevice(addr) }.getOrNull() ?: return
-        val label = cleanName.ifBlank { category.label }
-        bgSyncJob?.cancel()
+    private fun enqueueBackgroundAliasSync(addr: String, immediate: Boolean) {
+        if (immediate) {
+            lastAutoSyncAttemptMs.remove(addr)
+        }
+        synchronized(pendingBgSyncQueue) {
+            if (!pendingBgSyncQueue.contains(addr)) {
+                pendingBgSyncQueue.addLast(addr)
+            }
+        }
+        if (bgSyncJob?.isActive == true) return
         bgSyncJob = scope.launch {
-            val wasScanning = _isScanning.value
-            if (wasScanning) {
-                stopScan()
-                delay(140L)
+            drainBackgroundAliasSyncQueue()
+        }
+    }
+
+    private suspend fun CoroutineScope.drainBackgroundAliasSyncQueue() {
+        val wasScanning = _isScanning.value
+        var stoppedForBatch = false
+        try {
+            while (isActive && !upgrading && _connectedAddress.value == null) {
+                val addr = synchronized(pendingBgSyncQueue) {
+                    if (pendingBgSyncQueue.isEmpty()) null else pendingBgSyncQueue.removeFirst()
+                } ?: break
+
+                val rec = savedCache[addr] ?: continue
+                if (!rec.pendingHardwareSync) continue
+                val tag = tagMap[addr]
+                if (tag?.isOnline != true) continue
+                val device = devicesByAddress[addr]
+                    ?: runCatching { adapter?.getRemoteDevice(addr) }.getOrNull()
+                    ?: continue
+
+                if (!stoppedForBatch && wasScanning) {
+                    stopScan()
+                    stoppedForBatch = true
+                    delay(140L)
+                }
+                if (_connectedAddress.value != null || upgrading) break
+
+                val label = rec.customName.ifBlank { rec.category.label }
+                lastAutoSyncAttemptMs[addr] = System.currentTimeMillis()
+                _statusMessage.value = "正在将「$label」同步写入硬件标签…"
+                val payload = TagProtocol.encodeHardwareAlias(rec.customName, rec.category)
+                val ok = runOneShotAliasWrite(device, payload)
+                if (ok) {
+                    markAliasSynced(addr, rec.customName, rec.category)
+                    if (savedCache[addr]?.pendingHardwareSync == true) {
+                        // 写入期间用户又改了新名称，重新入队继续写最新版本
+                        synchronized(pendingBgSyncQueue) {
+                            if (!pendingBgSyncQueue.contains(addr)) pendingBgSyncQueue.addLast(addr)
+                        }
+                    } else {
+                        _statusMessage.value = "已同步写入硬件标签「$label」，其他手机靠近即可识别"
+                    }
+                } else if (_connectedAddress.value == null) {
+                    _statusMessage.value = "已保存本地备注「$label」，靠近扫描或打开详情页将自动写入硬件"
+                }
+
+                val hasMore = synchronized(pendingBgSyncQueue) { pendingBgSyncQueue.isNotEmpty() }
+                if (hasMore) {
+                    delay(120L)
+                }
             }
-            if (_connectedAddress.value != null || upgrading) return@launch
-            _statusMessage.value = "正在将「$label」同步写入硬件标签…"
-            val ok = runOneShotAliasWrite(device, TagProtocol.encodeHardwareAlias(cleanName, category))
-            if (ok) {
-                markAliasSynced(addr, cleanName, category)
-                _statusMessage.value = "已同步写入硬件标签「$label」，其他手机靠近即可识别"
-            } else if (_connectedAddress.value == null) {
-                _statusMessage.value = "已保存本地备注，下次打开该标签详情页时将自动写入硬件"
-            }
-            if (wasScanning && _connectedAddress.value == null && !upgrading) {
+        } finally {
+            if (stoppedForBatch && wasScanning && _connectedAddress.value == null && !upgrading) {
                 delay(220L)
                 startScan()
             }
@@ -616,6 +691,8 @@ class TagBleManager(private val context: Context) {
 
     fun removeSavedTag(address: String) {
         val addr = address.uppercase()
+        synchronized(pendingBgSyncQueue) { pendingBgSyncQueue.remove(addr) }
+        lastAutoSyncAttemptMs.remove(addr)
         savedCache.remove(addr)
         lastSavedPersistMs.remove(addr)
         savedStore.remove(addr)
@@ -630,6 +707,7 @@ class TagBleManager(private val context: Context) {
 
     fun connect(address: String, ringOnConnect: Boolean = false) {
         if (upgrading) return
+        synchronized(pendingBgSyncQueue) { pendingBgSyncQueue.clear() }
         bgSyncJob?.cancel()
         bgSyncJob = null
         clearOtaState()
@@ -1204,6 +1282,7 @@ class TagBleManager(private val context: Context) {
     companion object {
         private val LEGACY_DEMO_ADDRESSES = setOf("DE:00:00:00:00:01", "DE:00:00:00:00:02")
         private const val MAX_CONNECT_RETRIES = 2
+        private const val AUTO_SYNC_RETRY_COOLDOWN_MS = 15_000L
 
         /** 识别华为鸿蒙 HarmonyOS 2/3/4 或 EMUI 设备 */
         fun isHarmonyOrHuaweiDevice(): Boolean {

@@ -95,7 +95,8 @@ static bool write_alias(uint8_t cat,const uint8_t *name,uint8_t len){
     if(len>0 && name!=NULL)tmos_memcpy(alias_name,name,len);
     refresh_scan_rsp();
     alias_dirty=true;
-    tmos_start_task(task,SAVE_ALIAS,MS1_TO_SYSTEM_TIME(40));
+    /* 延迟 150ms 落盘：先让本连接周期的 ATT Write Response 稳妥发完，避免擦写 Flash 阻塞应答包。 */
+    tmos_start_task(task,SAVE_ALIAS,MS1_TO_SYSTEM_TIME(150));
     return true;
 }
 static void state(gapRole_States_t st,gapRoleEvent_t *e) {
@@ -111,8 +112,18 @@ static void state(gapRole_States_t st,gapRoleEvent_t *e) {
     case GAPROLE_WAITING:{
         if(link!=INVALID_CONNHANDLE)HuangTagProfile_Disconnect(link);
         link=INVALID_CONNHANDLE;
-        tmos_stop_task(task,SOUND);Buzzer_Stop();update();
-        if(!ota_pending){uint8_t en=TRUE;GAPRole_SetParameter(GAPROLE_ADVERT_ENABLED,1,&en);}
+        tmos_stop_task(task,SOUND);Buzzer_Stop();
+        if(alias_dirty && !ota_pending){
+            tmos_stop_task(task,SAVE_ALIAS);
+            TagStorage_SaveAlias(alias_cat,alias_name,alias_len);
+            alias_dirty=false;
+        }
+        update();
+        if(!ota_pending){
+            refresh_scan_rsp();
+            uint8_t en=TRUE;
+            GAPRole_SetParameter(GAPROLE_ADVERT_ENABLED,1,&en);
+        }
         break;}
     case GAPROLE_ERROR:
         services=false;

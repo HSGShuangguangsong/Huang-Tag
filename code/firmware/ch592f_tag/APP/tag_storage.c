@@ -121,10 +121,9 @@ uint8_t TagStorage_FormatScanRsp(uint8_t out[31], uint8_t category, const uint8_
     memcpy(out, base, sizeof(base));
     if (category > HUANG_TAG_CATEGORY_MAX) category = 0;
     if (name_len > HUANG_TAG_ALIAS_MAX_BYTES) name_len = HUANG_TAG_ALIAS_MAX_BYTES;
-    if (name_len == 0 && category == 0)
-        return (uint8_t)sizeof(base);
 
-    /* AD Service Data (0x16): [len, 0x16, UUID_LO, UUID_HI, category, utf8...] */
+    /* 始终带出 AD Service Data (0x16, UUID 0xFF10): [len, 0x16, UUID_LO, UUID_HI, category, utf8...]
+     * 这样即便一台手机把标签名称清空回默认，其他手机扫描也能立刻同步清空，不再保留旧缓存。 */
     out[6]  = (uint8_t)(4U + name_len);
     out[7]  = 0x16U;
     out[8]  = (uint8_t)(HUANG_TAG_SVC_UUID & 0xFFU);

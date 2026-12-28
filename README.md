@@ -12,9 +12,9 @@
 
 ## code · 手机端与标签程序
 
-- 手机端 **Huang-Tag v3.2-LiquidGlass-H** 支持 Android 8.0 起的各类安卓/鸿蒙机型，新增**跨手机硬件名称与分类同步（信息串流）**——A 手机给标签重命名为“钥匙”后直接写入 CH592F DataFlash 并随广播同步，B 手机靠近扫描或连接即可直接识别；同时内置全片「黄Tag」中文配音卡通教学宣传片，四季玻璃卡片硬件比例与 31.5 × 31.5 × 7.7 mm 超薄机身 1:1 同步。源码和构建方法见 [Android 工程说明](code/android/HuangTagApp/README.md)。
+- 手机端 **Huang-Tag v3.3-LiquidGlass-H** 支持 Android 8.0 起的各类安卓/鸿蒙机型，内置**跨手机硬件名称与分类同步（信息串流）**：A 手机给 C/D 等硬件板重命名为“钥匙”后经串行队列逐块写入 CH592F DataFlash 并随广播同步（离线改名待靠近后自动补写），B 手机靠近扫描即可认出且首次连接后自动记住离线状态，再次改名或清空全手机即时刷新；同时内置全片「黄Tag」中文配音卡通教学宣传片，四季玻璃卡片硬件比例与 31.5 × 31.5 × 7.7 mm 超薄机身 1:1 同步。源码和构建方法见 [Android 工程说明](code/android/HuangTagApp/README.md)。
 - 手机应用更新使用 [安卓更新清单](code/android/update_manifest.json) 和同目录的版本化 APK，内置国内多线路免代理加速。运行 [上手包打包脚本](code/firmware/ch592f_tag/tools/pack_release.py) 可从校验通过的版本包同步 `code/Huang-Tag.apk` 与离线上手包。
-- CH592F 标签固件 **v1.3** 默认采用 **+4 dBm 增强发射功率**（低电 < 2.80 V 自动回退 0 dBm 并带 2.90 V 迟滞，同一次连接内功率恒定不跳变），并支持 **GATT `0xFF14` + DataFlash 持久化 + Scan Response `0x16` 跨手机名称同步**。首次触点烧录请看 [接线和烧录图](code/firmware/ch592f_tag/烧录接线与使用.html)。完成首烧后，后续可通过手机靠近标签直接蓝牙无线 OTA 升级固件。详见 [固件说明](code/firmware/ch592f_tag/README.md)、[标签固件清单](code/firmware/ch592f_tag/dist/ota/firmware.json) 和 [蓝牙协议](code/docs/architecture_and_protocol.md)。
+- CH592F 标签固件 **v1.4** 默认采用 **+4 dBm 增强发射功率**（低电 < 2.80 V 自动回退 0 dBm 并带 2.90 V 迟滞，同一次连接内功率恒定不跳变），并支持 **GATT `0xFF14` + DataFlash 持久化 + Scan Response `0x16` 跨手机名称与清空同步**。首次触点烧录请看 [接线和烧录图](code/firmware/ch592f_tag/烧录接线与使用.html)。完成首烧后，后续可通过手机靠近标签直接蓝牙无线 OTA 升级固件，电脑改完程序可直接双击 [一键生成蓝牙升级包.bat](code/firmware/ch592f_tag/一键生成蓝牙升级包.bat)。详见 [固件说明](code/firmware/ch592f_tag/README.md)、[标签固件清单](code/firmware/ch592f_tag/dist/ota/firmware.json) 和 [蓝牙协议](code/docs/architecture_and_protocol.md)。
 
 ## PCB · R1.2D 射频增强超薄电路板与嘉立创下单资料
 
