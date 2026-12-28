@@ -1,4 +1,4 @@
-# Huang-Tag Android 3.0-LiquidGlass-H
+# Huang-Tag Android 3.1-LiquidGlass-H
 
 [安装 APK](../../Huang-Tag.apk) · [烧录和装配图](../../firmware/ch592f_tag/烧录接线与使用.html) · [CH592F 固件与协议](../../firmware/ch592f_tag/README.md)
 

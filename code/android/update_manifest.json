@@ -1,8 +1,8 @@
 {
-    "versionCode":  12,
-    "versionName":  "3.0-LiquidGlass-H",
-    "apkUrl":  "Huang-Tag-v3.0-LiquidGlass.apk",
-    "guideVideoUrl":  "../media/huang_tag_guide_promo.mp4",
-    "changelog":  "1. 手机端四季硬件卡片渲染与 R1.2B 超薄机身（31.5 × 31.5 × 7.7 mm、R6.2 圆角、Ø1.00 mm 扩口出音孔）1:1 几何同步；2. 配套仓库同步更新 28 × 28 × 0.60 mm 双层超薄 PCB、嘉立创原生工程与制板包、立创全套核验清单（含 C4/C5=1µF、FNR3012S 超薄电感与 C56374388 带线蜂鸣片）及 7.7 mm 旋锁 3D 外壳（外壳减材 25.09%）；3. 保持 CH592F 首次触点 USB 烧录与后续手机蓝牙无线 OTA 固件 100% 兼容",
-    "sha256":  "57c4f317ef7a2578feab0b2e8bf9e02ddb4a9665d1bae31cc89e35b787586d21"
+    "versionCode": 13,
+    "versionName": "3.1-LiquidGlass-H",
+    "apkUrl": "Huang-Tag-v3.1-LiquidGlass.apk",
+    "guideVideoUrl": "../media/huang_tag_guide_promo.mp4",
+    "changelog": "1. 全面重制宣传教学视频中文配音：从片头开场、5 大生活实操步骤到片尾全程标准播报「黄Tag」（黄色的黄 + Tag），补齐片头与片尾真人配音；2. 视频画面同步升级「黄Tag · Huang-Tag」双语品牌卡、字幕高亮、R1.2B 31.5×7.7 mm 超薄机身与旋紧动画；3. 自动刷新本地说明视频缓存，点击顶部播放键即可观看最新教学宣传片",
+    "sha256": "1f9685913d799e4e8f684695b8fba4cac13842cad10029d273786c655386cabb"
 }

@@ -12,7 +12,7 @@
 
 ## code · 手机端与标签程序
 
-- 手机端 **Huang-Tag v3.0-LiquidGlass-H** 支持 Android 8.0 起的各类安卓/鸿蒙机型，四季玻璃卡片硬件比例已与 31.5 × 31.5 × 7.7 mm 超薄机身 1:1 同步。源码和构建方法见 [Android 工程说明](code/android/HuangTagApp/README.md)。
+- 手机端 **Huang-Tag v3.1-LiquidGlass-H** 支持 Android 8.0 起的各类安卓/鸿蒙机型，内置全片「黄Tag」中文配音卡通教学宣传片，四季玻璃卡片硬件比例与 31.5 × 31.5 × 7.7 mm 超薄机身 1:1 同步。源码和构建方法见 [Android 工程说明](code/android/HuangTagApp/README.md)。
 - 手机应用更新使用 [安卓更新清单](code/android/update_manifest.json) 和同目录的版本化 APK，内置国内多线路免代理加速。运行 [上手包打包脚本](code/firmware/ch592f_tag/tools/pack_release.py) 可从校验通过的版本包同步 `code/Huang-Tag.apk` 与离线上手包。
 - CH592F 标签首次触点烧录请看 [接线和烧录图](code/firmware/ch592f_tag/烧录接线与使用.html)。完成首烧后，后续可通过手机靠近标签直接蓝牙无线 OTA 升级固件。详见 [固件说明](code/firmware/ch592f_tag/README.md)、[标签固件清单](code/firmware/ch592f_tag/dist/ota/firmware.json) 和 [蓝牙协议](code/docs/architecture_and_protocol.md)。
 

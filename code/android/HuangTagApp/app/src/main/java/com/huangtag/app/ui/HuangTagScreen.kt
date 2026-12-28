@@ -1753,7 +1753,7 @@ private fun GlassVideoGuideDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Huang-Tag 使用说明视频", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text("黄Tag · 使用说明视频", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                         Text("卡通火柴人趣味宣传片 · 装电池、蓝牙适配与响铃寻物", color = p.subtext, fontSize = 11.5.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
