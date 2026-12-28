@@ -7,12 +7,12 @@
   },
   "ep_thermal_vias": 4,
   "F.Cu": {
-    "copper_mm2": 511.244,
+    "copper_mm2": 512.086,
     "edge_clearance_mm": 0.3005,
     "min_mask_web_mm": 0.15,
     "mask_to_silk_mm": 0.245,
     "stencil_apertures": 70,
-    "RF_window_copper_mm2": 16.216
+    "RF_window_copper_mm2": 17.057
   },
   "B.Cu": {
     "copper_mm2": 445.564,
@@ -144,5 +144,5 @@
       "via 8 (-5.46, 6.94)"
     ]
   },
-  "zip_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901"
+  "zip_sha256": "e956f7a9982af23a19ab239c96193a77c4bb4f063520c5936254c186c5d3b034"
 }

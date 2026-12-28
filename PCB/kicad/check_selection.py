@@ -1,4 +1,4 @@
-"""Audit Huang-Tag R1.2C against the Chinese LCSC product pages.
+"""Audit Huang-Tag R1.2D against the Chinese LCSC product pages.
 Offline: python check_selection.py
 New snapshot: python check_selection.py --refresh [--cache-dir <saved product HTML directory>]
 Store just part fields. Never include transient download credentials or page cookies.

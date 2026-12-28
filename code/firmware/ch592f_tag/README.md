@@ -1,16 +1,16 @@
 # Huang-Tag R1.1 · CH592F 烧录、响铃与无线升级
 
-先用浏览器打开 [烧录接线与使用.html](烧录接线与使用.html)。四个页面分别说明首次烧录、PZ1 装配、手机响铃与无线升级。接线页点击焊盘名可高亮位置。需要把程序带到另一台电脑时，可解压本地生成的 [上手包](dist/HuangTag_R11_Starter_1.2.zip)，从 `00_烧录接线与使用.html` 开始。
+先用浏览器打开 [烧录接线与使用.html](烧录接线与使用.html)。四个页面分别说明首次烧录、PZ1 装配、手机响铃与无线升级。接线页点击焊盘名可高亮位置。需要把程序带到另一台电脑时，可解压本地生成的 [上手包](dist/HuangTag_R11_Starter_1.3.zip)，从 `00_烧录接线与使用.html` 开始。
 
 | 目的 | 使用的文件 | 用法 |
 |---|---|---|
 | 查看整板 | [HuangTag.eprj2](../../../PCB/HuangTag.eprj2) | 嘉立创 EDA 专业版打开 `PCB` 目录下的主工程，搜索 PZ1 |
-| 第一次烧录或救援 | [HuangTag_R11_USB_1.2.hex](dist/HuangTag_R11_USB_1.2.hex) | WCHISPTool 选 CH592、USB 下载，使用 HEX 原有地址 |
+| 第一次烧录或救援 | [HuangTag_R11_USB_1.3.hex](dist/HuangTag_R11_USB_1.3.hex) | WCHISPTool 选 CH592、USB 下载，使用 HEX 原有地址 |
 | 安装手机端 | [Huang-Tag.apk](../../Huang-Tag.apk) | Android 8 及以上，测试签名 |
-| 已有项目签名固件的标签升级 | [HuangTag_R11_1.2.bin](dist/ota/HuangTag_R11_1.2.bin) | 手机「标签固件升级」选择文件 |
+| 已有项目签名固件的标签升级 | [HuangTag_R11_1.3.bin](dist/ota/HuangTag_R11_1.3.bin) | 手机「标签固件升级」选择文件 |
 | 让手机联网取包 | [firmware.json](dist/ota/firmware.json) | 与其指定的签名 BIN 放在同一 HTTPS 目录，或用局域网工具 |
 
-当前建议首烧 1.2。旧的 `dist/HuangTag_Factory_Merged.hex` 是 1.0 测试基线，`dist/ota/HuangTag_R11_1.1.bin` 是早期已发布的签名包，回归测试使用这两份文件。使用 1.2 首烧后无需再通过蓝牙写入同版。不要把 HEX、APK、WCH 示例的裸 BIN 互换。
+当前建议首烧 1.3（含默认 +4 dBm / 低电自动降 0 dBm 发射功率与跨手机 DataFlash 名称同步）。旧的 `dist/HuangTag_Factory_Merged.hex` 是 1.0 测试基线，`dist/ota/HuangTag_R11_1.1.bin` 是早期已发布的签名包，回归测试使用这两份文件。使用 1.3 首烧后无需再通过蓝牙写入同版。不要把 HEX、APK、WCH 示例的裸 BIN 互换。
 
 ## 组装和首次烧录
 
@@ -27,7 +27,7 @@
 | 右下 | GND / TP2 | 地 | 外部电源负极和 USB GND 共地 |
 
 1. 断电接好上表。检查 3V3 与地无短路，隔离 5 V 线，保持 BOOT 拉低，再上电。
-2. 在 [沁恒 WCHISPTool](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) 中选 CH592 和 USB 下载。选择代码文件 `HuangTag_R11_USB_1.2.hex`，开启下载校验。保留系统 ISP、PB22 下载入口和应用程序写入自身 CodeFlash 的能力，勿改保护位或另填 BIN 偏移。
+2. 在 [沁恒 WCHISPTool](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) 中选 CH592 和 USB 下载。选择代码文件 `HuangTag_R11_USB_1.3.hex`，开启下载校验。保留系统 ISP、PB22 下载入口和应用程序写入自身 CodeFlash 的能力，勿改保护位或另填 BIN 偏移。
 3. 工具检测到 USB 设备后，下载并核对成功记录。没有识别时断电重试，检查数据线、USB 极性、共地、引导脚和 32 MHz 晶振。参考 [CH592 评估板说明 §4.3](https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592EVT%20Evaluation%20Board%20Manual.pdf)。开发板的电源电路与本板不同。
 4. 校验完成后断开外供和 USB，去掉 BOOT 短接与所有探针。手焊 PZ1 并检查两根引线，再安装电池。
 5. BT1 是 [MY-2032-16 弹片](https://jlcpcb.com/partdetail/MYOUNG-MY_203216/C2902340)。从开口平推 CR2032 到中央，有文字和“+”的一面贴着金属弹片，另一面接 PCB 的圆形金色负极。装好电池再合壳。纽扣电池应远离儿童。
@@ -66,7 +66,7 @@ CH592F 的无线侧是 BLE。手机负责联网，下载后靠近标签传输。
 
 OTA 不写系统 BootLoader、DataFlash、InfoFlash、BLE ROM、复位入口或当前已确认的应用。USB 文件已合并复位入口、签名应用、BLE ROM 和项目引导程序。应用与引导程序独立启动，不能用通用 WCH 示例覆盖本布局。参考 [CH592 芯片手册](https://github.com/openwch/ch592/blob/main/Datasheet/CH592DS1_zh.PDF) 和 [沁恒 SDK](https://github.com/openwch/ch592)。
 
-- 正常广播名称 HuangTag，厂商号 0xFFFF，载荷依次为 HT、版本、标志、电量、mV 小端、1 m 参考 RSSI、短 ID 小端。标准电池 180F/2A19，FF10 下 FF11 蜂鸣、FF12 遥测、FF13 维护触发。首页默认命令为 `06 03 A0 0F`，即模式 6、3 秒预算、4000 Hz，用户调谐后频率会变化。
+- 正常广播名称 HuangTag，厂商号 0xFFFF，载荷依次为 HT、版本、标志、电量、mV 小端、1 m 参考 RSSI、短 ID 小端。标准电池 180F/2A19，FF10 下 FF11 蜂鸣、FF12 遥测、FF13 维护触发、FF14 硬件别名读写（`[cat(1B), utf8(0..18B)]` 写入 CH592F DataFlash 并通过 Scan Response `0x16` Service Data 同步给所有手机）。首页默认命令为 `06 03 A0 0F`，即模式 6、3 秒预算、4000 Hz，用户调谐后频率会变化。
 - FF13 写入 ASCII `OTA!` 后标签重启为 HuangTag-OTA。维护模式广播 FEE0、厂商帧 HO 与原 MAC 后四字节的小端数据，地址首字节异或 0x02，用于区分系统的 GATT 缓存。手机只连接匹配的设备，结束后还要从原地址 FF12 读回版本。
 - FEE1 先写后读。命令为 84 查询、85 提交签名头、81 擦除、80 写入、82 逐片校验、83 提交。地址单位 16 字节，小端，受 MTU 和 Flash 页边界限制。每次读回应答 20 字节，校验指令和地址回显。具体格式见 `BOOT/ht_ota.h` 与 `BOOT/ht_ota.c`。
 - 每个发布包包含两个槽各自链接的镜像，每份前面有 128 字节 HTF1 头，包含目标板 HT11、芯片 CH592F、槽地址、长度、版本、ABI、摘要和签名。启动时校验后试运行，应用在服务注册并正常广播或连接后约 1.4 秒确认。验证签名不能替代设备所有权绑定。当前附近兼容客户端仍可发响铃或申请维护模式，产品化前应增加授权机制。

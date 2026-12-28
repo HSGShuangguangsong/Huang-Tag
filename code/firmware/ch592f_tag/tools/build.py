@@ -57,7 +57,7 @@ def make(base, ver=0):
     sources += [drv/('CH59x_'+n+'.c') for n in ('adc','clk','flash','gpio','pwm','pwr','sys','timer0','timer1','timer2','timer3','uart1')]
     if is_boot:
         sources+=[boot/'iap.c',mbed/'library/sha256.c',mbed/'library/platform_util.c',m/'p256-m.c']
-    else:sources+=[app/n for n in ('buzzer_pwm.c','main.c','huang_tag.c','huang_tag_profile.c')]
+    else:sources+=[app/n for n in ('buzzer_pwm.c','main.c','huang_tag.c','huang_tag_profile.c','tag_storage.c')]
     def compile_file(p):
         dest=d/(p.name+'.o')
         flags=[] if p.suffix=='.S' else ['-std=gnu11','-include',app/'include/CONFIG.h','-Werror=implicit-function-declaration','-Werror=incompatible-pointer-types','-Werror=return-type']

@@ -1,6 +1,6 @@
 {
   "project": "Huang-Tag",
-  "version": "1.2C",
+  "version": "1.2D",
   "units": "mm",
   "notes": "Route A. Physical dimensions in mm. Z=0 rear outer face. Component heights are design limits before solder.",
   "enclosure": {

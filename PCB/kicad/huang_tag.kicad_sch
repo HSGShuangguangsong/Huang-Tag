@@ -1,6 +1,6 @@
 (kicad_sch (version 20231120) (generator "huang_tag")
   (uuid "93779f3c-5f68-5234-9746-83ba35353235") (paper "A4")
-  (title_block (title "Huang-Tag   /   BLE locator") (rev "1.2C") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))
+  (title_block (title "Huang-Tag   /   BLE locator") (rev "1.2D") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))
   (lib_symbols
   (symbol "HuangTag:CH592F" (pin_names (offset 1.016)) (in_bom yes) (on_board yes)
     (property "Reference" "U" (at 0 39.37 0) (effects (font (size 1.27 1.27))))

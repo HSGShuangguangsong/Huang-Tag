@@ -17,6 +17,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelUuid
 import com.huangtag.app.data.BuzzerMode
 import com.huangtag.app.data.FirmwareBundle
 import kotlinx.coroutines.CancellationException
@@ -111,15 +112,17 @@ class TagBleManager(private val context: Context) {
     private var buzzerChar: BluetoothGattCharacteristic? = null
     private var telemetryChar: BluetoothGattCharacteristic? = null
     private var otaTriggerChar: BluetoothGattCharacteristic? = null
+    private var aliasChar: BluetoothGattCharacteristic? = null
     private var rssiPollJob: Job? = null
     private var connectJob: Job? = null
+    private var bgSyncJob: Job? = null
     private var offlineSweepJob: Job? = null
     private var pendingAutoRingOnConnect = false
     private var lastFrequency: Int? = null
     private var connectRetryCount = 0
     private var lastAutoSentZone: RadarZone? = null
     private var lastRadarKeepAliveMs: Long = 0L
-    private enum class Op { SUBSCRIBE, READ, RING, TRIGGER, RSSI }
+    private enum class Op { SUBSCRIBE, READ, READ_ALIAS, WRITE_ALIAS, RING, TRIGGER, RSSI }
     private var pendingOp: Op? = null
     private var pendingGattOp: CompletableDeferred<Boolean>? = null
     private var ringTimer: Job? = null
@@ -163,6 +166,8 @@ class TagBleManager(private val context: Context) {
                     isLowBattery = rec.lastBatteryPercent < 20,
                     isRinging = false,
                     otaReady = true,
+                    hardwareSynced = !rec.pendingHardwareSync && rec.customName.isNotBlank(),
+                    pendingHardwareSync = rec.pendingHardwareSync,
                     lastSeenMs = rec.lastSeenMs,
                 )
             }
@@ -347,12 +352,27 @@ class TagBleManager(private val context: Context) {
         val mv = parsed.batteryMv
         val low = parsed.isLowBattery
         val now = System.currentTimeMillis()
+        val hwMeta = TagProtocol.parseHardwareAlias(
+            record.getServiceData(ParcelUuid(TagProtocol.TAG_SERVICE_UUID))
+        )
+        val hasPendingLocal = savedRec?.pendingHardwareSync == true
+        val resolvedName = when {
+            hasPendingLocal -> savedRec?.customName?.ifBlank { null }
+            hwMeta != null -> hwMeta.name
+            else -> savedRec?.customName?.ifBlank { null } ?: existing?.customName
+        }
+        val resolvedCategory = when {
+            hasPendingLocal -> savedRec?.category ?: TagCategory.KEYS
+            hwMeta != null -> hwMeta.category
+            else -> savedRec?.category ?: existing?.category ?: TagCategory.KEYS
+        }
+        val hwSynced = !hasPendingLocal && (hwMeta != null || existing?.hardwareSynced == true)
 
         val updated = DiscoveredTag(
             address = addr,
             advertisedName = advName.ifBlank { existing?.advertisedName ?: "Huang-Tag" },
-            customName = savedRec?.customName?.ifBlank { null } ?: existing?.customName,
-            category = savedRec?.category ?: existing?.category ?: TagCategory.KEYS,
+            customName = resolvedName,
+            category = resolvedCategory,
             isSaved = savedRec != null,
             isOnline = true,
             shortIdHex = shortHex,
@@ -367,14 +387,20 @@ class TagBleManager(private val context: Context) {
             isRinging = parsed.isRinging,
             otaReady = parsed.otaReady,
             firmwareVersion = existing?.firmwareVersion,
+            hardwareSynced = hwSynced,
+            pendingHardwareSync = hasPendingLocal,
             lastSeenMs = now,
         )
         tagMap[addr] = updated
 
         if (savedRec != null) {
+            val aliasChangedFromHw = !hasPendingLocal && hwMeta != null &&
+                (savedRec.customName != (hwMeta.name ?: "") || savedRec.category != hwMeta.category)
             val prevPersist = lastSavedPersistMs[addr] ?: 0L
-            if (now - prevPersist > 30_000L || savedRec.lastBatteryPercent != pct) {
+            if (aliasChangedFromHw || now - prevPersist > 30_000L || savedRec.lastBatteryPercent != pct) {
                 val nextRec = savedRec.copy(
+                    customName = if (aliasChangedFromHw) (hwMeta?.name ?: "") else savedRec.customName,
+                    category = if (aliasChangedFromHw) (hwMeta?.category ?: savedRec.category) else savedRec.category,
                     shortIdHex = shortHex,
                     lastBatteryPercent = pct,
                     lastBatteryMv = mv,
@@ -394,24 +420,198 @@ class TagBleManager(private val context: Context) {
     fun saveOrUpdateTagMeta(address: String, customName: String, category: TagCategory) {
         val addr = address.uppercase()
         val tag = tagMap[addr] ?: return
+        val cleanName = TagProtocol.trimToMaxUtf8Bytes(customName)
         val rec = SavedTagRecord(
             address = addr,
-            customName = customName.trim(),
+            customName = cleanName,
             category = category,
             shortIdHex = tag.shortIdHex,
             lastBatteryPercent = tag.batteryPercent,
             lastBatteryMv = tag.batteryMv,
             lastSeenMs = tag.lastSeenMs,
+            pendingHardwareSync = true,
         )
         savedCache[addr] = rec
         lastSavedPersistMs[addr] = System.currentTimeMillis()
         savedStore.upsert(rec)
         tagMap[addr] = tag.copy(
-            customName = customName.trim().ifBlank { null },
+            customName = cleanName.ifBlank { null },
             category = category,
             isSaved = true,
+            hardwareSynced = false,
+            pendingHardwareSync = true,
         )
         publishSortedTags()
+
+        val label = cleanName.ifBlank { category.label }
+        val connectedGatt = activeGatt
+        if (_connectedAddress.value == addr && _connectionState.value == ConnectionState.CONNECTED && connectedGatt != null) {
+            val ch = aliasChar
+            if (ch == null) {
+                _statusMessage.value = "已保存本地备注「$label」；将标签固件升级至 1.3 后即可同步写入硬件"
+                return
+            }
+            scope.launch {
+                val ok = writeAliasToConnected(connectedGatt, ch, addr, cleanName, category)
+                if (ok) {
+                    _statusMessage.value = "已写入硬件标签「$label」，其他手机靠近即可同步显示"
+                } else if (activeGatt === connectedGatt) {
+                    _statusMessage.value = "已保存本地备注，稍后重连时将自动同步写入硬件"
+                }
+            }
+        } else if (!upgrading && _connectedAddress.value == null && tag.isOnline) {
+            syncAliasInBackground(addr, cleanName, category)
+        } else {
+            _statusMessage.value = "已保存本地备注「$label」，下次连接标签时将自动写入硬件"
+        }
+    }
+
+    private suspend fun writeAliasToConnected(
+        gatt: BluetoothGatt,
+        ch: BluetoothGattCharacteristic,
+        addr: String,
+        cleanName: String,
+        category: TagCategory,
+    ): Boolean {
+        val payload = TagProtocol.encodeHardwareAlias(cleanName, category)
+        val ok = writeCharacteristicQueued(gatt, ch, Op.WRITE_ALIAS, payload)
+        if (ok) {
+            markAliasSynced(addr, cleanName, category)
+        }
+        return ok
+    }
+
+    private fun markAliasSynced(addr: String, cleanName: String, category: TagCategory) {
+        savedCache[addr]?.let { prev ->
+            if (prev.customName == cleanName && prev.category == category) {
+                val cleared = prev.copy(pendingHardwareSync = false)
+                savedCache[addr] = cleared
+                savedStore.upsert(cleared)
+            }
+        }
+        tagMap[addr]?.let { cur ->
+            tagMap[addr] = cur.copy(
+                customName = cleanName.ifBlank { null },
+                category = category,
+                hardwareSynced = true,
+                pendingHardwareSync = false,
+            )
+            publishSortedTags()
+        }
+    }
+
+    private fun applyHardwareAliasFromTag(addr: String, data: ByteArray) {
+        val hw = TagProtocol.parseHardwareAlias(data) ?: return
+        val saved = savedCache[addr]
+        if (saved?.pendingHardwareSync == true) return
+        val tag = tagMap[addr] ?: return
+        val nextName = hw.name
+        val nextCat = hw.category
+        tagMap[addr] = tag.copy(
+            customName = nextName,
+            category = nextCat,
+            hardwareSynced = true,
+            pendingHardwareSync = false,
+        )
+        if (saved != null) {
+            val nextRec = saved.copy(
+                customName = nextName ?: "",
+                category = nextCat,
+                pendingHardwareSync = false,
+            )
+            savedCache[addr] = nextRec
+            savedStore.upsert(nextRec)
+        }
+        publishSortedTags()
+    }
+
+    /**
+     * 在主界面/设备抽屉中重命名附近在线但未打开详情页的标签时，静默完成一次短连接写入 0xFF14，
+     * 写完立即断开并恢复扫描，实现“改完名字、换台手机马上看到”的无缝体验。
+     */
+    private fun syncAliasInBackground(addr: String, cleanName: String, category: TagCategory) {
+        val device = devicesByAddress[addr] ?: runCatching { adapter?.getRemoteDevice(addr) }.getOrNull() ?: return
+        val label = cleanName.ifBlank { category.label }
+        bgSyncJob?.cancel()
+        bgSyncJob = scope.launch {
+            val wasScanning = _isScanning.value
+            if (wasScanning) {
+                stopScan()
+                delay(140L)
+            }
+            if (_connectedAddress.value != null || upgrading) return@launch
+            _statusMessage.value = "正在将「$label」同步写入硬件标签…"
+            val ok = runOneShotAliasWrite(device, TagProtocol.encodeHardwareAlias(cleanName, category))
+            if (ok) {
+                markAliasSynced(addr, cleanName, category)
+                _statusMessage.value = "已同步写入硬件标签「$label」，其他手机靠近即可识别"
+            } else if (_connectedAddress.value == null) {
+                _statusMessage.value = "已保存本地备注，下次打开该标签详情页时将自动写入硬件"
+            }
+            if (wasScanning && _connectedAddress.value == null && !upgrading) {
+                delay(220L)
+                startScan()
+            }
+        }
+    }
+
+    private suspend fun runOneShotAliasWrite(device: BluetoothDevice, payload: ByteArray): Boolean {
+        val result = CompletableDeferred<Boolean>()
+        var gatt: BluetoothGatt? = null
+        val cb = object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    result.complete(false)
+                } else if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    mainHandler.postDelayed({
+                        if (!result.isCompleted && !runCatching { g.discoverServices() }.getOrDefault(false)) {
+                            result.complete(false)
+                        }
+                    }, 160L)
+                }
+            }
+
+            override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    result.complete(false)
+                    return
+                }
+                val ch = g.getService(TagProtocol.TAG_SERVICE_UUID)
+                    ?.getCharacteristic(TagProtocol.ALIAS_CHAR_UUID)
+                if (ch == null) {
+                    result.complete(false)
+                    return
+                }
+                val started = runCatching {
+                    WchOtaController.writeCompat(g, ch, payload, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                }.getOrDefault(false)
+                if (!started) result.complete(false)
+            }
+
+            override fun onCharacteristicWrite(
+                g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int,
+            ) {
+                if (characteristic.uuid == TagProtocol.ALIAS_CHAR_UUID) {
+                    result.complete(status == BluetoothGatt.GATT_SUCCESS)
+                }
+            }
+        }
+        return try {
+            withContext(Dispatchers.Main) {
+                gatt = runCatching {
+                    device.connectGatt(
+                        context, false, cb,
+                        BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, mainHandler,
+                    )
+                }.getOrNull()
+            }
+            if (gatt == null) false else withTimeoutOrNull(8500L) { result.await() } == true
+        } finally {
+            withContext(NonCancellable + Dispatchers.Main) {
+                runCatching { gatt?.disconnect() }
+                runCatching { gatt?.close() }
+            }
+        }
     }
 
     fun removeSavedTag(address: String) {
@@ -430,6 +630,8 @@ class TagBleManager(private val context: Context) {
 
     fun connect(address: String, ringOnConnect: Boolean = false) {
         if (upgrading) return
+        bgSyncJob?.cancel()
+        bgSyncJob = null
         clearOtaState()
         val addr = address.uppercase()
         lastFrequency = tuning.getInt(addr, 0).takeIf { it in TagProtocol.MIN_FREQ_HZ..TagProtocol.MAX_FREQ_HZ }
@@ -515,6 +717,7 @@ class TagBleManager(private val context: Context) {
         telemetryChar = null
         pendingOp = null
         otaTriggerChar = null
+        aliasChar = null
         val gattToClose = activeGatt
         activeGatt = null
         _connectedAddress.value = null
@@ -611,6 +814,11 @@ class TagBleManager(private val context: Context) {
     private suspend fun readTelemetry(gatt: BluetoothGatt): Boolean {
         val ch = telemetryChar ?: return false
         return transact(gatt, Op.READ) { gatt.readCharacteristic(ch) }
+    }
+
+    private suspend fun readAlias(gatt: BluetoothGatt): Boolean {
+        val ch = aliasChar ?: return false
+        return transact(gatt, Op.READ_ALIAS) { gatt.readCharacteristic(ch) }
     }
 
     private fun checkTarget(addr: String, bundle: FirmwareBundle): TagTelemetry {
@@ -797,6 +1005,7 @@ class TagBleManager(private val context: Context) {
             val ch = service?.getCharacteristic(TagProtocol.TELEMETRY_CHAR_UUID)
             telemetryChar = ch
             otaTriggerChar = service?.getCharacteristic(TagProtocol.OTA_TRIGGER_CHAR_UUID)
+            aliasChar = service?.getCharacteristic(TagProtocol.ALIAS_CHAR_UUID)
             if (status != BluetoothGatt.GATT_SUCCESS || ch == null || buzzerChar == null) {
                 disconnect()
                 _statusMessage.value = "这枚设备没有完整的 Huang-Tag 寻物服务"
@@ -819,6 +1028,20 @@ class TagBleManager(private val context: Context) {
                     _statusMessage.value = "设备数据不完整，请重新连接"
                     return@launch
                 }
+                val addr = gatt.device.address.uppercase()
+                val aChar = aliasChar
+                if (aChar != null) {
+                    val saved = savedCache[addr]
+                    if (saved?.pendingHardwareSync == true) {
+                        if (writeAliasToConnected(gatt, aChar, addr, saved.customName, saved.category)) {
+                            val label = saved.customName.ifBlank { saved.category.label }
+                            _statusMessage.value = "已将「$label」同步写入硬件标签，其他手机可见"
+                        }
+                    } else {
+                        readAlias(gatt)
+                    }
+                }
+                if (gatt !== activeGatt) return@launch
                 connectionDeadline?.cancel()
                 _connectionState.value = ConnectionState.CONNECTED
                 if (pendingAutoRingOnConnect) {
@@ -837,6 +1060,7 @@ class TagBleManager(private val context: Context) {
             when (characteristic.uuid) {
                 TagProtocol.BUZZER_CTRL_CHAR_UUID -> complete(gatt, Op.RING, status)
                 TagProtocol.OTA_TRIGGER_CHAR_UUID -> complete(gatt, Op.TRIGGER, status)
+                TagProtocol.ALIAS_CHAR_UUID -> complete(gatt, Op.WRITE_ALIAS, status)
             }
         }
 
@@ -847,10 +1071,19 @@ class TagBleManager(private val context: Context) {
         override fun onCharacteristicRead(
             gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray, status: Int,
         ) {
-            if (gatt !== activeGatt || characteristic.uuid != TagProtocol.TELEMETRY_CHAR_UUID) return
-            val ok = status == BluetoothGatt.GATT_SUCCESS && TagProtocol.parseTelemetry(value) != null
-            if (ok) handleCharacteristicData(gatt.device.address.uppercase(), characteristic, value)
-            complete(gatt, Op.READ, if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE)
+            if (gatt !== activeGatt) return
+            when (characteristic.uuid) {
+                TagProtocol.TELEMETRY_CHAR_UUID -> {
+                    val ok = status == BluetoothGatt.GATT_SUCCESS && TagProtocol.parseTelemetry(value) != null
+                    if (ok) handleCharacteristicData(gatt.device.address.uppercase(), characteristic, value)
+                    complete(gatt, Op.READ, if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE)
+                }
+                TagProtocol.ALIAS_CHAR_UUID -> {
+                    val ok = status == BluetoothGatt.GATT_SUCCESS && TagProtocol.parseHardwareAlias(value) != null
+                    if (ok) applyHardwareAliasFromTag(gatt.device.address.uppercase(), value)
+                    complete(gatt, Op.READ_ALIAS, if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_FAILURE)
+                }
+            }
         }
 
         @Deprecated("Android 12 及更早")
@@ -961,6 +1194,7 @@ class TagBleManager(private val context: Context) {
     }
 
     fun release() {
+        bgSyncJob?.cancel()
         offlineSweepJob?.cancel()
         stopScan()
         disconnect()

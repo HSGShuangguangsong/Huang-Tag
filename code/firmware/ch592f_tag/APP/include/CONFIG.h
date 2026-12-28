@@ -8,7 +8,9 @@
 #define BLE_MAC FALSE
 #define BLE_CALIBRATION_ENABLE TRUE
 #define BLE_CALIBRATION_PERIOD 120000
-#define BLE_TX_POWER LL_TX_PWR_0_DBM
+/* Factory IAP and application use the same +4 dBm setting at startup.
+ * The application can switch to 0 dBm for an ageing coin cell. */
+#define BLE_TX_POWER LL_TX_PWR_4_DBM
 #define BLE_TX_NUM_EVENT 1
 #define BLE_BUFF_NUM 5
 #define PERIPHERAL_MAX_CONNECTION 1

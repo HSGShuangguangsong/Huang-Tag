@@ -1,5 +1,5 @@
 {
-  "revision": "R1.2C",
+  "revision": "R1.2D",
   "size_mm": [
     80.0,
     80.0
@@ -35,11 +35,11 @@
   "verified_primitive_counts": {
     "drl": 140,
     "gbl": 304,
-    "gbo": 1716,
+    "gbo": 1704,
     "gbp": 8,
     "gbs": 36,
     "gtl": 872,
-    "gto": 3168,
+    "gto": 3156,
     "gtp": 280,
     "gts": 276
   },
@@ -58,11 +58,11 @@
   "minimum_mark_opening_to_cut_mm": 1.15,
   "layers_match_unit": true,
   "no_tabs_on_antenna_or_keys": true,
-  "source_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901",
+  "source_sha256": "e956f7a9982af23a19ab239c96193a77c4bb4f063520c5936254c186c5d3b034",
   "files": {
-    "HuangTag_2x2_Gerber.zip": "0a7ddb17cd8df6a7bc9604ffd5daf58faa30c0734d37a06124114ae871b44be0",
+    "HuangTag_2x2_Gerber.zip": "feedd845fa2531a20aee50b9ba797147f8032c6291b5057a07eab20a5c651fa0",
     "BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
     "CPL_2x2_Top.csv": "a363d49b40a68e6d5f96e08478347c193ad63262628581e448cdabca16872fd0",
-    "panel_preview.png": "35554f60c69f5ca528106fe372997a7cd6e19f6e9f33bc3b146485dadc44d6d5"
+    "panel_preview.png": "7f3cd289a161a1ac45162b0c90447f9f693e9ba37c84d56c892b166c3d8761d9"
   }
 }

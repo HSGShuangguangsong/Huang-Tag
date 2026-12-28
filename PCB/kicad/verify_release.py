@@ -1,4 +1,4 @@
-"""Cross-check published R1.2C artifacts and collect the mechanical handoff."""
+"""Cross-check published R1.2D artifacts and collect the mechanical handoff."""
 import csv
 import hashlib
 import json
@@ -171,7 +171,7 @@ def main():
         check(prints['stl_watertight'][mode],mode+' mesh')
     check(prints['plate_matches_stl'] and prints['glb_checked'] and len(prints['lead_contacts'])==2,
           'Viewer, print plate and leads')
-    check(d['version']=='1.2C','Revision')
+    check(d['version']=='1.2D','Revision')
     panel=read(R/'panel.json')
     check(panel['source_sha256']==digest(gerber) and panel['top_mounts']==64 and
           panel['layers_match_unit'] and panel['no_tabs_on_antenna_or_keys'],'Panel mapping')
@@ -193,7 +193,7 @@ def main():
         bom=catalog['parts'], KiCad={'DRC':0,'ERC':0,'version':cam['KiCad'],'tests':ntests,'extracted':extracted},
         native=native, native_model_fit=display, fabrication=cam, fit_by_mode=shapes, locks=locks, print_readback=prints,
         panel=panel,hardware_tested=False,
-        pending=['First board electrical and RF tests','USB ISP and BLE OTA on R1.2C',
+        pending=['First board electrical and RF tests','USB ISP and BLE OTA on R1.2D',
                  'Measure received PZ1 lead OD and solder height before closing',
                  'Check PZ1 Vpp, flyback peak current and assembled SPL at 4.0 to 5.5 kHz',
                  'Installed SPL, leakage and loaded battery voltage','FDM fit and fatigue tests'])
@@ -202,7 +202,7 @@ def main():
         check(read(report)==json.loads(json.dumps(summary)),'Stale release report')
     else:
         report.write_text(json.dumps(summary,indent=2,ensure_ascii=False)+'\n','utf8',newline='\n')
-    print('PASS R1.2C native / KiCad / CAM / component catalog / shell reports')
+    print('PASS R1.2D native / KiCad / CAM / component catalog / shell reports')
 
 
 if __name__ == '__main__':

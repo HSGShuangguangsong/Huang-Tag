@@ -209,7 +209,7 @@ class Board:
             self.parts[ref] = Part(ref,label,'ISP_1.2',(t['x'],t['y']),B)
             self.pad(ref,1,tp_nets[label],0,0,t['d'],t['d'],True,False)
         # A real covered net tie. The footprint's copper bridge is the only permitted DC link.
-        self.parts['NT1'] = Part('NT1','IFA short','IFA_Tie',(6.52,7.25))
+        self.parts['NT1'] = Part('NT1','IFA short','IFA_Tie',(5.10,7.25))
         self.pad('NT1',1,'RF_FEED',0,.36,.55,.24,False,False,False)
         self.pad('NT1',2,'GND',0,-.36,.55,.24,False,False,False)
 
@@ -231,16 +231,16 @@ class Board:
             return x,y
 
         g = 'GND'
-        # Keep the original IFA geometry and feed/short separation. C10 and C11
+        # R1.2D IFA: longer open end, 1.71 mm feed to short. C10 and C11
         # are removable shunt footprints: RF-side lands touch the feed directly.
         tr('RF_ANT',F,.20,'U1.21',(-.27,6.6),(-.18,6.69))
         tr('RF_ANT',F,.32,(-.18,6.69),'C6.1')
         tr('RF_ANT',F,.35,'C6.1','C10.1')
         tr('RF_FEED',F,.45,'C6.2',(3.39,12.35))
-        tr('RF_FEED',F,.55,'NT1.1',(6.52,12.35),(3.39,12.35),(-9.8,12.35),(-9.8,10.05),(-7.1,10.05))
-        tr(g,F,.48,'NT1.2',via(g,7.2,6.89))
+        tr('RF_FEED',F,.55,'NT1.1',(5.10,12.35),(3.39,12.35),(-9.8,12.35),(-9.8,10.05),(-4.15,10.05))
+        tr(g,F,.48,'NT1.2',via(g,5.80,6.89))
         tr(g,F,.30,'C10.2',via(g,1.10,7.40),'C9.2')
-        tr(g,F,.30,'C11.2',via(g,4.90,7.38))
+        tr(g,F,.30,'C11.2',via(g,4.72,6.83))
         # Pin 22 shares the power node with pin 3, with a direct top-layer
         # bypass and a separate power tap. No change of layer before C9.
         tr('VSW',F,.20,'U1.4',(-5.53,5.4),(-5.73,5.6),'L1.2')

@@ -76,4 +76,8 @@ buzzer=BUILD/('test_buzzer'+exe.suffix)
 subprocess.run([*cc,'-O2','-UNDEBUG','-I'+str(ROOT/'tests/fake'),'-I'+str(ROOT/'APP/include'),
                 ROOT/'tests/test_buzzer.c', ROOT/'APP/buzzer_pwm.c', '-o',buzzer],check=True)
 subprocess.run([buzzer],check=True)
+storage=BUILD/('test_storage'+exe.suffix)
+subprocess.run([*cc,'-O2','-UNDEBUG','-I'+str(ROOT/'tests/fake'),'-I'+str(ROOT/'APP/include'),
+                ROOT/'tests/test_storage.c', ROOT/'APP/tag_storage.c', '-o',storage],check=True)
+subprocess.run([storage],check=True)
 print('PASS built host bridge for Android <-> C protocol tests')

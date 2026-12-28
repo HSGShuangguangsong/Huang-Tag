@@ -53,7 +53,7 @@ def main():
     layers,_=parse(OUT/'HuangTag_Gerber.zip')
     fig=plt.figure(figsize=(15,10),dpi=185,facecolor='#f4f7f8')
     main=panel(fig,[0,0,1,1],0,150,0,100)
-    label(main,6,94,'HUANG-TAG   /   R1.2C',14,TEAL,True)
+    label(main,6,94,'HUANG-TAG   /   R1.2D',14,TEAL,True)
     label(main,6,87.6,'蜂鸣片怎么接到主板上',29,INK,True)
     label(main,144,93.5,'PZ1   /   FUET    FT-15T-6.0A1-26',17,INK,True,'right')
     label(main,144,87.8,'立创商城  C56374388     ·     直径 15 mm     ·     带线款',14,MUTED,False,'right')

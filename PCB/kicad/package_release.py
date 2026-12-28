@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 K = Path(__file__).resolve().parent
 ROOT = K.parents[1]
-TARGET = K.parent / 'HuangTag_R12C.zip'
+TARGET = K.parent / 'HuangTag_R12D.zip'
 
 
 def inventory():
@@ -103,7 +103,7 @@ def main():
     with TemporaryDirectory(dir=work) as folder:
         tmp = Path(folder).resolve()
         files = {'使用说明.txt': (
-            'Huang-Tag R1.2C  |  硬件与配套外壳  |  首板验证版\n\n'
+            'Huang-Tag R1.2D  |  硬件与配套外壳  |  首板验证版\n\n'
             '1. 查看整板请用嘉立创 EDA 专业版直接打开 PCB/HuangTag.eprj2。\n'
             '2. 标准型顶面 SMT 请用 PCB/jlcpcb/Panel_2x2/ 内的 Gerber ZIP、BOM 和 CPL。每拼 4 块、64 颗，禁止再次阵列。\n'
             '3. 只打单块裸板才上传 PCB/jlcpcb/HuangTag_Gerber.zip。单板与四拼不能混用。板厚 0.60 mm，绿油沉金。\n'

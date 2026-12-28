@@ -24,6 +24,6 @@
   "editor_board_with_finish_mm": 0.624,
   "ordered_board_mm": 0.6,
   "scope": "Native editor display only. Production heights and tolerances are in parts.json and dimensions.json.",
-  "native_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
-  "step_sha256": "be869fe00b0e56cd4e72327b1d9f9910178ff84271df444479309e042bf14ea1"
+  "native_sha256": "6da36eb48d419001b47bf8366f453eb8b1f894904cf2999f035ffe481c71ad9e",
+  "step_sha256": "7cf5b44f5226415cb86fe3061e1e29f1a37fb9e77e082cdb33ca3cd71df33828"
 }

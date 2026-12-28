@@ -115,7 +115,7 @@
       2.2
     ],
     "NT1": [
-      6.52,
+      5.1,
       7.25
     ],
     "C9": [
@@ -220,12 +220,12 @@
     "layer_symmetric_deltas_vs_KiCad_mm2": {
       "drl": 0.0,
       "gbl": 0.2702633,
-      "gbo": 15.503599,
+      "gbo": 15.5522823,
       "gbp": 0.0,
       "gbs": 0.1936344,
       "gko": 0.0,
       "gtl": 0.3723928,
-      "gto": 23.1714915,
+      "gto": 23.2294805,
       "gtp": 0.0,
       "gts": 0.0034009
     },
@@ -242,8 +242,8 @@
     }
   },
   "application": "JLCEDA Pro 4.1.126",
-  "checked": "2026-12-28T21:37:25+08:00",
-  "archive_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
+  "checked": "2026-12-28T22:53:12+08:00",
+  "archive_sha256": "6da36eb48d419001b47bf8366f453eb8b1f894904cf2999f035ffe481c71ad9e",
   "checks": [
     "SQLite integrity",
     "reopen local project copy",

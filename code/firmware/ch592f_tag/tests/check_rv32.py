@@ -48,6 +48,7 @@ class Cpu:
         self.canary = b'\xa7' * 32
         self.uc.mem_write(self.stack_bottom, self.canary)
         self.events = []
+        self.tx_powers = []
 
     def call(self, symbol, *args):
         for i, arg in enumerate(args):
@@ -67,9 +68,12 @@ class Cpu:
 
     def ble_fixture(self):
         # WCH ROM jump table, definitions from CH59xBLE_ROM.h. Only emulate external BLE/TMOS actions.
-        for num in (6, 7, 9, 10, 65, 66, 80):
+        for num in (6, 7, 9, 10, 27, 65, 66, 80):
             address = self.read(0x10034+4*num, 4)
             assert 0x10000 <= address < 0x40000 or 0x20000000 <= address < 0x20002000
+            if 0x20000000 <= address < 0x20002000:
+                # BLE RAM stubs are copied by CH59x_BLEInit on silicon; place a valid `ret` so TCG decodes cleanly.
+                self.uc.mem_write(address, b'\x67\x80\x00\x00')
             self.uc.hook_add(UC_HOOK_CODE, self.ble_call, num, address, address)
 
     def ble_call(self, uc, pc, size, num):
@@ -78,6 +82,8 @@ class Cpu:
             uc.mem_write(a, bytes(uc.mem_read(b, c)))
         if num in (7, 9):
             self.events.append((b, c if num == 9 else 0))
+        if num == 27:
+            self.tx_powers.append(a & 0xFF)
         uc.reg_write(UC_RISCV_REG_A0, 1 if num == 9 else 0)
         uc.reg_write(UC_RISCV_REG_PC, uc.reg_read(UC_RISCV_REG_RA))
 
@@ -85,6 +91,19 @@ class Cpu:
         self.uc.mem_write(SCRATCH, data)
         # Attribute 2 in the production FF10 table. This passes the real ATT value to the same callback.
         return self.call('tag_write_attr_cb', 1, self.s['s_tag_attr_tbl'] + 2*16, SCRATCH, len(data), 0, 0x12)
+
+    def write_alias(self, data):
+        self.uc.mem_write(SCRATCH, data)
+        # Attribute 9 in the production FF10 table (0xFF14 alias characteristic value).
+        return self.call('tag_write_attr_cb', 1, self.s['s_tag_attr_tbl'] + 9*16, SCRATCH, len(data), 0, 0x12)
+
+    def read_alias(self):
+        # Use SCRATCH+64 for pValue and SCRATCH+96 for pLen (uint16_t).
+        self.uc.mem_write(SCRATCH + 96, b'\x00\x00')
+        st = self.call('tag_read_attr_cb', 1, self.s['s_tag_attr_tbl'] + 9*16, SCRATCH + 64, SCRATCH + 96, 0, 20, 0x0A)
+        assert st == 0, st
+        n = self.read(SCRATCH + 96, 2)
+        return bytes(self.uc.mem_read(SCRATCH + 64, n))
 
 
 def check_sound(slot, release):
@@ -135,6 +154,28 @@ def check_sound(slot, release):
         assert cpu.read(0x400010ac, 4) == 0x1000
         assert cpu.call('Buzzer_GetMode') == 0
     print('PASS RISC-V FF11 -> TMOS -> PA12/PWM4 -> FF12, stop, disconnect: slot', hex(slot))
+    # Verify 0xFF14 hardware alias write ("钥匙") -> ScanRsp 0x16 Service Data + TMOS SAVE_ALIAS + readback.
+    key_payload = b'\x00' + '钥匙'.encode('utf-8')
+    assert cpu.write_alias(key_payload) == 0
+    assert cpu.read_alias() == key_payload
+    assert cpu.read(cpu.s['rsp_len'], 1) == 11 + len('钥匙'.encode('utf-8'))
+    rsp_bytes = bytes(cpu.uc.mem_read(cpu.s['rsp'], 11 + len('钥匙'.encode('utf-8'))))
+    assert rsp_bytes[6:11] == bytes([4 + 6, 0x16, 0x10, 0xFF, 0x00])
+    assert rsp_bytes[11:] == '钥匙'.encode('utf-8')
+    assert any(ev == 0x40 for ev, _ in cpu.events)
+    assert cpu.write_alias(b'\x05abc') != 0
+    assert cpu.write_alias(b'\x00' + b'A' * 19) != 0
+    print('PASS RISC-V FF14 hardware alias sync + ScanRsp 0x16: slot', hex(slot))
+    # Verify adaptive +4 dBm <-> 0 dBm TX power hysteresis (link is INVALID_CONNHANDLE after disconnect above).
+    assert cpu.read(cpu.s['adv'] + 24, 1) == (256 - 55)
+    cpu.tx_powers.clear()
+    cpu.call('select_advertising_power', 2799)
+    assert cpu.tx_powers == [0x15] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 59)
+    cpu.call('select_advertising_power', 2850)
+    assert cpu.tx_powers == [0x15] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 59)
+    cpu.call('select_advertising_power', 2900)
+    assert cpu.tx_powers == [0x15, 0x3B] and cpu.read(cpu.s['adv'] + 24, 1) == (256 - 55)
+    print('PASS RISC-V adaptive +4 dBm / 0 dBm TX power hysteresis: slot', hex(slot))
 
 
 def selector(release, expected):

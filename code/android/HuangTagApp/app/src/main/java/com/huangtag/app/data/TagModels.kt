@@ -18,17 +18,23 @@ enum class BuzzerMode(val code: Int, val label: String) {
     }
 }
 
-enum class TagCategory(val code: String, val label: String, val badge: String) {
-    KEYS("keys", "钥匙", "钥"),
-    BAG("bag", "背包", "包"),
-    WALLET("wallet", "钱包", "钱"),
-    REMOTE("remote", "遥控器", "控"),
-    OTHER("other", "物品", "物");
+enum class TagCategory(val code: String, val label: String, val badge: String, val wireCode: Int) {
+    KEYS("keys", "钥匙", "钥", 0),
+    BAG("bag", "背包", "包", 1),
+    WALLET("wallet", "钱包", "钱", 2),
+    REMOTE("remote", "遥控器", "控", 3),
+    OTHER("other", "物品", "物", 4);
 
     companion object {
         fun fromCode(code: String?): TagCategory = entries.firstOrNull { it.code == code } ?: KEYS
+        fun fromWireCode(wireCode: Int): TagCategory = entries.firstOrNull { it.wireCode == wireCode } ?: KEYS
     }
 }
+
+data class HardwareTagMeta(
+    val category: TagCategory,
+    val name: String?,
+)
 
 enum class RadarZone(
     val title: String,
@@ -69,6 +75,7 @@ data class SavedTagRecord(
     val lastBatteryPercent: Int,
     val lastBatteryMv: Int,
     val lastSeenMs: Long,
+    val pendingHardwareSync: Boolean = false,
 )
 
 data class DiscoveredTag(
@@ -90,6 +97,8 @@ data class DiscoveredTag(
     val isRinging: Boolean,
     val otaReady: Boolean,
     val firmwareVersion: String? = null,
+    val hardwareSynced: Boolean = false,
+    val pendingHardwareSync: Boolean = false,
     val lastSeenMs: Long,
 ) {
     val displayName: String
@@ -211,6 +220,7 @@ class SavedTagStore(context: Context) {
                     lastBatteryPercent = obj.optInt("lastBatteryPercent", 100),
                     lastBatteryMv = obj.optInt("lastBatteryMv", 3000),
                     lastSeenMs = obj.optLong("lastSeenMs", 0L),
+                    pendingHardwareSync = obj.optBoolean("pendingHardwareSync", false),
                 )
             }
         } catch (_: Exception) {
@@ -242,6 +252,7 @@ class SavedTagStore(context: Context) {
                     put("lastBatteryPercent", r.lastBatteryPercent)
                     put("lastBatteryMv", r.lastBatteryMv)
                     put("lastSeenMs", r.lastSeenMs)
+                    put("pendingHardwareSync", r.pendingHardwareSync)
                 }
             )
         }

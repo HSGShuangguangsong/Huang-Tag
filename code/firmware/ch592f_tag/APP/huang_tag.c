@@ -4,32 +4,57 @@
 #include "huang_tag_profile.h"
 #include "battery_adc.h"
 #include "buzzer_pwm.h"
+#include "tag_storage.h"
 #include "ht_ota.h"
 
-#define START    0x01
-#define SOUND    0x02
-#define SAMPLE   0x04
-#define RESET    0x08
-#define CONFIRM  0x10
-#define QUIET    0x20
+#define START      0x01
+#define SOUND      0x02
+#define SAMPLE     0x04
+#define RESET      0x08
+#define CONFIRM    0x10
+#define QUIET      0x20
+#define SAVE_ALIAS 0x40
 static tmosTaskID task=INVALID_TASK_ID;
 static uint16_t link=INVALID_CONNHANDLE, mv=3000;
 static uint8_t pct=100;
-static bool services, ota_pending;
+static bool services, ota_pending, alias_dirty;
+static uint8_t alias_cat, alias_len;
+static uint8_t alias_name[HUANG_TAG_ALIAS_MAX_BYTES];
 static uint8_t adv[]={
     2,1,6,9,9,'H','u','a','n','g','T','a','g',
     13,0xFF,0xFF,0xFF,'H','T',HUANG_TAG_PROTO_VER,0,100,0xB8,0x0B,
     (uint8_t)HUANG_TAG_TX_POWER_AT_1M,0,0
 };
 _Static_assert(sizeof adv==27,"HT manufacturer data");
-static uint8_t rsp[]={5,2,0x10,0xFF,0x0F,0x18};
+static uint8_t rsp[31]={5,2,0x10,0xFF,0x0F,0x18};
+static uint8_t rsp_len=6;
+static void refresh_scan_rsp(void) {
+    rsp_len=TagStorage_FormatScanRsp(rsp,alias_cat,alias_name,alias_len);
+    GAPRole_SetParameter(GAPROLE_SCAN_RSP_DATA,rsp_len,rsp);
+}
+_Static_assert(BLE_TX_POWER == LL_TX_PWR_4_DBM, "initial radio power and RSSI must agree");
+_Static_assert(HUANG_TAG_TX_RESTORE_MV > HUANG_TAG_TX_ECO_MV, "TX hysteresis");
+/* Keep the reference used by the phone constant throughout each connection.
+ * Sampling is inhibited while ringing. Retry a busy controller on a later update. */
+static void __attribute__((noinline)) select_advertising_power(uint16_t idle_mv) {
+    if (link != INVALID_CONNHANDLE || ota_pending || Buzzer_IsActive()) return;
+    bool normal = adv[24] == (uint8_t)HUANG_TAG_TX_POWER_AT_1M;
+    bool boost = idle_mv <= 3600 && idle_mv >=
+        (normal ? HUANG_TAG_TX_ECO_MV : HUANG_TAG_TX_RESTORE_MV);
+    if (normal == boost) return;
+    if (LL_SetTxPowerLevel(boost ? LL_TX_PWR_4_DBM : LL_TX_PWR_0_DBM) == SUCCESS)
+        adv[24] = (uint8_t)(boost ? HUANG_TAG_TX_POWER_AT_1M : HUANG_TAG_RSSI_1M_ECO);
+}
 static void update(void) {
     uint8_t flags=0;
     if(mv>=HT_BAT_MIN && mv<=3600 && !ota_pending)flags|=HUANG_TAG_FLAG_OTA_READY;
     if(pct<HUANG_TAG_BATT_LOW_PCT)flags|=HUANG_TAG_FLAG_LOW_BATT;
     if(Buzzer_IsActive())flags|=HUANG_TAG_FLAG_RINGING;
     adv[20]=flags;adv[21]=pct;adv[22]=LO_UINT16(mv);adv[23]=HI_UINT16(mv);
-    if(link==INVALID_CONNHANDLE)GAPRole_SetParameter(GAPROLE_ADVERT_DATA,sizeof adv,adv);
+    if(link==INVALID_CONNHANDLE){
+        select_advertising_power(mv);
+        GAPRole_SetParameter(GAPROLE_ADVERT_DATA,sizeof adv,adv);
+    }
     HuangTagProfile_UpdateTelemetry(link,mv,pct,Buzzer_GetMode(),Buzzer_GetFreqHz());
 }
 static void sample(void){
@@ -55,8 +80,22 @@ static bool request_ota(void){
     if(confirmed!=HT_GOOD)return false;
     sample();
     if(mv<HT_BAT_MIN || mv>3600)return false;
+    if(alias_dirty){
+        TagStorage_SaveAlias(alias_cat,alias_name,alias_len);
+        alias_dirty=false;
+    }
     ota_pending=true;
     if(!tmos_start_task(task,RESET,MS1_TO_SYSTEM_TIME(600))){ota_pending=false;return false;}
+    return true;
+}
+static bool write_alias(uint8_t cat,const uint8_t *name,uint8_t len){
+    if(ota_pending || cat>HUANG_TAG_CATEGORY_MAX || len>HUANG_TAG_ALIAS_MAX_BYTES)return false;
+    alias_cat=cat;
+    alias_len=len;
+    if(len>0 && name!=NULL)tmos_memcpy(alias_name,name,len);
+    refresh_scan_rsp();
+    alias_dirty=true;
+    tmos_start_task(task,SAVE_ALIAS,MS1_TO_SYSTEM_TIME(40));
     return true;
 }
 static void state(gapRole_States_t st,gapRoleEvent_t *e) {
@@ -86,7 +125,7 @@ static void state(gapRole_States_t st,gapRoleEvent_t *e) {
     }
 }
 static gapRolesCBs_t role={state,NULL,NULL};
-static const huang_profile_cbs_t profile={buzz,request_ota};
+static const huang_profile_cbs_t profile={buzz,request_ota,write_alias};
 static uint16_t process(uint8_t id,uint16_t ev) {
     if(ev&SYS_EVENT_MSG){
         uint8_t *p=tmos_msg_receive(id);if(p)tmos_msg_deallocate(p);
@@ -117,6 +156,13 @@ static uint16_t process(uint8_t id,uint16_t ev) {
         return ev^SOUND;
     }
     if(ev&QUIET){sample();return ev^QUIET;}
+    if(ev&SAVE_ALIAS){
+        if(alias_dirty && !ota_pending){
+            TagStorage_SaveAlias(alias_cat,alias_name,alias_len);
+            alias_dirty=false;
+        }
+        return ev^SAVE_ALIAS;
+    }
     if(ev&SAMPLE){
         static uint8_t minutes=0;
         if(++minutes>=30 || link!=INVALID_CONNHANDLE){minutes=0;sample();}
@@ -127,13 +173,16 @@ static uint16_t process(uint8_t id,uint16_t ev) {
 }
 void HuangTag_Init(void){
     uint8_t mac[6];GetMACAddress(mac);adv[25]=mac[0];adv[26]=mac[1];
+    TagStorage_LoadAlias(&alias_cat,alias_name,&alias_len);
+    HuangTagProfile_SetAlias(alias_cat,alias_name,alias_len);
+    rsp_len=TagStorage_FormatScanRsp(rsp,alias_cat,alias_name,alias_len);
     Buzzer_Init();task=TMOS_ProcessEventRegister(process);
     uint8_t en=TRUE;
     uint16_t mi=HUANG_TAG_CONN_MIN_INTERVAL,ma=HUANG_TAG_CONN_MAX_INTERVAL;
     GAP_SetParamValue(TGAP_DISC_ADV_INT_MIN,HUANG_TAG_ADV_INTERVAL_UNITS);
     GAP_SetParamValue(TGAP_DISC_ADV_INT_MAX,HUANG_TAG_ADV_INTERVAL_UNITS);
     GAPRole_SetParameter(GAPROLE_ADVERT_ENABLED,1,&en);
-    GAPRole_SetParameter(GAPROLE_SCAN_RSP_DATA,sizeof rsp,rsp);
+    GAPRole_SetParameter(GAPROLE_SCAN_RSP_DATA,rsp_len,rsp);
     GAPRole_SetParameter(GAPROLE_MIN_CONN_INTERVAL,2,&mi);
     GAPRole_SetParameter(GAPROLE_MAX_CONN_INTERVAL,2,&ma);
     GGS_SetParameter(GGS_DEVICE_NAME_ATT,sizeof(HUANG_TAG_ADV_NAME)-1,(void*)HUANG_TAG_ADV_NAME);

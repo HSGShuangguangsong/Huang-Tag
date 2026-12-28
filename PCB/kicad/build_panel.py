@@ -1,4 +1,4 @@
-"""Huang-Tag R1.2C / 2x2 customer panel for standard SMT.
+"""Huang-Tag R1.2D / 2x2 customer panel for standard SMT.
 
 All units come from the verified single-board manufacturing archive. Only
 the profile and the tooling are new. No negative copper overlays or SR blocks.
@@ -355,7 +355,7 @@ def render(panel,unit,b,dest):
         for key,color in [('gtl','#188071'),('gts',GOLD),('gto',WHITE),('drl','#081f29')]:
             shape(unit[key],color,cx,cy)
     for x,y in s['mark_centres']:ax.add_patch(Circle((x,y),.5,color=GOLD,lw=0))
-    label(main,4.6,85,'HUANG-TAG   /   R1.2C',16,TEAL,True)
+    label(main,4.6,85,'HUANG-TAG   /   R1.2D',16,TEAL,True)
     label(main,80,85,'标准型 SMT    /    同向四拼',21,INK,True,'right')
     label(main,87,85,'80 × 80 mm     ·     2 层     ·     0.60 mm',16,INK,True)
     rounded(main,(85,5),51,74,WHITE,2)

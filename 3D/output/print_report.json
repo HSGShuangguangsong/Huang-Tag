@@ -32,10 +32,5 @@
   },
   "plate_matches_stl": true,
   "glb_checked": true,
-  "scad_volumes_mm3": {
-    "bottom": 910.126,
-    "top": 1478.316,
-    "print_plate_fdm": 2399.779,
-    "assembled": 2388.443
-  }
+  "scad_volumes_mm3": {}
 }

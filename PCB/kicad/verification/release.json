@@ -1,23 +1,23 @@
 {
-  "revision": "R1.2C",
+  "revision": "R1.2D",
   "sha256": {
-    "PCB/HuangTag.eprj2": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
-    "PCB/kicad/verification/panel.json": "51a72886b5c3aa77d1fc09cc98707302ec90170946e4cd686e12e9d16cab7bf4",
-    "PCB/jlcpcb/Panel_2x2/HuangTag_2x2_Gerber.zip": "0a7ddb17cd8df6a7bc9604ffd5daf58faa30c0734d37a06124114ae871b44be0",
+    "PCB/HuangTag.eprj2": "6da36eb48d419001b47bf8366f453eb8b1f894904cf2999f035ffe481c71ad9e",
+    "PCB/kicad/verification/panel.json": "f4cba78e23809e3e71861a5f0153b48ad306c1d0ced0c69506c36145acf8b8d4",
+    "PCB/jlcpcb/Panel_2x2/HuangTag_2x2_Gerber.zip": "feedd845fa2531a20aee50b9ba797147f8032c6291b5057a07eab20a5c651fa0",
     "PCB/jlcpcb/Panel_2x2/BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
     "PCB/jlcpcb/Panel_2x2/CPL_2x2_Top.csv": "a363d49b40a68e6d5f96e08478347c193ad63262628581e448cdabca16872fd0",
-    "PCB/jlcpcb/Panel_2x2/panel_preview.png": "35554f60c69f5ca528106fe372997a7cd6e19f6e9f33bc3b146485dadc44d6d5",
+    "PCB/jlcpcb/Panel_2x2/panel_preview.png": "7f3cd289a161a1ac45162b0c90447f9f693e9ba37c84d56c892b166c3d8761d9",
     "PCB/HuangTag_LCSC.csv": "214f6d239310273cb6c740a417015edd41fced13426ac5235445a51257ec816f",
-    "PCB/kicad/HuangTag_KiCad8.zip": "a768d5a1e9d1f69e7b4fbe8f1bccb28d499206736d707ca26a7e31cfe6d4daa4",
-    "PCB/jlcpcb/HuangTag_Gerber.zip": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901",
+    "PCB/kicad/HuangTag_KiCad8.zip": "24b773f8aa43ce0a95c5b2bd4b08363c96538e069d7fce405bef08323247748a",
+    "PCB/jlcpcb/HuangTag_Gerber.zip": "e956f7a9982af23a19ab239c96193a77c4bb4f063520c5936254c186c5d3b034",
     "PCB/jlcpcb/BOM_JLCPCB.csv": "8e115bd75cc2ef5eb7454f4a4b1362bb4cf56389aeb06c8242d0e46bee316d37",
     "PCB/jlcpcb/BOM_JLCPCB_BothSides.csv": "b09b821ab2d5672f2e11a30f3296c4869d51e28e16a091ac435e1d62675d1ae3",
     "PCB/jlcpcb/CPL_JLCPCB.csv": "9d3e7d3db2f129222586515a7cc97dbbbe475105c876627be2060a246eedb312",
     "PCB/jlcpcb/CPL_JLCPCB_BothSides.csv": "582994e9c1601e92e24ed98aeadd13d08ae85dc2696753c61572c531d5ad7dd7",
-    "3D/HuangTag_print.3mf": "b5c841031a467caaa5d02f49e5cc4b3a968a918afb301ac6e4a5f7ed23d913d7",
+    "3D/HuangTag_print.3mf": "90bce7db56ba1bc35c2884e0c61d666524b07450a074020bb7118de7d4508ec2",
     "3D/HuangTag_3D.html": "dde0ec2517edb02e2a64d6573e5a0092bf1f37025a4df5fcf17585a4ffb53d78",
-    "3D/output/HuangTag_PZ1_D15_Wired.step": "167c1c2e2094a12d0dd30a5128d40acc7817e9c24194e6638db0fd064b0e6576",
-    "3D/source/dimensions.json": "d379c70cc0d606bf4861d5a2ce31598a9eaec7572868fbd16f7e2185c8a15cf5",
+    "3D/output/HuangTag_PZ1_D15_Wired.step": "89be80e38ea7241b203efc3f4364f7ad4cab10cee73db33da4ff62b9066e7123",
+    "3D/source/dimensions.json": "3daae7a77ac0c7edb4f85b9c2719e552e07cdaeae4a092a13129701ea622d441",
     "PCB/kicad/verification/parts.json": "6723744630bde443dc01ed95a3f5373cd72a64271fa0ebd1dbee2890586bfb82",
     "PCB/kicad/verification/tests.txt": "218e2db5f83d60d3fc8ff875491fcb244790f76ddf0998c10bd60e05d49ef99a"
   },
@@ -807,7 +807,7 @@
     "tests": 29,
     "extracted": {
       "KiCad": "8.0.9",
-      "archive_sha256": "a768d5a1e9d1f69e7b4fbe8f1bccb28d499206736d707ca26a7e31cfe6d4daa4",
+      "archive_sha256": "24b773f8aa43ce0a95c5b2bd4b08363c96538e069d7fce405bef08323247748a",
       "matching_files": 21,
       "drc": "passed",
       "erc": "passed",
@@ -931,7 +931,7 @@
         2.2
       ],
       "NT1": [
-        6.52,
+        5.1,
         7.25
       ],
       "C9": [
@@ -1036,12 +1036,12 @@
       "layer_symmetric_deltas_vs_KiCad_mm2": {
         "drl": 0.0,
         "gbl": 0.2702633,
-        "gbo": 15.503599,
+        "gbo": 15.5522823,
         "gbp": 0.0,
         "gbs": 0.1936344,
         "gko": 0.0,
         "gtl": 0.3723928,
-        "gto": 23.1714915,
+        "gto": 23.2294805,
         "gtp": 0.0,
         "gts": 0.0034009
       },
@@ -1058,8 +1058,8 @@
       }
     },
     "application": "JLCEDA Pro 4.1.126",
-    "checked": "2026-12-28T21:37:25+08:00",
-    "archive_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
+    "checked": "2026-12-28T22:53:12+08:00",
+    "archive_sha256": "6da36eb48d419001b47bf8366f453eb8b1f894904cf2999f035ffe481c71ad9e",
     "checks": [
       "SQLite integrity",
       "reopen local project copy",
@@ -1097,8 +1097,8 @@
     "editor_board_with_finish_mm": 0.624,
     "ordered_board_mm": 0.6,
     "scope": "Native editor display only. Production heights and tolerances are in parts.json and dimensions.json.",
-    "native_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
-    "step_sha256": "be869fe00b0e56cd4e72327b1d9f9910178ff84271df444479309e042bf14ea1"
+    "native_sha256": "6da36eb48d419001b47bf8366f453eb8b1f894904cf2999f035ffe481c71ad9e",
+    "step_sha256": "7cf5b44f5226415cb86fe3061e1e29f1a37fb9e77e082cdb33ca3cd71df33828"
   },
   "fabrication": {
     "profile_max_error_mm": 0.000136,
@@ -1109,12 +1109,12 @@
     },
     "ep_thermal_vias": 4,
     "F.Cu": {
-      "copper_mm2": 511.244,
+      "copper_mm2": 512.086,
       "edge_clearance_mm": 0.3005,
       "min_mask_web_mm": 0.15,
       "mask_to_silk_mm": 0.245,
       "stencil_apertures": 70,
-      "RF_window_copper_mm2": 16.216
+      "RF_window_copper_mm2": 17.057
     },
     "B.Cu": {
       "copper_mm2": 445.564,
@@ -1246,7 +1246,7 @@
         "via 8 (-5.46, 6.94)"
       ]
     },
-    "zip_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901"
+    "zip_sha256": "e956f7a9982af23a19ab239c96193a77c4bb4f063520c5936254c186c5d3b034"
   },
   "fit_by_mode": {
     "smooth": {
@@ -1706,15 +1706,10 @@
     },
     "plate_matches_stl": true,
     "glb_checked": true,
-    "scad_volumes_mm3": {
-      "bottom": 910.126,
-      "top": 1478.316,
-      "print_plate_fdm": 2399.779,
-      "assembled": 2388.443
-    }
+    "scad_volumes_mm3": {}
   },
   "panel": {
-    "revision": "R1.2C",
+    "revision": "R1.2D",
     "size_mm": [
       80.0,
       80.0
@@ -1750,11 +1745,11 @@
     "verified_primitive_counts": {
       "drl": 140,
       "gbl": 304,
-      "gbo": 1716,
+      "gbo": 1704,
       "gbp": 8,
       "gbs": 36,
       "gtl": 872,
-      "gto": 3168,
+      "gto": 3156,
       "gtp": 280,
       "gts": 276
     },
@@ -1773,18 +1768,18 @@
     "minimum_mark_opening_to_cut_mm": 1.15,
     "layers_match_unit": true,
     "no_tabs_on_antenna_or_keys": true,
-    "source_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901",
+    "source_sha256": "e956f7a9982af23a19ab239c96193a77c4bb4f063520c5936254c186c5d3b034",
     "files": {
-      "HuangTag_2x2_Gerber.zip": "0a7ddb17cd8df6a7bc9604ffd5daf58faa30c0734d37a06124114ae871b44be0",
+      "HuangTag_2x2_Gerber.zip": "feedd845fa2531a20aee50b9ba797147f8032c6291b5057a07eab20a5c651fa0",
       "BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
       "CPL_2x2_Top.csv": "a363d49b40a68e6d5f96e08478347c193ad63262628581e448cdabca16872fd0",
-      "panel_preview.png": "35554f60c69f5ca528106fe372997a7cd6e19f6e9f33bc3b146485dadc44d6d5"
+      "panel_preview.png": "7f3cd289a161a1ac45162b0c90447f9f693e9ba37c84d56c892b166c3d8761d9"
     }
   },
   "hardware_tested": false,
   "pending": [
     "First board electrical and RF tests",
-    "USB ISP and BLE OTA on R1.2C",
+    "USB ISP and BLE OTA on R1.2D",
     "Measure received PZ1 lead OD and solder height before closing",
     "Check PZ1 Vpp, flyback peak current and assembled SPL at 4.0 to 5.5 kHz",
     "Installed SPL, leakage and loaded battery voltage",

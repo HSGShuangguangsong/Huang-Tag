@@ -1,8 +1,8 @@
 {
-    "versionCode": 13,
-    "versionName": "3.1-LiquidGlass-H",
-    "apkUrl": "Huang-Tag-v3.1-LiquidGlass.apk",
+    "versionCode": 14,
+    "versionName": "3.2-LiquidGlass-H",
+    "apkUrl": "Huang-Tag-v3.2-LiquidGlass.apk",
     "guideVideoUrl": "../media/huang_tag_guide_promo.mp4",
-    "changelog": "1. 全面重制宣传教学视频中文配音：从片头开场、5 大生活实操步骤到片尾全程标准播报「黄Tag」（黄色的黄 + Tag），补齐片头与片尾真人配音；2. 视频画面同步升级「黄Tag · Huang-Tag」双语品牌卡、字幕高亮、R1.2B 31.5×7.7 mm 超薄机身与旋紧动画；3. 自动刷新本地说明视频缓存，点击顶部播放键即可观看最新教学宣传片",
-    "sha256": "1f9685913d799e4e8f684695b8fba4cac13842cad10029d273786c655386cabb"
+    "changelog": "1. 新增「跨手机硬件名称与分类同步（信息串流）」：A 手机给硬件标签重命名为“钥匙”后自动写入 CH592F DataFlash 并随广播同步，B 手机靠近扫描或连接即可直接看到同一名称与分类，断电换电池与 OTA 升级均保留；2. 配套标签固件升级至 1.3（默认 +4 dBm 增强信号，低电 < 2.80 V 自动回退 0 dBm 保护纽扣电池）；3. 优化重命名弹窗字数提示与硬件同步状态显示",
+    "sha256": "9e915414507631fed79eb1c331931aa29f4996e589499a8a36df46ead6f6ec15"
 }

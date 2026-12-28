@@ -274,7 +274,7 @@ def render(b,layers,dest):
         if pieces:
             ax.add_patch(PathPatch(MPath.make_compound_path(*pieces),facecolor=col,lw=0,alpha=alpha))
     tx(.035,.936,'HUANG-TAG',21,bold=True)
-    tx(.185,.936,'/    FABRICATION REVIEW     1.2C',12,'#386077')
+    tx(.185,.936,'/    FABRICATION REVIEW     1.2D',12,'#386077')
     tx(.703,.936,'28 × 28 mm      R7.2      0.6 mm FR-4      2 Cu',12,bold=True)
     for i,ax in enumerate(axes):
         ax.set(aspect='equal',xlim=(-15.6,15.6),ylim=(-15.6,15.6))

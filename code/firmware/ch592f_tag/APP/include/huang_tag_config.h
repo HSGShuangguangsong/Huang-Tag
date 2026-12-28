@@ -22,7 +22,11 @@
 #define HUANG_TAG_ADV_INTERVAL_UNITS   1600     /* 1600 * 0.625ms = 1000 ms (待机电流需实测) */
 #define HUANG_TAG_CONN_MIN_INTERVAL    36       /* 45 ms */
 #define HUANG_TAG_CONN_MAX_INTERVAL    72       /* 90 ms */
-#define HUANG_TAG_TX_POWER_AT_1M       (-59)    /* 1 米校准参考 RSSI (int8 dBm) */
+/* 首板前估值。装壳后用各档 1 m RSSI 中位数分别校准，不代表射频输出功率。 */
+#define HUANG_TAG_TX_POWER_AT_1M       (-55)
+#define HUANG_TAG_RSSI_1M_ECO          (-59)
+#define HUANG_TAG_TX_ECO_MV            2800u
+#define HUANG_TAG_TX_RESTORE_MV        2900u
 
 /* 厂商广播数据协议帧头（与 Android TagProtocol.kt 字节级一致） */
 #define HUANG_TAG_COMPANY_ID_LO        0xFF
@@ -40,6 +44,10 @@
 #define HUANG_TAG_CHAR_BUZZER_UUID     0xFF11   /* Write/Read: [mode, timeout_s, freq_lo, freq_hi] */
 #define HUANG_TAG_CHAR_TELEM_UUID      0xFF12   /* Read/Notify: [mv_lo, mv_hi, pct, mode, freq_lo, freq_hi, maj, min] */
 #define HUANG_TAG_CHAR_OTA_TRIG_UUID   0xFF13   /* Write: "OTA!" (4F 54 41 21) -> 重启进入 IAP OTA */
+#define HUANG_TAG_CHAR_ALIAS_UUID      0xFF14   /* Read/Write: [cat(1B), utf8_name(0..18B)] -> DataFlash 持久化 + 广播同步 */
+
+#define HUANG_TAG_ALIAS_MAX_BYTES      18       /* 1 + 18 = 19B <= 20B (默认 MTU 23)，且 ScanRsp 总长 <= 29B <= 31B */
+#define HUANG_TAG_CATEGORY_MAX         4        /* 0=keys, 1=bag, 2=wallet, 3=remote, 4=other */
 
 /* 压电片声学与 100uH NR3015 短占空比反激驱动参数 */
 #define HUANG_TAG_BUZZER_PIN           GPIO_Pin_12  /* PA12 = CH_PWM4 */

@@ -16,6 +16,9 @@ static const uint8_t s_telem_char_uuid[ATT_BT_UUID_SIZE] = {
 static const uint8_t s_ota_char_uuid[ATT_BT_UUID_SIZE] = {
     LO_UINT16(HUANG_TAG_CHAR_OTA_TRIG_UUID), HI_UINT16(HUANG_TAG_CHAR_OTA_TRIG_UUID)
 };
+static const uint8_t s_alias_char_uuid[ATT_BT_UUID_SIZE] = {
+    LO_UINT16(HUANG_TAG_CHAR_ALIAS_UUID), HI_UINT16(HUANG_TAG_CHAR_ALIAS_UUID)
+};
 
 /* 标准电池服务 0x180F / 0x2A19 */
 static const uint8_t s_bas_svc_uuid[ATT_BT_UUID_SIZE] = { LO_UINT16(0x180F), HI_UINT16(0x180F) };
@@ -27,6 +30,7 @@ static const gattAttrType_t s_bas_service = { ATT_BT_UUID_SIZE, s_bas_svc_uuid }
 static uint8_t s_buzz_props  = GATT_PROP_READ | GATT_PROP_WRITE | GATT_PROP_WRITE_NO_RSP;
 static uint8_t s_telem_props = GATT_PROP_READ | GATT_PROP_NOTIFY;
 static uint8_t s_ota_props   = GATT_PROP_WRITE;
+static uint8_t s_alias_props = GATT_PROP_READ | GATT_PROP_WRITE;
 static uint8_t s_bas_props   = GATT_PROP_READ | GATT_PROP_NOTIFY;
 
 static uint8_t s_buzz_val[4]  = { 0, 30, LO_UINT16(HUANG_TAG_DEFAULT_FREQ_HZ), HI_UINT16(HUANG_TAG_DEFAULT_FREQ_HZ) };
@@ -36,6 +40,8 @@ static uint8_t s_telem_val[8] = {
     HUANG_TAG_FW_MAJOR, HUANG_TAG_FW_MINOR
 };
 static uint8_t s_ota_val[4]   = { 0 };
+static uint8_t s_alias_val[1 + HUANG_TAG_ALIAS_MAX_BYTES] = { 0 };
+static uint8_t s_alias_len    = 1;
 static uint8_t s_bas_level    = 100;
 
 static gattCharCfg_t s_telem_cccd[PERIPHERAL_MAX_CONNECTION];
@@ -59,6 +65,10 @@ static gattAttribute_t s_tag_attr_tbl[] = {
     /* 6-7: 0xFF13 OTA Trigger ("OTA!") */
     { { ATT_BT_UUID_SIZE, characterUUID }, GATT_PERMIT_READ, 0, &s_ota_props },
     { { ATT_BT_UUID_SIZE, s_ota_char_uuid }, GATT_PERMIT_WRITE, 0, s_ota_val },
+
+    /* 8-9: 0xFF14 Persistent Device Alias ([category, utf8_name...]) */
+    { { ATT_BT_UUID_SIZE, characterUUID }, GATT_PERMIT_READ, 0, &s_alias_props },
+    { { ATT_BT_UUID_SIZE, s_alias_char_uuid }, GATT_PERMIT_READ | GATT_PERMIT_WRITE, 0, s_alias_val },
 };
 
 /* 标准 Battery Service 属性表 (0x180F) */
@@ -90,6 +100,13 @@ static bStatus_t tag_read_attr_cb(
         if (maxLen < sizeof(s_telem_val)) return ATT_ERR_INVALID_VALUE_SIZE;
         *pLen = sizeof(s_telem_val);
         tmos_memcpy(pValue, s_telem_val, sizeof(s_telem_val));
+        return SUCCESS;
+    }
+    if (uuid == HUANG_TAG_CHAR_ALIAS_UUID)
+    {
+        if (maxLen < s_alias_len) return ATT_ERR_INVALID_VALUE_SIZE;
+        *pLen = s_alias_len;
+        tmos_memcpy(pValue, s_alias_val, s_alias_len);
         return SUCCESS;
     }
     if (uuid == 0x2A19)
@@ -151,6 +168,32 @@ static bStatus_t tag_write_attr_cb(
             return ATT_ERR_UNLIKELY;
         }
         return ATT_ERR_INVALID_VALUE;
+    }
+
+    if (uuid == HUANG_TAG_CHAR_ALIAS_UUID)
+    {
+        if (len > (1U + HUANG_TAG_ALIAS_MAX_BYTES)) return ATT_ERR_INVALID_VALUE_SIZE;
+        uint8_t cat = 0;
+        uint8_t nlen = 0;
+        const uint8_t *name = NULL;
+        if (len >= 1U)
+        {
+            cat = pValue[0];
+            if (cat > HUANG_TAG_CATEGORY_MAX) return ATT_ERR_INVALID_VALUE;
+            nlen = (uint8_t)(len - 1U);
+            name = pValue + 1;
+            for (uint8_t i = 0; i < nlen; ++i)
+            {
+                if (name[i] < 0x20U) return ATT_ERR_INVALID_VALUE;
+            }
+        }
+        if (s_cbs && s_cbs->on_alias_write)
+        {
+            if (!s_cbs->on_alias_write(cat, name, nlen))
+                return ATT_ERR_UNLIKELY;
+        }
+        HuangTagProfile_SetAlias(cat, name, nlen);
+        return SUCCESS;
     }
 
     return ATT_ERR_ATTR_NOT_FOUND;
@@ -217,6 +260,16 @@ void HuangTagProfile_UpdateTelemetry(
         notify_value(conn_handle, s_tag_attr_tbl[4].handle, s_telem_val, sizeof(s_telem_val));
     if (old_level != s_bas_level && (GATTServApp_ReadCharCfg(conn_handle, s_bas_cccd) & GATT_CLIENT_CFG_NOTIFY))
         notify_value(conn_handle, s_bas_attr_tbl[2].handle, &s_bas_level, sizeof(s_bas_level));
+}
+
+void HuangTagProfile_SetAlias(uint8_t category, const uint8_t *name, uint8_t name_len)
+{
+    if (category > HUANG_TAG_CATEGORY_MAX) category = 0;
+    if (name_len > HUANG_TAG_ALIAS_MAX_BYTES) name_len = HUANG_TAG_ALIAS_MAX_BYTES;
+    s_alias_val[0] = category;
+    if (name_len > 0 && name != NULL)
+        tmos_memcpy(&s_alias_val[1], name, name_len);
+    s_alias_len = (uint8_t)(1U + name_len);
 }
 
 void HuangTagProfile_Disconnect(uint16_t handle) {

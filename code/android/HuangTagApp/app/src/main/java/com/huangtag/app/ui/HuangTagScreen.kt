@@ -423,7 +423,7 @@ private fun CosmicGlassHomeScreen(
 
     editingTag?.let { tag ->
         GlassEditTagDialog(
-            initialName = tag.title,
+            initialName = tag.customName.orEmpty(),
             initialCategory = tag.category,
             onDismiss = { editingTag = null },
             onConfirm = { name, category ->
@@ -776,6 +776,8 @@ private fun DeviceSummary(tag: DiscoveredTag, onEdit: () -> Unit) {
                 when {
                     !tag.isOnline -> "离线  ·  ${formatAgo(tag.lastSeenMs)}"
                     tag.isLowBattery -> "电量偏低  ·  建议更换 CR2032"
+                    tag.pendingHardwareSync -> "${tag.category.label}  ·  待同步写入硬件  ·  约 ${metersText(tag.estimatedMeters)} m"
+                    tag.hardwareSynced && !tag.customName.isNullOrBlank() -> "${tag.category.label}  ·  硬件已同步  ·  约 ${metersText(tag.estimatedMeters)} m"
                     else -> "${tag.category.label}  ·  约 ${metersText(tag.estimatedMeters)} m  ·  ${tag.smoothedRssi.roundToInt()} dBm"
                 },
                 color = if (tag.isLowBattery) p.danger else p.subtext, fontSize = 12.5.sp,
@@ -1049,7 +1051,12 @@ private fun GlassDevicesBottomSheet(
                                         }
                                         Text(
                                             text = if (tag.isOnline) {
-                                                "${tag.category.label} · ${tag.batteryPercent}% · 约 ${metersText(tag.estimatedMeters)} m"
+                                                val syncTag = when {
+                                                    tag.pendingHardwareSync -> " · 待同步"
+                                                    tag.hardwareSynced && !tag.customName.isNullOrBlank() -> " · 硬件同步"
+                                                    else -> ""
+                                                }
+                                                "${tag.category.label}$syncTag · ${tag.batteryPercent}% · 约 ${metersText(tag.estimatedMeters)} m"
                                             } else {
                                                 "${tag.category.label} · 离线 · ${formatAgo(tag.lastSeenMs)}"
                                             },
@@ -1312,7 +1319,7 @@ private fun CosmicRadarDetailScreen(
 
     if (showEdit) {
         GlassEditTagDialog(
-            initialName = tag.title, initialCategory = tag.category, onDismiss = { showEdit = false },
+            initialName = tag.customName.orEmpty(), initialCategory = tag.category, onDismiss = { showEdit = false },
             onConfirm = { name, cat ->
                 onSaveMeta(name, cat)
                 showEdit = false
@@ -2151,8 +2158,24 @@ private fun GlassEditTagDialog(
             ) {
                 Text("重命名与位置备注", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
                 OutlinedTextField(
-                    value = text, onValueChange = { text = it }, singleLine = true,
+                    value = text,
+                    onValueChange = { next ->
+                        text = if (next.toByteArray(Charsets.UTF_8).size <= TagProtocol.ALIAS_MAX_UTF8_BYTES) {
+                            next
+                        } else {
+                            TagProtocol.trimToMaxUtf8Bytes(next)
+                        }
+                    },
+                    singleLine = true,
                     placeholder = { Text("例如：客厅钥匙、通勤背包、卧室遥控器", color = p.muted) },
+                    supportingText = {
+                        val usedBytes = TagProtocol.trimToMaxUtf8Bytes(text).toByteArray(Charsets.UTF_8).size
+                        Text(
+                            "写入标签硬件记忆，换一台手机靠近也能自动识别（$usedBytes/${TagProtocol.ALIAS_MAX_UTF8_BYTES} 字节，最多 6 个汉字）",
+                            color = p.subtext,
+                            fontSize = 11.5.sp,
+                        )
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = p.inkStrong, unfocusedTextColor = p.ink,
                         focusedBorderColor = p.accent, unfocusedBorderColor = p.divider, cursorColor = p.accent,

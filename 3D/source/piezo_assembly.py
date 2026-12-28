@@ -1,4 +1,4 @@
-"""R1.2C PZ1 swept fit envelope. Millimetres from PCB top, XY local to the disc.
+"""R1.2D PZ1 swept fit envelope. Millimetres from PCB top, XY local to the disc.
 The FUET drawing controls the plate and materials, not the preformed lead paths.
 Reject or rework samples outside the documented insulation and joint envelopes.
 """

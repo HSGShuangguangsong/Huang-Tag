@@ -148,7 +148,7 @@ def silk():
         lines.append(f'(gr_line (start {pt(p)}) (end {pt(q)}) (stroke (width 0.18) (type solid)) '
                      f'(layer "F.SilkS") (uuid "{uid(str(p))}"))')
     label('F','HUANG-TAG',0,-4.5,1.45)
-    label('F','CH592F   /   R1.2C',0,-6.6,.78)
+    label('F','CH592F   /   R1.2D',0,-6.6,.78)
     label('F','PZ1   C56374388',0,-8.4,.74)
     label('F','U1',-3.54,1.78)
     mark(-5.02,7.36,.18)
@@ -181,7 +181,7 @@ def silk():
     label('B','+',-10.55,.54,1.24)
     label('B','+',11.40,.22,1.24)
     label('B','CR2032    + OUT',0,-11.12,1.00)
-    label('B','HUANG-TAG   /   R1.2C',0,-12.98,.72)
+    label('B','HUANG-TAG   /   R1.2D',0,-12.98,.72)
     return lines
 
 def capacitor_fields(ref,y):
@@ -195,7 +195,7 @@ def layout(b):
         b.numbers.setdefault(pc_net(p),len(b.numbers))
     lines=['(kicad_pcb (version 20240108) (generator "huang_tag")',
            f'(general (thickness {b.d["pcb"]["thickness"]})) (paper "A4")',
-           '(title_block (title "Huang-Tag  |  BLE locator") (rev "1.2C"))',
+           '(title_block (title "Huang-Tag  |  BLE locator") (rev "1.2D"))',
            f'''(layers (0 "F.Cu" signal) (31 "B.Cu" signal)
              (34 "B.Paste" user) (35 "F.Paste" user)
              (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen")
@@ -366,7 +366,7 @@ LOC = {'U1':(49,59),'BT1':(124,28),'L1':(124,50),'C1':(161,28),'C2':(197,28),'C7
 
 def schematic(b, refs):
     lines = ['(kicad_sch (version 20231120) (generator "huang_tag")',f'(uuid "{ROOT_ID}") (paper "A4")',
-             '(title_block (title "Huang-Tag   /   BLE locator") (rev "1.2C") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))',
+             '(title_block (title "Huang-Tag   /   BLE locator") (rev "1.2D") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))',
              '(lib_symbols', *[symbol_library(r,True) for r in refs],')']
     def text(s,x,y,h=1.5):
         lines.append(f'(text "{s}" (exclude_from_sim no) (at {x} {y} 0) '

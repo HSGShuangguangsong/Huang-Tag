@@ -118,6 +118,39 @@ class TagProtocolTest {
     fun tagCategory_fallbackWorksCleanly() {
         assertEquals(TagCategory.WALLET, TagCategory.fromCode("wallet"))
         assertEquals(TagCategory.KEYS, TagCategory.fromCode("unknown"))
+        assertEquals(TagCategory.BAG, TagCategory.fromWireCode(1))
+        assertEquals(TagCategory.KEYS, TagCategory.fromWireCode(99))
+    }
+
+    @Test
+    fun hardwareAlias_encodesDecodesAndTruncatesUtf8Safely() {
+        val encoded = TagProtocol.encodeHardwareAlias("钥匙", TagCategory.KEYS)
+        assertEquals(7, encoded.size) // 1B category + 6B UTF-8
+        assertEquals(0, encoded[0].toInt())
+        val parsed = TagProtocol.parseHardwareAlias(encoded)
+        assertNotNull(parsed)
+        assertEquals(TagCategory.KEYS, parsed!!.category)
+        assertEquals("钥匙", parsed.name)
+
+        // 7 Chinese characters (21 UTF-8 bytes) must truncate cleanly to 6 Chinese characters (18 bytes) without breaking UTF-8.
+        val longEncoded = TagProtocol.encodeHardwareAlias("电瓶车备用大门钥匙", TagCategory.BAG)
+        assertEquals(19, longEncoded.size)
+        val longParsed = TagProtocol.parseHardwareAlias(longEncoded)!!
+        assertEquals(TagCategory.BAG, longParsed.category)
+        assertEquals("电瓶车备用大", longParsed.name)
+
+        // Clearing alias preserves category and sets name to null.
+        val cleared = TagProtocol.encodeHardwareAlias("   ", TagCategory.REMOTE)
+        assertEquals(1, cleared.size)
+        val parsedCleared = TagProtocol.parseHardwareAlias(cleared)!!
+        assertEquals(TagCategory.REMOTE, parsedCleared.category)
+        assertNull(parsedCleared.name)
+
+        // Reject out-of-range category, oversize payload, and control characters.
+        assertNull(TagProtocol.parseHardwareAlias(byteArrayOf()))
+        assertNull(TagProtocol.parseHardwareAlias(byteArrayOf(5, 'A'.code.toByte())))
+        assertNull(TagProtocol.parseHardwareAlias(ByteArray(20) { 0x41 }))
+        assertNull(TagProtocol.parseHardwareAlias(byteArrayOf(0, 'A'.code.toByte(), 0x00, 'B'.code.toByte())))
     }
 
     @Test

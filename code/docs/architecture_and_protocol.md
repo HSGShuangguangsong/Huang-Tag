@@ -69,7 +69,8 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- |
 | `0xFF11` | **Buzzer Control** | `WRITE` / `WRITE_NO_RESP` / `READ` | 4 字节：`[mode, timeout_s, freq_lo, freq_hi]` | `mode`: `0`=静音, `1`=慢滴(远), `2`=中滴(近), `3`=快滴(很近), `4`=急促滴(就在手边), `5`=单声提示, `6`=强提醒三连音；<br>`timeout_s`: 超时自动静音秒数（防断连耗干电池，默认 30s）；<br>`freq_hz`: `0`=默认 4000Hz，填 `2500..5500` 可实时扫频寻找 3D 外壳最响谐振点！ |
 | `0xFF12` | **Telemetry** | `READ` / `NOTIFY` | 8 字节：`[mv_lo, mv_hi, pct, buzz_mode, freq_lo, freq_hi, fw_maj, fw_min]` | 一次性返回精确毫伏电压、电量百分比、当前响铃模式、默认谐振频率、固件版本号 |
-| `0xFF13` | **OTA Command** | `WRITE` | 4 字节魔数：`4F 54 41 21` (`"OTA!"`) | 校验通过后，固件向 DataFlash 写入 OTA 升级标志，发出一声确认提示音，500ms 后软复位进入 **BLE OTA 引导模式** |
+| `0xFF13` | **OTA Command** | `WRITE` | 4 字节魔数：`4F 54 41 21` (`"OTA!"`) | 校验通过后，固件进入 **BLE OTA 引导模式** |
+| `0xFF14` | **Hardware Alias (跨手机信息串流)** | `READ` / `WRITE` | `1..19` 字节：`[category(1B), utf8_name(0..18B)]` | `category`: `0`=钥匙, `1`=背包, `2`=钱包, `3`=遥控器, `4`=物品；`utf8_name` 最多 18 字节（6 个汉字）。写入后延迟 40 ms 持久化至 CH592F DataFlash（CRC32 校验，断电与 OTA 均保留），并同步至 Scan Response `0x16` Service Data（UUID `0xFF10`），任意手机扫描或连接即可直接看到同步后的硬件名称 |
 
 ### 3.3 BLE OTA 升级服务（IAP 引导模式激活）
 - **Service UUID**: `0000FEE0-0000-1000-8000-00805F9B34FB`

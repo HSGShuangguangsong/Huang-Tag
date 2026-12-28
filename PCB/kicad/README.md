@@ -1,4 +1,4 @@
-# Huang-Tag R1.2C 超薄硬件工程
+# Huang-Tag R1.2D 超薄硬件工程
 
 这是一块 CR2032 供电的 CH592F 蓝牙寻物器。物料和板型按 **100 µH FNR3012S、0.60 mm 双层板、28 mm 外框** 设计。交付状态为首板打样数据，尚未投板、上电或实测射频。
 
@@ -70,4 +70,4 @@ python -B -m unittest -v test_fabrication test_selection
 
 运行 `python -B verify_kicad_archive.py` 可在独立目录解压 21 个工程文件，逐个核对后运行 KiCad 8 DRC、原理图一致性检查与 ERC。加 `--publish` 会更新 [解压复测记录](verification/kicad_archive.json)。重建工程时生成器自动执行该检查。
 
-运行 `python -B package_release.py` 可生成 `PCB/HuangTag_R12C.zip`。脚本只收入硬件、配套旋锁壳及其源文件、图纸和验证报告。解压复测涵盖 SHA-256、文档内相对链接、KiCad、Gerber、采购表、29 项测试和离线查看器。全部通过后才替换交付包。[下单说明](../jlcpcb/README_JLCPCB.md)列出了四拼和单板各自的制板包与贴片表，上传时选择一套。
+运行 `python -B package_release.py` 可生成 `PCB/HuangTag_R12D.zip`。脚本只收入硬件、配套旋锁壳及其源文件、图纸和验证报告。解压复测涵盖 SHA-256、文档内相对链接、KiCad、Gerber、采购表、29 项测试和离线查看器。全部通过后才替换交付包。[下单说明](../jlcpcb/README_JLCPCB.md)列出了四拼和单板各自的制板包与贴片表，上传时选择一套。

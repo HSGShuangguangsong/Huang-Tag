@@ -21,6 +21,8 @@ object TagProtocol {
     val BUZZER_CTRL_CHAR_UUID: UUID = UUID.fromString("0000FF11-0000-1000-8000-00805F9B34FB")
     val TELEMETRY_CHAR_UUID: UUID = UUID.fromString("0000FF12-0000-1000-8000-00805F9B34FB")
     val OTA_TRIGGER_CHAR_UUID: UUID = UUID.fromString("0000FF13-0000-1000-8000-00805F9B34FB")
+    val ALIAS_CHAR_UUID: UUID = UUID.fromString("0000FF14-0000-1000-8000-00805F9B34FB")
+    const val ALIAS_MAX_UTF8_BYTES: Int = 18
 
     // 3. 沁恒 CH592F 兼容 BLE OTA 引导服务 (IAP Bootloader 模式激活)
     val WCH_OTA_SERVICE_UUID: UUID = UUID.fromString("0000FEE0-0000-1000-8000-00805F9B34FB")
@@ -108,6 +110,56 @@ object TagProtocol {
             (clampedFreq and 0xFF).toByte(),
             ((clampedFreq ushr 8) and 0xFF).toByte(),
         )
+    }
+
+    /**
+     * 按完整字符边界裁剪 UTF-8 名称（最多 18 字节 = 6 个汉字或 18 个字母），剔除控制字符。
+     */
+    fun trimToMaxUtf8Bytes(raw: String, maxBytes: Int = ALIAS_MAX_UTF8_BYTES): String {
+        val cleaned = buildString {
+            for (ch in raw.trim()) {
+                if (ch.code >= 0x20) append(ch)
+            }
+        }
+        val sb = StringBuilder()
+        var used = 0
+        var i = 0
+        while (i < cleaned.length) {
+            val cp = cleaned.codePointAt(i)
+            val charStr = String(Character.toChars(cp))
+            val len = charStr.toByteArray(Charsets.UTF_8).size
+            if (used + len > maxBytes) break
+            sb.append(charStr)
+            used += len
+            i += Character.charCount(cp)
+        }
+        return sb.toString().trim()
+    }
+
+    /**
+     * 编码 0xFF14 硬件别名特征值：[category(1B), utf8_name(0..18B)]，总长 1..19 字节（适配默认 MTU 23）。
+     */
+    fun encodeHardwareAlias(name: String, category: TagCategory): ByteArray {
+        val utf8 = trimToMaxUtf8Bytes(name).toByteArray(Charsets.UTF_8)
+        return byteArrayOf(category.wireCode.toByte()) + utf8
+    }
+
+    /**
+     * 解析 0xFF14 特征值或 Scan Response 0x16 (UUID 0xFF10) Service Data 中的硬件别名。
+     */
+    fun parseHardwareAlias(data: ByteArray?): HardwareTagMeta? {
+        if (data == null || data.isEmpty() || data.size > 1 + ALIAS_MAX_UTF8_BYTES) return null
+        val catCode = data[0].toInt() and 0xFF
+        if (catCode !in 0..4) return null
+        for (i in 1 until data.size) {
+            if ((data[i].toInt() and 0xFF) < 0x20) return null
+        }
+        val decoded = if (data.size > 1) {
+            String(data, 1, data.size - 1, Charsets.UTF_8).trim().ifBlank { null }
+        } else {
+            null
+        }
+        return HardwareTagMeta(category = TagCategory.fromWireCode(catCode), name = decoded)
     }
 
     /**
