@@ -1,0 +1,124 @@
+{
+  "smooth": {
+    "solid_clashes": 0,
+    "lock": "clockwise from rear",
+    "turn_deg": 10.0,
+    "lug_count": 4,
+    "detent_count": 2,
+    "split_height_mm": 2.9,
+    "axial_play_mm": 0.1,
+    "radial_capture_mm": 0.59,
+    "outside_mm": [
+      33.2,
+      33.2,
+      9.0
+    ],
+    "corner_radius_mm": 8.75,
+    "shoulder_radius_mm": [
+      2.25,
+      2.2
+    ],
+    "port_center_mm": [
+      0,
+      -8.4328
+    ],
+    "port_diameter_mm": 1.8,
+    "engraved_H_remaining_mm": 0.6,
+    "nominal_BT1_gap_mm": 0.5,
+    "cell_gap_mm": 0.42,
+    "speaker_max_radius_gap_mm": 0.15,
+    "lid_to_pcb_mm": 0.06,
+    "component_gaps_mm": {
+      "U1_CH592F": 0.4,
+      "Y1_32MHz_2016": 1.55,
+      "L1_10uH_0603": 1.2,
+      "L2_100uH_3015": 0.7,
+      "Q1_AO3400A": 1.05,
+      "D1_BZT52C22": 0.93477,
+      "C1_47uF_0805": 0.75,
+      "C2_47uF_0805": 0.75,
+      "C3_4u7_0402": 1.65,
+      "C4_1uF_0402": 1.65,
+      "C5_0u1_0402": 1.22433,
+      "R1_100k_0402": 0.72702,
+      "C6_RF0R_0402": 1.75,
+      "PZ_PAD_POS": 0.42083,
+      "PZ_PAD_NEG": 0.64941
+    },
+    "bottom": {
+      "triangles": 55590,
+      "volume_mm3": 1198.121,
+      "naked_edges": 0,
+      "non_manifold_edges": 0,
+      "height_mm": 5.14
+    },
+    "top": {
+      "triangles": 68342,
+      "volume_mm3": 1982.705,
+      "naked_edges": 0,
+      "non_manifold_edges": 0,
+      "height_mm": 6.1
+    }
+  },
+  "FDM": {
+    "solid_clashes": 0,
+    "lock": "clockwise from rear",
+    "turn_deg": 10.0,
+    "lug_count": 4,
+    "detent_count": 2,
+    "split_height_mm": 2.9,
+    "axial_play_mm": 0.1,
+    "radial_capture_mm": 0.59,
+    "outside_mm": [
+      33.2,
+      33.2,
+      9.0
+    ],
+    "corner_radius_mm": 8.75,
+    "shoulder_radius_mm": [
+      2.25,
+      2.2
+    ],
+    "port_center_mm": [
+      0,
+      -8.4328
+    ],
+    "port_diameter_mm": 1.8,
+    "engraved_H_remaining_mm": 0.6,
+    "nominal_BT1_gap_mm": 0.5,
+    "cell_gap_mm": 0.42,
+    "speaker_max_radius_gap_mm": 0.15,
+    "lid_to_pcb_mm": 0.06,
+    "component_gaps_mm": {
+      "U1_CH592F": 0.4,
+      "Y1_32MHz_2016": 1.55,
+      "L1_10uH_0603": 1.2,
+      "L2_100uH_3015": 0.7,
+      "Q1_AO3400A": 1.05,
+      "D1_BZT52C22": 0.93477,
+      "C1_47uF_0805": 0.75,
+      "C2_47uF_0805": 0.75,
+      "C3_4u7_0402": 1.65,
+      "C4_1uF_0402": 1.65,
+      "C5_0u1_0402": 1.22433,
+      "R1_100k_0402": 0.72702,
+      "C6_RF0R_0402": 1.75,
+      "PZ_PAD_POS": 0.42083,
+      "PZ_PAD_NEG": 0.64941
+    },
+    "bottom": {
+      "triangles": 43240,
+      "volume_mm3": 1209.986,
+      "naked_edges": 0,
+      "non_manifold_edges": 0,
+      "height_mm": 5.14
+    },
+    "top": {
+      "triangles": 55988,
+      "volume_mm3": 1994.099,
+      "naked_edges": 0,
+      "non_manifold_edges": 0,
+      "height_mm": 6.1
+    }
+  }
+}

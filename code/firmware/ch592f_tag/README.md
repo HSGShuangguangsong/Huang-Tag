@@ -4,9 +4,9 @@
 
 | 目的 | 使用的文件 | 用法 |
 |---|---|---|
-| 查看整板 | [HuangTag.eprj2](../../../HuangTag.eprj2) | 嘉立创 EDA 专业版打开项目根目录这一份，搜索 PZ1 |
+| 查看整板 | [HuangTag.eprj2](../../../PCB/HuangTag.eprj2) | 嘉立创 EDA 专业版打开 `PCB` 目录下的主工程，搜索 PZ1 |
 | 第一次烧录或救援 | [HuangTag_R11_USB_1.2.hex](dist/HuangTag_R11_USB_1.2.hex) | WCHISPTool 选 CH592、USB 下载，使用 HEX 原有地址 |
-| 安装手机端 | [Huang-Tag-v2.4-OTA.apk](../../android/Huang-Tag-v2.4-OTA.apk) | Android 8 及以上，测试签名 |
+| 安装手机端 | [Huang-Tag.apk](../../Huang-Tag.apk) | Android 8 及以上，测试签名 |
 | 已有项目签名固件的标签升级 | [HuangTag_R11_1.2.bin](dist/ota/HuangTag_R11_1.2.bin) | 手机「标签固件升级」选择文件 |
 | 让手机联网取包 | [firmware.json](dist/ota/firmware.json) | 与其指定的签名 BIN 放在同一 HTTPS 目录，或用局域网工具 |
 
@@ -34,12 +34,14 @@
 
 ## 轻薄发声组件
 
-PZ1 是两线无源压电片，标称 Ø15 mm、厚度不超过 0.40 mm、谐振约 4 kHz。它与电池分居板子两面，适配 29 × 29 × 0.8 mm 板和 33.2 × 33.2 × 9.0 mm 标称外壳。参考了 [华为 Tag 拆解中腔体内的压电陶瓷发声结构](https://www.52audio.com/archives/145546.html)。这里用两根细绝缘引线连接，装配见 [带线 STEP 模型](../../../PCB/3d_enclosure/output/HuangTag_PZ1_D15_Wired.step)。
+PZ1 是两线无源压电片，标称 Ø15 mm、厚度不超过 0.40 mm、谐振约 4 kHz。它与电池分居板子两面，适配 29 × 29 × 0.8 mm 板和 33.2 × 33.2 × 9.0 mm 标称外壳。参考了 [华为 Tag 拆解中腔体内的压电陶瓷发声结构](https://www.52audio.com/archives/145546.html)。这里用两根细绝缘引线连接，装配见 [带线 STEP 模型](../../../3D/output/HuangTag_PZ1_D15_Wired.step)。
 
+- 打样候选为 [PZT Electronic Ceramic 的 FT-15T-4.5A1](https://www.piezoelements.com/Content/upload/pdf/202114239/Piezoelectric-Element.pdf?rnd=84)。指定该厂家并索取两根预焊细绝缘引线，按随货图纸复核。该规格的外径为 15 ± 0.1 mm，片厚 0.16 ± 0.03 mm，谐振 4.5 ± 0.5 kHz，最大输入 30 V 峰峰值。工程中的 0.40 mm 表示片体预留空间。合壳后先比较 4000、4500、5000 Hz 的短响，按实际响度微调。
+- [上盖 STL](../../../3D/output/huang_tag_top_shell.stl) 的圆槽直径为 15.4 mm。按片体最大外径 15.1 mm 计算，居中时单边约余 0.15 mm，尚未计入打印、粘胶和定位误差。先干装，确认振膜平整、焊点和引线不受挤压，再粘外缘。不可强行压入。
 - PZ1 在嘉立创项目中有独立元件、焊盘、装配层和三维参考。工厂 SMT 表不含上盖、压电片和电池。选片时核对外径公差、总厚度、引线焊点高度及允许驱动电压。
 - 在上盖圆槽内沿外缘固定，留出中间振动区域和出音孔。引线从右上槽引出。按器件极性把 1 脚接 PZ+（L2 旁的 PZ_SW），2 脚接 PZ−（D1 下的 GND）。旧版图纸中的 J1/J2 对应同一组接线点。焊接时须断电。
 - 实装核对 R1.1 电感和钳位二极管。L1 为 10 µH C281107，L2 为 100 µH C42427990，D1 为 22 V C2891786。Pin 28 / PA12 使用 PWM4，经 AO3400A 和升压回路驱动。初始高电平 4 µs，禁止改用 50% 长占空比驱动。首件先测栅极、漏极波形及峰值电流，确认没有进入电感饱和或超出元器件额定值。
-- 手机端关闭演示模式，找到真实标签，点「一键响铃」。三组各 3 声，单声 80 ms，组内静音 90 ms，组间静音 650 ms，标称 2.56 s 后静音。点「停止响铃」或者链路断开都会让固件停止输出。雷达档位独立开启。合壳后通过「调节蜂鸣频率」试听 2500–5500 Hz。
+- 手机端开始扫描，按编号选中目标标签，点「一键响铃」。三组各 3 声，单声 80 ms，组内静音 90 ms，组间静音 650 ms，标称 2.56 s 后静音。点「停止响铃」或者链路断开都会让固件停止输出。雷达档位独立开启。合壳后通过「调节蜂鸣频率」试听 2500–5500 Hz。
 
 ## 无线更新
 
@@ -48,7 +50,7 @@ CH592F 的无线侧是 BLE。手机负责联网，下载后靠近标签传输。
 1. 用手机连接指定的真实标签，停止响铃，检查空载电压 2800–3600 mV。更新期间保持屏幕在应用内，避免离开蓝牙范围或取出电池。
 2. 在详情页点「标签固件升级 → 检查标签更新」。手机检查板型、长度、SHA-256、两份 P-256 签名、版本号和目标标签，然后由用户确认。也可离线选择本项目的签名 BIN。
 3. 局域网方式可运行 [一键开启 WiFi 更新服务](../../android/一键开启WiFi更新服务.bat)，要求安装 Python 3。手机与电脑连接同一可信 Wi-Fi，在标签页面更改地址为窗口显示的 `http://电脑局域网IPv4:8080/firmware.json`。只允许私网或本机直连的 HTTP，公网使用 HTTPS。下载后关闭窗口。若系统询问防火墙访问，只考虑当前受信任的专用网络。
-4. 默认 [云端标签清单](https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/firmware/ch592f_tag/dist/ota/firmware.json) 本次检查为 1.1。本地 1.2 未上传。以后发布时先上传新 BIN，确认能下载再替换清单，保留旧 BIN 以兼容缓存。使用相对文件名，避免重定向。APK 清单 `update_manifest.json` 只用于更新手机应用。
+4. 默认 [云端标签清单](https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/firmware/ch592f_tag/dist/ota/firmware.json) 以已发布版本为准。如果线上版本较旧，可以选择本地签名包或使用局域网工具。以后发布时先上传新 BIN，确认能下载再替换清单，保留旧 BIN 以兼容缓存。使用相对文件名，避免重定向。APK 清单 `update_manifest.json` 只用于更新手机应用。
 5. 断连或传输失败时保持供电，等待引导程序返回正常模式。空闲约 40 秒退出，最长约 10 分钟。先核对版本再重试。首次启动没有确认时，下次正常上电优先选择旧的有效程序。没有任何有效槽、升级引导程序需要更新或密钥丢失时，用 USB 首烧文件恢复。没有断点续传。
 
 ## 固件实现与兼容范围
@@ -89,4 +91,5 @@ python tools/pack_release.py
 - `python tests/run.py` 使用宿主 C 编译器运行真实协议、签名和蜂鸣代码，模拟 Flash、电压及寄存器接口。可用 `HT_ZIG` 指定 Zig 可执行文件，或 `CC` 指定 GCC。生成的 `.build/bridge` 供 Android 单测发送真实 Kotlin 数据帧。
 - 安装可选的 `unicorn==2.1.4` 后运行 `python tests/check_rv32.py`，需要同版本的 USB、OTA 和构建产生的 ELF。校验发布字节并运行 RV32 两槽代码，模拟 BLE/TMOS 外部调用和寄存器。核对 FF11 到 PWM4 的路径以及 FF12 回报。
 - `python tests/test_server.py` 仅在本机回环地址检查清单、文件摘要和访问范围。测试不上传数据。
+- `python tests/test_kit.py` 会解压上手包、核对内容并运行包内的更新服务。先运行 `python tests/run.py` 生成 C 测试程序。再运行 `python tests/test_kit.py --with-gradle`，让 Android 代码从解压包下载和验证固件，并通过模拟链路把下载的固件交给实际 C 引导程序。该测试要求本机已缓存 Gradle 依赖，覆盖 A、B 两个写入方向及 MTU 23 和 147。
 - 尚未在实物上检验 USB 枚举、晶振起振、蜂鸣响度、功耗、天线范围、断电恢复或手机 BLE 时序。请用首板逐项确认，再做批量生产。

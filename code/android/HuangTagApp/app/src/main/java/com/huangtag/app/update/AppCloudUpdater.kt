@@ -77,9 +77,9 @@ class AppCloudUpdater(private val context: Context) {
 
     fun currentVersionName(): String {
         return try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.8"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.9"
         } catch (_: Exception) {
-            "2.8"
+            "2.9"
         }
     }
 
@@ -112,6 +112,11 @@ class AppCloudUpdater(private val context: Context) {
 
         if (bestManifest == null) {
             return@withContext AppUpdateState.Error("暂时无法连接更新服务器，请检查手机网络后重试")
+        }
+
+        // 当远端清单版本不低于当前版本时，同步记住最新的说明视频地址（支持以后仅更新视频也能动态拉取）
+        if (bestManifest.versionCode >= currentVersionCode() && !bestManifest.guideVideoUrl.isNullOrBlank()) {
+            prefs.edit().putString(KEY_GUIDE_VIDEO_URL, bestManifest.guideVideoUrl).apply()
         }
 
         if (bestManifest.versionCode > currentVersionCode()) {
@@ -243,18 +248,25 @@ class AppCloudUpdater(private val context: Context) {
         onProgress: (GuideVideoState.Downloading) -> Unit,
     ): GuideVideoState = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "guide").apply { mkdirs() }
-        // 自动清理旧版本缓存视频，确保始终播放最新经典卡通火柴人实操视频
+        // 自动清理旧版本缓存视频，确保始终播放最新趣味宣传版卡通火柴人视频
         File(dir, "huang_tag_guide_v1.mp4").delete()
         File(dir, "huang_tag_guide_3d_v2.mp4").delete()
         File(dir, "huang_tag_guide_3d_v3.mp4").delete()
         File(dir, "huang_tag_guide_stickman_v4.mp4").delete()
-        val localFile = File(dir, GUIDE_VIDEO_CACHE_NAME)
+        File(dir, "huang_tag_guide_cartoon_v5.mp4").delete()
+        val targetVideoUrl = prefs.getString(KEY_GUIDE_VIDEO_URL, null)
+            ?.takeIf { it.startsWith("https://") && it.endsWith(".mp4") }
+            ?: DEFAULT_GUIDE_VIDEO_URL
+        val dynamicCacheName = targetVideoUrl.substringAfterLast('/').takeIf {
+            it.matches(Regex("[a-zA-Z0-9._-]{4,80}\\.mp4"))
+        }?.let { "v6_$it" } ?: GUIDE_VIDEO_CACHE_NAME
+        val localFile = File(dir, dynamicCacheName)
         if (!forceRefresh && localFile.exists() && localFile.length() > 200_000L) {
             return@withContext GuideVideoState.Ready(localFile.absolutePath)
         }
 
-        val candidates = buildCandidateUrls(DEFAULT_GUIDE_VIDEO_URL, preferCdnForBinary = true)
-        val tmpFile = File(dir, "$GUIDE_VIDEO_CACHE_NAME.part")
+        val candidates = buildCandidateUrls(targetVideoUrl, preferCdnForBinary = true)
+        val tmpFile = File(dir, "$dynamicCacheName.part")
         var lastError = "视频下载连接超时"
 
         for (candidate in candidates) {
@@ -413,11 +425,12 @@ class AppCloudUpdater(private val context: Context) {
 
     companion object {
         private const val KEY_MANIFEST_URL = "manifest_url"
-        private const val GUIDE_VIDEO_CACHE_NAME = "huang_tag_guide_cartoon_v5.mp4"
+        private const val KEY_GUIDE_VIDEO_URL = "guide_video_url_v6"
+        private const val GUIDE_VIDEO_CACHE_NAME = "huang_tag_guide_promo_v6.mp4"
         const val DEFAULT_GITHUB_MANIFEST_URL =
             "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/android/update_manifest.json"
         const val DEFAULT_GUIDE_VIDEO_URL =
-            "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/media/huang_tag_guide_cartoon.mp4"
+            "https://raw.githubusercontent.com/HSGShuangguangsong/Huang-Tag/main/code/media/huang_tag_guide_promo.mp4"
 
         /**
          * 构造中国大陆免代理直通多线路列表：

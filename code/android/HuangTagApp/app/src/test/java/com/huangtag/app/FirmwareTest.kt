@@ -191,8 +191,18 @@ class FirmwareTest {
     @Test fun androidToCompiledBootloader() = runTest {
         val host = fw.resolve(".build/bridge" + if (File.separatorChar == '\\') ".exe" else "")
         val fixtures = listOf("test.flash", "test-b.flash").map { fw.resolve(".build/" + it) }
-        assumeTrue("Run firmware tests/run.py for C interoperability tests", host.isFile && fixtures.all { it.isFile })
-        val pkg = bundle()
+        val ready = host.isFile && fixtures.all { it.isFile }
+        val live = System.getenv("HT_TEST_MANIFEST_URL")
+        val pkg = if (live == null) {
+            assumeTrue("Run firmware tests/run.py for C interoperability tests", ready)
+            bundle()
+        } else {
+            check(ready) { "Run firmware tests/run.py before testing the complete release kit" }
+            require(live.startsWith("http://127.0.0.1:"))
+            FirmwareDownload(key).download(live) {}.also {
+                assertEquals(manifest.getString("sha256"), it.sha256)
+            }
+        }
         for (fixture in fixtures) for (size in listOf(23, 147)) {
             val proc = ProcessBuilder(host.path, fixture.path).redirectError(ProcessBuilder.Redirect.INHERIT).start()
             try {
@@ -217,6 +227,7 @@ class FirmwareTest {
                 assertTrue(proc.waitFor(10, TimeUnit.SECONDS))
                 assertEquals(0, proc.exitValue())
                 assertEquals("OK " + pkg.versionCode, src.readLine())
+                if (live != null) println("Kit " + pkg.version + " confirmed by C bootloader: " + fixture.name + ", MTU " + size)
             } finally { proc.destroyForcibly() }
         }
     }

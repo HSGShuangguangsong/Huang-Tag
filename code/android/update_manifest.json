@@ -1,8 +1,8 @@
 ﻿{
-  "versionCode": 10,
-  "versionName": "2.8-LiquidGlass-H",
-  "apkUrl": "Huang-Tag-v2.8-LiquidGlass.apk",
-  "guideVideoUrl": "../media/huang_tag_guide_cartoon.mp4",
-  "changelog": "1. 全新上线经典普通卡通火柴人居家实操视频（白圆头黑描边、更生动可爱的表情与漫画动效，自动清旧缓存）；2. 默认静默停留在「暂未连接设备」，仅在点击雷达图标后开始扫描；3. 移除首页初始底部多余卡片，画面更纯净；4. 点击右上角 ⊞ 图标支持底部平滑上拉「我的设备」管理面板，可直观查看已连接数量并随时重命名备注放置位置",
-  "sha256": "5b117795a0a0a65782e0c5f3ffbb998a100cdb5d1ca701cb51f304214d707b05"
+  "versionCode": 11,
+  "versionName": "2.9-LiquidGlass-H",
+  "apkUrl": "Huang-Tag-v2.9-LiquidGlass.apk",
+  "guideVideoUrl": "../media/huang_tag_guide_promo.mp4",
+  "changelog": "1. 全面升级卡通火柴人趣味宣传说明片（新增开场痛点与收尾品牌片尾、星星眼/墨镜新表情、漫画气泡与拟声词动效，并同步展示新版雷达扫描与上拉重命名界面）；2. 硬件标签蓝牙 OTA 在线固件更新新增国内免代理加速线路；3. 优化首页空状态卡片居中留白；4. 右上角设备按钮新增在线/已保存数量角标；5. 说明视频支持随云端清单动态拉取最新版本",
+  "sha256": "a0be8252556605a6f3fdfb63f5507be1bccb854ca6a530db576da54eea01d144"
 }

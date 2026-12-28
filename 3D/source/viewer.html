@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huang-Tag · 旋锁外壳</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 43% 37%,#293650,#121927 57%,#090e18);
+color:#ecf2ff;font:14px system-ui,"Microsoft YaHei",sans-serif;display:grid;height:100vh;height:100dvh;grid-template-rows:auto 1fr auto}
+header,footer,nav{display:flex;align-items:center}header{justify-content:space-between;padding:clamp(16px,4vw,42px);gap:16px}
+strong{font-size:clamp(18px,3vw,25px);font-weight:620;letter-spacing:-.6px}small{font-size:13px;color:#bcc9df;font-variant-numeric:tabular-nums;letter-spacing:.35px}
+main{min-height:0;position:relative}canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab;filter:drop-shadow(0 20px 16px #0007)}canvas:active{cursor:grabbing}
+footer{flex-direction:column;padding:18px 10px 5vh;gap:16px}nav{padding:5px;gap:3px;border-radius:32px;background:#ffffff0a;border:1px solid #ffffff21}
+button{font:inherit;cursor:pointer;min-width:clamp(58px,18vw,88px);background:none;color:#c9d6ed;border:0;padding:10px;border-radius:26px}
+button:hover{background:#ffffff14}button[aria-pressed=true]{background:#e2ecff;color:#13213c;font-weight:600}
+button:focus-visible,canvas:focus-visible{outline:2px solid #8acfff;outline-offset:2px}
+#fallback{position:absolute;width:100%;height:100%;object-fit:contain}
+@media(max-height:480px){header{padding:8px 20px}footer{gap:6px;padding:6px}button{padding:6px}}
+@media(max-width:440px){small{font-size:12px;letter-spacing:0}}
+#demo:not([hidden]){display:flex;align-items:center;gap:13px;justify-content:center;flex-wrap:wrap}
+#demo button{font-size:13px;background:#283c58;padding:8px 16px;color:#eff7ff}
+#demo button:hover{background:#415979}
+#demo input{accent-color:#a7cdfc;width:clamp(116px,32vw,280px);cursor:pointer}
+#tip{text-align:center;line-height:1.5;max-width:94vw}
+@media(max-width:440px){nav button{min-width:0;padding:9px 11px;font-size:13px}footer{gap:10px;padding-bottom:16px}}
+@media(max-height:530px){footer{padding:5px;gap:4px}header{padding:6px 14px}nav button{font-size:13px;padding:5px 10px}#tip{font-size:11px}}
+</style>
+<header><strong>Huang-Tag</strong><small>33.2 × 33.2 × 9 mm</small></header>
+<main><canvas tabindex="0" aria-label="外壳三维模型，用方向键旋转，加减键缩放"></canvas><img hidden id="fallback" alt="银灰色圆角外壳效果图"></main>
+<footer><div id="demo" hidden>
+<button id="play">演示合盖</button><input type="range" min="0" max="100" value="0" id="slide" aria-label="旋锁开合进度">
+<button id="unlock">演示开盖</button></div><nav aria-label="模型视角">
+<button aria-pressed="true">正面</button><button>斜视</button><button>背面</button><button>内部</button><button>旋锁演示</button>
+</nav><small id="tip">拖动旋转 · 滚轮缩放 · 双击复位</small></footer>
+<script>
+'use strict';
+const canvas=document.querySelector('canvas'),buttons=[...document.querySelectorAll('nav button')];
+const tip=document.querySelector('#tip');
+const demo=document.querySelector('#demo'),slider=document.querySelector('#slide'),travel=/*TRAVEL*/[];
+const ease=x=>x*x*(3-2*x);
+const clamp=x=>Math.max(0,Math.min(1,x));
+function start(){
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
+ if(!gl) throw new Error('需要 WebGL 2');
+ const program=gl.createProgram();
+ function shader(type,src){
+   const s=gl.createShader(type);
+   gl.shaderSource(s,src);gl.compileShader(s);
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+   gl.attachShader(program,s);
+ }
+ shader(gl.VERTEX_SHADER,`#version 300 es
+ layout(location=0) in vec3 position;
+ layout(location=1) in vec3 normal;
+ uniform vec3 angle;
+ uniform vec2 scale,offset;
+ uniform float flip;
+ uniform vec3 lock;
+ out vec3 N,P,local;
+ vec3 rotate(vec3 p){
+    p.yz*=flip;
+    vec3 c=cos(angle),s=sin(angle);
+    p.xy=mat2(c.z,s.z,-s.z,c.z)*p.xy;
+    p.yz=mat2(c.x,s.x,-s.x,c.x)*p.yz;
+    p.xz=mat2(c.y,-s.y,s.y,c.y)*p.xz;
+    return p;
+ }
+ void main(){
+   local=position*1000.;
+   vec3 p=local,n=normal;
+   if(abs(local.x)<1.55 && abs(local.y)>13.3 && abs(local.y)<15.25){
+     float f=clamp((local.z+3.7)/3.45,0.,1.);
+     p.y-=sign(p.y)*lock.z*f*f;
+   }
+   float c=cos(lock.x),s=sin(lock.x);
+   mat2 spin=mat2(c,s,-s,c);
+   p.xy=spin*p.xy;
+   n.xy=spin*n.xy;
+   p.z+=lock.y;
+   P=rotate(p);
+   N=rotate(n);
+   gl_Position=vec4((P.xy+offset)*scale,-P.z/60.,1.);
+ }`);
+ shader(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ in vec3 N,P,local;
+ uniform int material;
+ uniform bool assembled;
+ uniform int viewMode;
+ out vec4 color;
+ float shine(vec3 n,vec3 h,float gloss){
+   return pow(max(0.,dot(n,normalize(h))),gloss);
+ }
+ void main(){
+   vec3 n=normalize(N);
+   float key=max(0.,dot(n,normalize(vec3(-.52,.66,.85))));
+   float grad=clamp((P.y-.48*P.x)/40.,-.55,.55);
+   float rim=pow(1.-clamp(n.z,0.,1.),3.);
+   float spec=.25*shine(n,vec3(-.42,.49,1.),23.)+.43*shine(n,vec3(.85,.12,.62),40.)
+              +.20*shine(n,vec3(-.85,-.12,.62),48.);
+   vec3 metal=vec3(.83,.885,.98)*(.43+.59*key+.18*grad+.18*rim)+spec;
+   if(material==0){
+     metal*=.87;
+     if(assembled && max(abs(local.x),abs(local.y))<12. && local.z>-4.)metal*=.07;
+   }
+   if(material==2){
+     float line=(local.y-1.8-.65*local.x+4.*n.x+3.*n.y)/1.65;
+     metal=vec3(.19,.275,.435)+vec3(.49,.51,.51)*exp(-line*line)+spec+.28*grad;
+   }else if(material==3)metal*=.66;
+   else if(material==4)metal=metal*.8+.16;
+   else if(material==1 && distance(local.xy,vec2(0.,-8.4328))<.91 && local.z<4.35)metal*=.20;
+   float z=local.z+4.5;
+   vec3 amber=vec3(1.,.66,.22)*(.72+.38*key);
+   vec3 blue=vec3(.25,.72,1.)*(.74+.38*key);
+   if(viewMode==3 || viewMode==4){
+     if(material==0 && z>2.902){
+       metal=abs(local.x)<2.?blue:amber;
+     }
+     if(material==1 && z<5.07 && min(abs(local.x),abs(local.y))>9.3 && max(abs(local.x),abs(local.y))<15.7 && length(local.xy)>17.68 && length(local.xy)<18.70 && z>2.91)metal=amber;
+     if(material==1 && z<5.08 && abs(local.x)<3.6 && abs(local.y)>14.81 && abs(local.y)<15.15)metal=blue;
+   }
+   if(material==0 && z>.05 && z<.21 && length(local.xy)<14.25)metal*=.56;
+   if(local.y< -16.26 && local.y> -16.52 && abs(local.x)<3.53 && z<4.12 && z>1.78){
+     if(abs(local.x)<.27 || local.x< -2.24)metal=viewMode==4?amber:metal*.45;
+   }
+   color=vec4(metal,1.);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const u=Object.fromEntries(['angle','scale','offset','flip','material','assembled','lock','viewMode'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ const data=Uint8Array.from(atob('/*BUFFER*/'),c=>c.charCodeAt(0));
+ const info=/*MESHES*/[];
+ function upload(target){
+   const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);
+ }
+ upload(gl.ARRAY_BUFFER);upload(gl.ELEMENT_ARRAY_BUFFER);
+ gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+ let mode=0,pitch,yaw,roll,zoom,drag,frame=0,phase=0,opening=false;
+ function draw(){
+   const w=canvas.width,h=canvas.height;
+   const split=mode===3, wide=w>=h;
+   const span=split?Math.max(46/Math.min(w,h),84/Math.max(w,h)):(mode===1?49:mode===4?52:44)/Math.min(w,h);
+   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.uniform2f(u.scale,2*zoom/(w*span),2*zoom/(h*span));
+   gl.uniform3f(u.angle,pitch,yaw,roll);
+   gl.uniform1i(u.assembled,mode<3?1:0);
+   gl.uniform1i(u.viewMode,mode);
+   const seating=clamp(phase/.46),progress=clamp((phase-.52)/.48);
+   const spin=(progress-1)*Math.PI/18,lift=(1-seating)*12;
+   const k=Math.min(49,Math.floor(progress*50));
+   const flex=travel[k]+(travel[k+1]-travel[k])*(progress*50-k);
+   if(mode===4){
+     slider.value=Math.round(phase*100);
+     tip.textContent=opening?
+       (phase>.52?'逆时针回转 '+((1-progress)*10).toFixed(1)+'° / 10°':
+        phase>.46?'短线回到三角标记，向上取下后盖':phase>.001?'向上取下后盖，保持前壳平放':'后盖已取下 · 换电池时保持前壳平放'):
+       phase<.46?'对准三角标记和宽槽，后盖向下放平':phase<.52?
+       '四个锁耳已入槽，准备顺时针旋转':phase<.999?
+       '背面朝上 · 顺时针旋转 '+(progress*10).toFixed(1)+'° / 10°':'两条短线对齐 · 后盖已锁定';
+   }
+   info.forEach(([name,pos,norm,idx,count],i)=>{
+     const base=name==='Base',off=split?(base?-20:20):0;
+     gl.uniform2f(u.offset,wide?off:0,wide?0:-off);
+     if(mode===4)gl.uniform3f(u.lock,base?spin:0,base?-lift/2:lift/2,base?flex:0);
+     else gl.uniform3f(u.lock,0,0,0);
+     gl.uniform1f(u.flip,split&&!base?-1:1);
+     gl.uniform1i(u.material,i);
+     gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,pos);
+     gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,norm);
+     gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,idx);
+   });
+ }
+ function preset(i){
+   cancelAnimationFrame(frame);
+   mode=i;zoom=1;phase=0;opening=false;demo.hidden=i!==4;
+   [pitch,yaw,roll]=[[-.13,0,0],[-.77,.07,-.52],[0,Math.PI,0],[-.42,0,0],[.97,Math.PI,0]][i];
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+   tip.textContent=i===3?'后盖与前壳内侧 · 橙色为锁耳和滑槽，蓝色为定位片和凹槽':'拖动旋转 · 滚轮缩放 · 双击复位';
+   draw();
+ }
+ function animate(close){
+   opening=!close;
+   cancelAnimationFrame(frame);
+   if((close&&phase>.999)||(!close&&phase<.001))phase=close?0:1;
+   const a=phase,b=close?1:0,start=performance.now(),duration=4100*Math.abs(b-a);
+   function tick(now){
+     const t=clamp((now-start)/duration);
+     phase=a+(b-a)*ease(t);draw();
+     if(t<1)frame=requestAnimationFrame(tick);
+   }
+   frame=requestAnimationFrame(tick);
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>{
+   preset(i);
+   if(i===4&&!matchMedia('(prefers-reduced-motion: reduce)').matches)animate(true);
+ });
+ document.querySelector('#play').onclick=()=>animate(true);
+ document.querySelector('#unlock').onclick=()=>animate(false);
+ slider.oninput=()=>{cancelAnimationFrame(frame);const value=Number(slider.value)/100;opening=value<phase;phase=value;draw()};
+ function magnify(factor){zoom=Math.max(.55,Math.min(3,zoom*factor));draw()}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e};
+ canvas.onpointermove=e=>{
+   if(!drag||drag.pointerId!==e.pointerId)return;
+   yaw+=(e.clientX-drag.clientX)*.012;pitch+=(e.clientY-drag.clientY)*.012;
+   drag=e;draw();
+ };
+ canvas.onlostpointercapture=()=>{drag=null};
+ canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))};
+ canvas.ondblclick=()=>preset(mode);
+ canvas.onkeydown=e=>{
+   switch(e.key){
+     case 'ArrowLeft':yaw-=.12;break;
+     case 'ArrowRight':yaw+=.12;break;
+     case 'ArrowUp':pitch-=.12;break;
+     case 'ArrowDown':pitch+=.12;break;
+     case '+':case '=':magnify(1.1);break;
+     case '-':magnify(1/1.1);break;
+     case 'Home':preset(mode);break;
+     default:return;
+   }
+   e.preventDefault();draw();
+ };
+ if(location.hash==="#lock")buttons[4].click();else preset(0);
+ new ResizeObserver(()=>{
+   const ratio=Math.min(devicePixelRatio,2);
+   canvas.width=Math.max(1,Math.round(canvas.clientWidth*ratio));
+   canvas.height=Math.max(1,Math.round(canvas.clientHeight*ratio));draw();
+ }).observe(canvas);
+}
+try{start()}catch(error){
+ console.error(error);canvas.hidden=true;
+ const fallback=document.querySelector('#fallback');
+ fallback.hidden=false;
+ buttons.slice(2).forEach(b=>b.hidden=true);
+ buttons.slice(0,2).forEach((b,i)=>b.onclick=()=>{
+   fallback.src=i?'output/HuangTag_angle.png':'output/HuangTag_front.png';
+   buttons.slice(0,2).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));
+ });
+ buttons[0].click();tip.textContent='静态预览 · 请在支持 WebGL 2 的浏览器中旋转模型';
+}
+</script></html>

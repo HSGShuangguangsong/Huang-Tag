@@ -141,13 +141,14 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 </figure>
 <article>
 <h2>发声的是 PZ1 压电蜂鸣片</h2>
-<p>准备 <b>Ø15 mm、厚度不超过 0.40 mm、约 4 kHz 的两线无源压电片</b>。它使用上盖的音腔。购买前确认外径公差、引线与焊点厚度。</p>
-<div class="info">单独备件，手工装配。仅下单 SMT 贴片，拿到的板子不会自带这块振膜。</div>
+<p>选 <b>Ø15 mm 两线无源压电片</b>，片体厚度不超过 0.40 mm。打样可询 <a href="https://www.piezoelements.com/Content/upload/pdf/202114239/Piezoelectric-Element.pdf?rnd=84" target="_blank" rel="noopener">PZT 的 FT-15T-4.5A1</a>，要求预焊两根细绝缘线。</p>
+<div class="info"><b>上盖手装件，SMT 不含这块振膜。</b>先试装再固定，不能硬压。按该型号最大外径计算，打印模型最窄处每侧仅余约 0.13 mm，实际打印还会有误差。</div>
 <ol>
 <li>全程断电。用上盖内的 Ø15.4 mm 圆槽定位，陶瓷与引线面朝向 PCB。仅沿外缘少量固定，保持振膜中央与出音孔畅通。</li>
 <li>细绝缘线从右上方槽引出。按供方极性，<b>正线接 L2 左侧 PZ+</b>，<b>负线接 D1 下方 PZ−</b>。两线分别对应 PZ1 的 1、2 脚。检查无短路，导线避开外壳卡扣和天线。</li>
 <li>断开所有外部电源后，把 CR2032 从弹片开口平推到中间。<b>有“+”和字样的一面朝外、贴金属弹片</b>，负面贴 PCB 中央圆盘。装电池后再合壳。</li>
 </ol>
+<details><summary>样片参数和试听方法</summary><p>上述 PZT 型号的片体厚 0.16 ± 0.03 mm，谐振频率为 4.5 ± 0.5 kHz。工程的 0.40 mm 是预留厚度，焊点、胶和引线还需单独试合。按供方标记接线，核对驱动峰峰值不超过该型号的 30 V 上限。合壳后从默认 4000 Hz 开始，在手机上比较 4500 Hz 和附近几个频率，选最清晰的一档。</p></details>
 <details><summary>核对元器件和尺寸</summary><p>板 29 × 29 × 0.8 mm，外壳标称 33.2 × 33.2 × 9.0 mm。BT1 是 MY-2032-16。驱动使用 L2 100 µH（C42427990）、AO3400A 和 D1 22 V（C2891786），电源 L1 10 µH（C281107）。核对实装料号及首件波形后再批量生产。旧的 J1、J2 是同一对焊盘。</p></details>
 <div class="links"><a class="cta" href="#ring">测试手机响铃 →</a></div>
 </article>
@@ -161,15 +162,15 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 </figure>
 <article>
 <h2>靠近标签，点一次就响</h2>
-<p>安装 <b>Huang-Tag 2.4-OTA</b>。手机与标签通过蓝牙直接通信，响铃不需要连网。</p>
+<p>安装 <b>Huang-Tag 2.4-LiquidGlass-H</b>。手机与标签通过蓝牙直接通信，响铃不需要连网。</p>
 <ol>
-<li>打开蓝牙，允许“附近的设备”。Android 8–11 还要授予定位权限并打开定位开关。关闭演示模式。</li>
-<li>找到带编号的真实标签，点 <em>一键响铃</em>。应用会连接该标签。板上的压电片发出三组三连音，约 3 秒内停声。只靠近不会自动响。</li>
+<li>打开蓝牙，允许“附近的设备”。Android 8–11 还要授予定位权限并打开定位开关。若列表为空，点“开始扫描”。</li>
+<li>找到带编号的真实标签，点 <em>一键响铃</em>。应用会连接该标签。上盖的 PZ1 压电片发出三组三连音，约 2.56 秒后停声。只靠近不会自动响。</li>
 <li>点 <em>停止响铃</em> 可提前结束。想听一声就点 <em>滴一声</em>。找物时可单独选择 <em>随距离加速</em>，距离由信号强度估算。</li>
 <li>装好上盖后，展开 <em>调节蜂鸣频率</em>。先试 4000 Hz，拖动滑块试听 2500–5500 Hz，松手后发声，手机按标签记住频率。</li>
 </ol>
-<div class="info">听不到声音时先查是否在演示模式，再检查电池、PZ1 两根线和出音孔。不要给压电焊盘直接接电池、USB 或普通扬声器。</div>
-<div class="links"><a class="cta" href="../../android/Huang-Tag-v2.4-OTA.apk" download>取手机 APK</a><a class="cta alt" href="#update">以后如何升级 →</a></div>
+<div class="info">听不到声音时，先确认标签编号、蓝牙连接和电量，再检查 PZ1 两根线和出音孔。不要给压电焊盘直接接电池、USB 或普通扬声器。</div>
+<div class="links"><a class="cta" href="../../Huang-Tag.apk" download>取手机 APK</a><a class="cta alt" href="#update">以后如何升级 →</a></div>
 </article>
 </section>
 <section id="update">
@@ -192,8 +193,8 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 <li>核对编号、旧版本和新版本，再点 <em>确认升级这枚标签</em>。留在这个页面，保持供电和蓝牙。短暂断开后，手机会自动寻找同一枚标签。</li>
 <li>看到读回的新版本才算完成。若传输中断，请保持供电，等待约 40 秒再重连核对。未确认新版本时，断电重上可回到原先已确认的程序。</li>
 </ol>
-<div class="info"><b>本地为 1.2。</b> 刷入 1.2 首烧文件后无需再刷同一版。默认云端最近核对为 1.1。已装 1.0 或 1.1 的本项目签名固件可以用本地包升级。</div>
-<details open><summary>同一 Wi-Fi 下从电脑下载</summary><p>在项目电脑运行 <code>code/android/一键开启WiFi更新服务.bat</code>，点“更改下载地址”，填窗口显示的、以 <code>/firmware.json</code> 结尾的地址。<code>update_manifest.json</code> 只用于手机应用更新。下载完成后关闭窗口。</p></details>
+<div class="info"><b>本地为 1.2。</b> 刷入 1.2 首烧文件后无需再刷同一版。如果线上版本较旧，装有本项目 1.0 或 1.1 签名固件的标签可选本地 BIN，或用下方的局域网方式升级。</div>
+<details open><summary>同一 Wi-Fi 下从电脑下载</summary><p>在装有 Python 3 的电脑运行 <code>code/android/一键开启WiFi更新服务.bat</code>。手机连接同一个可信 Wi-Fi，点“更改下载地址”，填窗口显示的、以 <code>/firmware.json</code> 结尾的地址。<code>update_manifest.json</code> 只用于手机应用更新。下载完成后关闭窗口。</p></details>
 <div class="links"><a class="cta" href="dist/ota/HuangTag_R11_1.2.bin" download>取签名固件 BIN</a><a class="cta alt" href="#usb">返回接线图</a></div>
 </article>
 </section>

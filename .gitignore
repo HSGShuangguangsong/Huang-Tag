@@ -9,7 +9,8 @@ code/android/HuangTagApp/.idea/
 
 # Temporary EDA / RISC-V toolchain / backup work directories
 PCB/.eda_work/
-PCB/HuangTag_backup/
+PCB/HuangTag_backup/*
+!PCB/HuangTag_backup/HuangTag_2026-12-26_2054_J1-J2.eprj2
 PCB/kicad/*-backups/
 PCB/kicad/*.kicad_pcb-bak
 PCB/kicad/*.kicad_sch-bak

@@ -2,7 +2,7 @@
 """Build the editable Huang-Tag and its manufacturing files from one routed model.
 
 Use board coordinates in mm (+Y north). The fabrication origin is the SW corner
-of the 29 mm bounding square. Do not change cad/dimensions.json in this script.
+of the 29 mm bounding square. Do not change 3D/source/dimensions.json in this script.
 """
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ from dataclasses import dataclass
 from shapely.geometry import LineString, Point, box
 
 HERE = Path(__file__).resolve().parent
-CAD = HERE.parent / 'cad'
-OUT = HERE / 'jlcpcb'
+CAD = HERE.parents[1] / '3D' / 'source'
+OUT = HERE.parent / 'jlcpcb'
 WORK = HERE / '.work'
 F, B = 'F.Cu', 'B.Cu'
 CLR = 0.15

@@ -353,7 +353,7 @@ private fun CosmicGlassHomeScreen(
     val needsAccess = !state.hasBlePermissions || !state.isBluetoothEnabled
     val tags = state.tags
 
-    HomeStage(art, season, effectsEnabled, header) { hardware, compact ->
+    HomeStage(art, season, effectsEnabled, header, empty = tags.isEmpty()) { hardware, compact ->
         if (tags.isEmpty()) {
             EmptyHero(
                 state = state,
@@ -446,6 +446,7 @@ private fun HomeStage(
     season: AppSeason,
     ambient: Boolean,
     header: @Composable () -> Unit,
+    empty: Boolean = false,
     content: @Composable (hardware: Dp, compact: Boolean) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -475,10 +476,19 @@ private fun HomeStage(
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = stage).padding(bottom = if (stage < 650.dp) 8.dp else 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = if (empty) Arrangement.Top else Arrangement.SpaceBetween,
                 ) {
                     Box(Modifier.fillMaxWidth().heightIn(min = stage * HeroClearance)) { header() }
-                    content(hardware, false)
+                    if (empty) {
+                        Box(
+                            Modifier.fillMaxWidth().heightIn(min = (stage * (1f - HeroClearance) - 24.dp).coerceAtLeast(220.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            content(hardware, false)
+                        }
+                    } else {
+                        content(hardware, false)
+                    }
                 }
             }
         }
@@ -547,6 +557,7 @@ private fun HomeHeader(
                         label = if (deviceCount > 0) "查看已连接的 $deviceCount 台设备" else "查看设备列表",
                         active = devicesOpen,
                         width = keyWidth,
+                        badgeCount = deviceCount,
                         onClick = onOpenDevices,
                     )
                 }
@@ -556,7 +567,14 @@ private fun HomeHeader(
 }
 
 @Composable
-private fun ToolKey(symbol: Symbol, label: String, active: Boolean, width: Dp, onClick: () -> Unit) {
+private fun ToolKey(
+    symbol: Symbol,
+    label: String,
+    active: Boolean,
+    width: Dp,
+    onClick: () -> Unit,
+    badgeCount: Int = 0,
+) {
     val p = LocalGlassPalette.current
     Box(
         Modifier.size(width, 44.dp).semantics {
@@ -581,6 +599,26 @@ private fun ToolKey(symbol: Symbol, label: String, active: Boolean, width: Dp, o
             color = iconTint,
             animate = active && symbol == Symbol.Scan,
         )
+        if (badgeCount > 0) {
+            val badgeBg = if (p.isLight) p.accent else p.positive
+            val badgeInk = if (p.isLight) Color.White else Color(0xFF071A12)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 5.dp, end = 2.dp)
+                    .size(width = if (badgeCount >= 10) 18.dp else 15.dp, height = 15.dp)
+                    .background(badgeBg, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (badgeCount > 99) "99" else badgeCount.toString(),
+                    color = badgeInk,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 10.sp,
+                )
+            }
+        }
         if (active && !view) {
             val dot = if (symbol == Symbol.Scan || symbol == Symbol.CloudUpdate) p.positive else p.accent
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(3.5.dp).background(dot, CircleShape))
@@ -1716,7 +1754,7 @@ private fun GlassVideoGuideDialog(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("Huang-Tag 使用说明视频", color = p.inkStrong, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Text("火柴人生活实操演示 · 装电池、蓝牙适配与响铃寻物", color = p.subtext, fontSize = 11.5.sp)
+                        Text("卡通火柴人趣味宣传片 · 装电池、蓝牙适配与响铃寻物", color = p.subtext, fontSize = 11.5.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         LiquidGlassIconButton(onClick = onRetry, size = 38.dp) {

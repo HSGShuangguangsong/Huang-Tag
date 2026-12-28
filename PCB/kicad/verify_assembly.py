@@ -16,12 +16,14 @@ def main():
     d = b.d
     # Run exactly the project's CAD source with its normal relative directory structure.
     isolated = WORK/'fit'
-    for path in [isolated/'cad'/'output',isolated/'hardware',CHECKS]:
+    source = isolated/'3D'/'source'
+    for path in [source, CHECKS]:
         path.mkdir(parents=True,exist_ok=True)
     code = 'generate_cad_and_pcb_sync.py'
-    shutil.copyfile(CAD/code,isolated/'cad'/code)
-    (isolated/'cad'/'dimensions.json').write_text(json.dumps(d,indent=2),encoding='utf-8')
-    result = subprocess.run([sys.executable,'-B','cad/'+code], cwd=isolated, stdout=subprocess.PIPE,
+    for module in (code, 'shell_model.py'):
+        shutil.copyfile(CAD/module, source/module)
+    (source/'dimensions.json').write_text(json.dumps(d,indent=2),encoding='utf-8')
+    result = subprocess.run([sys.executable,'-B',str(source/code)], cwd=isolated, stdout=subprocess.PIPE,
                             encoding='utf8', errors='replace',env={**os.environ,'PYTHONIOENCODING':'utf-8'})
     report = result.stdout.replace(str(isolated),'<fit>')
     print(report)
@@ -59,7 +61,7 @@ def main():
     print(json.dumps({k:v for k,v in extra.items() if k.startswith(('min_','nominal'))},indent=2))
     (CHECKS/'fit.json').write_text(json.dumps(extra,indent=2)+'\n',encoding='utf8')
     (CHECKS/'cad_sync.txt').write_text(report.split('Generated STLs')[0].strip()+'\n',encoding='utf8')
-    shutil.copyfile(isolated/'cad'/'output'/'assembly_preview.png',CHECKS/'assembly_preview.png')
+    shutil.copyfile(isolated/'3D'/'output'/'assembly_preview.png',CHECKS/'assembly_preview.png')
 
 if __name__ == '__main__':
     main()

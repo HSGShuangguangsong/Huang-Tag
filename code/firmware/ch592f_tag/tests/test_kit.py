@@ -20,6 +20,7 @@ def main():
         raise RuntimeError("tests require assertions")
     ver = json.loads((ROOT / 'dist/ota/firmware.json').read_bytes())['versionName']
     bundle = ROOT / 'dist' / ('HuangTag_R11_Starter_' + ver + '.zip')
+    (ROOT / ".build").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / ".build", prefix="kit-") as folder:
         # Only unpack an archive that matches the known allowlist, including the server executable.
         work = Path(folder) / 'HuangTag'
@@ -34,9 +35,17 @@ def main():
             assert set(z.namelist()) == {'HuangTag/' + n for n in names}
             assert all('..' not in n and '\\' not in n and ':' not in n for n in z.namelist())
             z.extractall(folder)
+        unchecked = names - {'SHA256SUMS.txt'}
         for line in (work/'SHA256SUMS.txt').read_text('utf-8').splitlines():
-            digest, name = line.split('  ',1)
+            digest, name = line.split('  ', 1)
+            assert name in unchecked
+            unchecked.remove(name)
             assert hashlib.sha256((work/name).read_bytes()).hexdigest() == digest
+        assert not unchecked
+        assert (work/'ota/firmware.json').read_bytes() == (ROOT/'dist/ota/firmware.json').read_bytes()
+        assert (work/'ota'/meta['url']).read_bytes() == (ROOT/'dist/ota'/meta['url']).read_bytes()
+        assert (work/appmeta['apkUrl']).read_bytes() == (ROOT.parents[1]/'android'/appmeta['apkUrl']).read_bytes()
+        assert json.loads((work/'update_manifest.json').read_bytes()) == appmeta
         assert (work/hexname).read_bytes() == (ROOT/'dist'/hexname).read_bytes()
         assert b'%~dp0tools\\serve.py' in (work/'一键开启WiFi更新服务.bat').read_bytes()
         script = (ROOT/'tools/serve.py').read_text('utf-8')
@@ -69,7 +78,8 @@ def main():
                     command = os.environ.get('HT_GRADLE', 'gradlew.bat' if os.name=='nt' else './gradlew')
                     project = ROOT.parents[1] / 'android' / 'HuangTagApp'
                     subprocess.run([command,'--offline','--no-daemon','--max-workers=3',
-                                    ':app:testDebugUnitTest','--tests','*FirmwareTest.downloadSignedPackageAndRejectTamperOversizeAndRedirect'],
+                                    ':app:testDebugUnitTest','--tests','*FirmwareTest.downloadSignedPackageAndRejectTamperOversizeAndRedirect',
+                                    '--tests','*FirmwareTest.androidToCompiledBootloader'],
                                    env=env, cwd=project, check=True)
             finally:
                 srv.shutdown()

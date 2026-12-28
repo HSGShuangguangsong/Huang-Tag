@@ -42,7 +42,7 @@ def kit():
         check(a.testzip() is None, 'Damaged APK')
         check(a.read('res/raw/huang_tag_signer.der') == (ROOT/'signer.der').read_bytes(), 'APK public key')
     guide = (ROOT/'烧录接线与使用.html').read_text('utf-8')
-    guide = guide.replace('href="dist/', 'href="').replace('href="../../android/', 'href="')
+    guide = guide.replace('href="dist/', 'href="').replace('href="../../Huang-Tag.apk"', f'href="{appname}"')
     guide = guide.replace('code/android/一键开启WiFi更新服务.bat', '一键开启WiFi更新服务.bat')
     batch = (APP/'一键开启WiFi更新服务.bat').read_bytes().replace(
         b'%~dp0..\\firmware\\ch592f_tag\\tools\\serve.py', b'%~dp0tools\\serve.py')
@@ -77,6 +77,13 @@ def kit():
         for path, data in files.items():
             check(z.read('HuangTag/'+path) == data, 'Archive mismatch')
     temp.replace(output)
+    # Keep the local installer in sync with the checksum-verified update payload.
+    installer = APP.parent / 'Huang-Tag.apk'
+    if not installer.exists() or installer.read_bytes() != files[appname]:
+        staging = installer.with_suffix('.apk.pending')
+        with staging.open('xb') as stream:
+            stream.write(files[appname])
+        staging.replace(installer)
     print(output.name, output.stat().st_size, sha(output.read_bytes()))
 
 if __name__ == '__main__':

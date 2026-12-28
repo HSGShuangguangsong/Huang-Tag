@@ -1,6 +1,6 @@
 # Huang-Tag R1.1 嘉立创制板与贴片
 
-**先下首板。** 制板上传 [HuangTag_Gerber.zip](HuangTag_Gerber.zip)。这是 29 mm 单板数据。不要把 KiCad 工程压缩包、坐标表或图片混入 Gerber。先看 [正反面与透视图](gerber_preview.png) 和 [装配复核图](../verification/assembly_preview.png)。
+**先下首板。** 制板上传 [HuangTag_Gerber.zip](HuangTag_Gerber.zip)。这是 29 mm 单板数据。不要把 KiCad 工程压缩包、坐标表或图片混入 Gerber。先看 [正反面与透视图](gerber_preview.png) 和 [装配复核图](../kicad/verification/assembly_preview.png)。
 
 ## 文件配对
 
@@ -9,11 +9,13 @@
 | 顶面贴片，13 颗 | [BOM_JLCPCB.csv](BOM_JLCPCB.csv) | [CPL_JLCPCB.csv](CPL_JLCPCB.csv) | 手焊背面 BT1 的两翼 |
 | 双面贴片，14 颗 | [BOM_JLCPCB_BothSides.csv](BOM_JLCPCB_BothSides.csv) | [CPL_JLCPCB_BothSides.csv](CPL_JLCPCB_BothSides.csv) | 核实背面夹具、吸取与方向 |
 
-两方案都要另备 CR2032 和带引线的 Ø15 × 0.4 mm 压电片。C1、C2 共用一行料号，数量按位号计。J1、J2 是 PZ+、PZ− 引线焊盘，TP1–TP5 是测试点，NT1 是印制天线的一部分，都不采购、不贴片。BT1 中央的 Ø13 mm 接触盘属于 PCB。
+**两种 SMT 方案都要另备 CR2032 和 PZ1。** 在 `PCB` 目录的 [嘉立创EDA 专业版工程](../HuangTag.eprj2) 搜索 PZ1。它安装在上盖，靠两根引线连接板上 PZ+ 和 PZ−。KiCad 里这两个焊盘分别叫 J1 和 J2。它们与 TP1–TP5 测试点、印制天线部件 NT1 都无需贴片。BT1 中央的 Ø13 mm 接触盘属于 PCB，C1、C2 共用一行料号，数量按位号计。
+
+PZ1 要用 Ø15 mm 的无源压电片，片体厚度上限 0.40 mm。打样可询 [PZT Electronic Ceramic 的 FT-15T-4.5A1](https://www.piezoelements.com/Content/upload/pdf/202114239/Piezoelectric-Element.pdf?rnd=84) 并要求预焊两根细绝缘线。实际采购前核对厂家、极性和焊点高度。见 [接线和试装图](../../code/firmware/ch592f_tag/烧录接线与使用.html#speaker)。
 
 ## 下单前先核对三颗料
 
-这里的两份生产 BOM 已按器件参数和封装修正两项。上级目录的 `bom.csv` 保留原始输入，**请勿用它导入贴片系统**。
+这里的两份生产 BOM 已按器件参数和封装修正两项。`../kicad/bom.csv` 保留原始输入，**请勿用它导入贴片系统**。
 
 | 位号 | 数据核对 | 生产表选型 |
 |---|---|---|
@@ -44,7 +46,7 @@
 
 ## 贴片预览的方向与坐标
 
-原点为板外接方框左下角。单位 mm，X 向右、Y 向上，CPL = 以板心为原点的 CAD 坐标各加 14.5。两面坐标均从顶面投影。角度按[嘉立创坐标文件规则](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly)逆时针为正。已和 KiCad 导出的 [positions.csv](../verification/positions.csv) 逐项核对。不同物料库的[零度方向可能不同](https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2)，线上预览以实际焊脚覆盖和极性为准。
+原点为板外接方框左下角。单位 mm，X 向右、Y 向上，CPL = 以板心为原点的 CAD 坐标各加 14.5。两面坐标均从顶面投影。角度按[嘉立创坐标文件规则](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly)逆时针为正。已和 KiCad 导出的 [positions.csv](../kicad/verification/positions.csv) 逐项核对。不同物料库的[零度方向可能不同](https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2)，线上预览以实际焊脚覆盖和极性为准。
 
 | 位号 | X / Y | 角度 | 预览中必须看到 |
 |---|---|---|---|
@@ -60,7 +62,7 @@
 ## 收板与试装
 
 - 裸板先查电源无短路，U1.3 与 U1.22 直通，U1.29 连中央负极和 TP_GND。未装 C6 时天线侧对地直通，芯片侧与天线侧应断开。C6 贴 0 Ω 后，ANT 对地测到直流通路符合倒 F 结构。
-- **禁止 5 V 接 TP_3V3。** 它直连电池正极，无充电保护或稳压器。外供测试先取出一次电池。使用限流 3.0 V 电源、共地，上电前按需将 BOOT 拉低。TP_UDM 接 USB D−，TP_UDP 接 USB D+，断开 USB VBUS。背面朝眼睛、天线向上，左列从上至下是 UDM、UDP、BOOT，右列为 3V3、GND。
+- **禁止 5 V 接 TP_3V3。** 它直连电池正极，无充电保护或稳压器。外供测试先取出一次电池。USB 首烧时使用限流稳压 3.3 V 电源、共地，先在断电状态下将 BOOT 暂接 GND。TP_UDM 接 USB D−，TP_UDP 接 USB D+，断开 USB VBUS。背面朝眼睛、天线向上，左列从上至下是 UDM、UDP、BOOT，右列为 3V3、GND。
 - 中央 Ø13 mm 盘保持平整无锡，CR2032 正极朝外接扣片。先检查扣片无翘起，再试装底盖。CAD 按 3.9 mm 高度留 0.10 mm 间隙，若扣片达到 3.95 mm，未计焊料时只剩 0.05 mm。用首件核对实际打印收缩、板厚、扣片和焊点高度。
 - 压电片装在上盖，细线从音腔导线槽引出后焊到 J1/PZ+ 与 J2/PZ−。保持 Ø17 mm 音腔投影无凸起元件和锡堆，避开定位筋。装电池、闭壳后测试 32 MHz 启振、USB、待机电流、蜂鸣负载与 2.4 GHz 天线匹配。天线为打样几何，尚未做装机阻抗或射频性能实测。
-- 需要编辑时参考[工程和导入说明](../README.md)。要复查软件结果，可看 [KiCad DRC](../verification/drc.rpt)、[ERC](../verification/erc.rpt)、[Gerber 回读](../verification/fabrication.json)和[装配间隙](../verification/fit.json)。
+- 要用 KiCad 编辑时参考[工程和导入说明](../kicad/README.md)。要复查软件结果，可看 [KiCad DRC](../kicad/verification/drc.rpt)、[ERC](../kicad/verification/erc.rpt)、[Gerber 回读](../kicad/verification/fabrication.json)和[装配间隙](../kicad/verification/fit.json)。
