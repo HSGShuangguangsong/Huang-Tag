@@ -53,7 +53,7 @@ def main():
     layers,_=parse(OUT/'HuangTag_Gerber.zip')
     fig=plt.figure(figsize=(15,10),dpi=185,facecolor='#f4f7f8')
     main=panel(fig,[0,0,1,1],0,150,0,100)
-    label(main,6,94,'HUANG-TAG   /   R1.2B',14,TEAL,True)
+    label(main,6,94,'HUANG-TAG   /   R1.2C',14,TEAL,True)
     label(main,6,87.6,'蜂鸣片怎么接到主板上',29,INK,True)
     label(main,144,93.5,'PZ1   /   FUET    FT-15T-6.0A1-26',17,INK,True,'right')
     label(main,144,87.8,'立创商城  C56374388     ·     直径 15 mm     ·     带线款',14,MUTED,False,'right')
@@ -111,7 +111,7 @@ def main():
         check((x,y)==b.pads['PZ1.'+str(idx)].pos,'Lead mark')
         rounded(board,(x-.86,y-.86),1.72,1.72,GOLD,.14,WHITE,z=10,lw=1.25)
         board.add_patch(Circle((x,y),.28,fc=color,ec='none',zorder=11))
-        cx,cy=((6.85,3.04) if idx==1 else (12.36,-5.5))
+        cx,cy=((7.45,3.65) if idx==1 else (12.36,-5.5))
         label(board,cx,cy,('PZ+' if idx==1 else 'PZ−'),11.5,WHITE,True,'center')
     label(main,39.6,15.65,'俯视透视图   ·   引线位于圆片与主板之间',12,MUTED,False,'center')
     for y,c,pin,desc in ((67.9,RED,'红线    PZ1.1    /    PZ+','来自陶瓷面银电极，接 L2 左侧方盘。'),

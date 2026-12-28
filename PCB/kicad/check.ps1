@@ -31,6 +31,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'KiCad ERC failed' }
     python -B verify_fabrication.py
     if ($LASTEXITCODE -ne 0) { throw 'Production ZIP readback failed' }
+    python -B build_panel.py
+    if ($LASTEXITCODE -ne 0) { throw 'Panel CAM verification failed' }
     python -B check_selection.py
     if ($LASTEXITCODE -ne 0) { throw 'LCSC selection failed' }
     python -B -m unittest -v test_fabrication test_selection

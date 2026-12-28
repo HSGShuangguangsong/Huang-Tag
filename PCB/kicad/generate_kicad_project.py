@@ -6,7 +6,7 @@ pad centres in local coordinates, but stores their angles in board coordinates.
 import json
 from collections import defaultdict
 
-from generate_kicad_and_jlcpcb import HERE, F, B, uid, rotate, edges, PARTS, check
+from generate_kicad_and_jlcpcb import HERE, F, B, uid, rotate, edges, ground_contour, PARTS, check
 
 PROJECT = 'huang_tag'
 ROOT_ID = uid('sheet')
@@ -50,7 +50,7 @@ def sourcing(b,ref,y):
     # Both files carry the manufacturer's full orderable part number.
     p = b.selection.get(ref)
     if not p:
-        return []
+        return [('Assembly','DNP - NO STENCIL',y)] if ref in ('C10','C11') else []
     fields = [('Manufacturer',p['vendor'],y),('MPN',p['mpn'],y),('LCSC URL',p['product_url'],y),
               ('Datasheet',p['specification'],y),('Assembly',p['mount'],y)]
     if ref=='PZ1':
@@ -80,7 +80,7 @@ def footprint(b, part, library=False):
     if not library:
         lines.append(f'(path "/{uid("symbol/"+ref)}")')
         lines.append('(sheetname "Root") (sheetfile "huang_tag.kicad_sch")')
-    lines.append('(attr smd'+(' exclude_from_pos_files exclude_from_bom' if not part.code else (' exclude_from_pos_files' if not part.smt else ''))+')')
+    lines.append('(attr smd'+(' dnp' if ref in ('C10','C11') else '')+(' exclude_from_pos_files exclude_from_bom' if not part.code else (' exclude_from_pos_files' if not part.smt else ''))+')')
     if ref in PARTS and ref!='BT1':
         body = b.d['components_top'][PARTS[ref][0]]
         w,h = body['w'],body['h']
@@ -148,21 +148,24 @@ def silk():
         lines.append(f'(gr_line (start {pt(p)}) (end {pt(q)}) (stroke (width 0.18) (type solid)) '
                      f'(layer "F.SilkS") (uuid "{uid(str(p))}"))')
     label('F','HUANG-TAG',0,-4.5,1.45)
-    label('F','CH592F   /   R1.2B',0,-6.6,.78)
+    label('F','CH592F   /   R1.2C',0,-6.6,.78)
     label('F','PZ1   C56374388',0,-8.4,.74)
-    label('F','U1',-1.87,1.70)
-    mark(-2.65,6.96,.18)
+    label('F','U1',-3.54,1.78)
+    mark(-5.02,7.36,.18)
     label('F','PZ+',6.40,-.37,.76)
     label('F','PZ-',11.94,-5.92,.76)
     for idx,y in zip((1,2,7,8),(2.0,.5,-1.,-2.5)):
-        label('F','C'+str(idx),-13.00,y,.72,.62)
-    label('F','C3',-6.85,4.2,.72)
-    label('F','C4',4.88,8.44,.70)
-    label('F','C5',-3.48,2.73,.70,.62)
-    label('F','C6',2.06,8.44,.70)
-    label('F','L1',-4.38,6.96,.72)
-    label('F','Y1',7.51,5.00,.75)
-    mark(5.00,7.13,.14)
+        label('F','C'+str(idx),-12.72 if y<0 else -13.00,y,.72,.62)
+    label('F','C3',-9.53,5.25,.72)
+    label('F','C4',.54,4.96,.70,.60)
+    label('F','C5',-6.18,2.73,.70,.62)
+    label('F','C6',2.30,5.04,.70,.6)
+    label('F','C9',.04,8.48,.70,.60)
+    label('F','C10',2.18,8.48,.70,.6)
+    label('F','C11',4.60,8.48,.70,.6)
+    label('F','L1',-6.52,6.96,.72)
+    label('F','Y1',7.70,4.54,.75)
+    mark(4.15,6.70,.14)
     label('F','L2',10.2,3.88,.8)
     label('F','R1',6.7,-1.57,.73)
     label('F','Q1',11.70,-4.60,.74)
@@ -170,20 +173,20 @@ def silk():
     label('F','D1',10.45,-9.10,.78)
     bar((11.41,-6.85),(11.41,-8.45))
     label('F','K',11.98,-9.06,.76)
-    for x,y,txt in [(-9.29,5.80,'3V3'),(-9.29,3.80,'GND'),(9.26,6.20,'UDM'),
+    for x,y,txt in [(-9.64,5.42,'3V3'),(-9.12,3.28,'GND'),(9.26,6.20,'UDM'),
                     (9.26,4.20,'UDP'),(9.0,2.20,'BOOT')]:
         label('B',txt,x,y,.82)
-    label('B','NO 5V!',-4.75,5.38,1.00)
-    label('B','-',0,4.43,1.45)
+    label('B','NO 5V!',-4.24,8.36,.96)
+    label('B','-',.05,5.60,1.45)
     label('B','+',-10.55,.54,1.24)
     label('B','+',11.40,.22,1.24)
     label('B','CR2032    + OUT',0,-11.12,1.00)
-    label('B','HUANG-TAG   /   R1.2B',0,-12.98,.72)
+    label('B','HUANG-TAG   /   R1.2C',0,-12.98,.72)
     return lines
 
 def capacitor_fields(ref,y):
-    voltage={'C1':6.3,'C2':6.3,'C7':6.3,'C8':6.3,'C3':10,'C4':25,'C5':25}.get(ref)
-    return [('Dielectric','X5R',y),('Rated voltage',f'{voltage}V',y)] if voltage else []
+    voltage={'C1':6.3,'C2':6.3,'C7':6.3,'C8':6.3,'C3':10,'C4':25,'C5':25,'C9':16}.get(ref)
+    return [('Dielectric','X7R' if ref=='C9' else 'X5R',y),('Rated voltage',f'{voltage}V',y)] if voltage else []
 
 
 def layout(b):
@@ -192,7 +195,7 @@ def layout(b):
         b.numbers.setdefault(pc_net(p),len(b.numbers))
     lines=['(kicad_pcb (version 20240108) (generator "huang_tag")',
            f'(general (thickness {b.d["pcb"]["thickness"]})) (paper "A4")',
-           '(title_block (title "Huang-Tag  |  BLE locator") (rev "1.2B"))',
+           '(title_block (title "Huang-Tag  |  BLE locator") (rev "1.2C"))',
            f'''(layers (0 "F.Cu" signal) (31 "B.Cu" signal)
              (34 "B.Paste" user) (35 "F.Paste" user)
              (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen")
@@ -218,6 +221,7 @@ def layout(b):
     for i,v in enumerate(b.vias):
         lines.append(f'(via (at {pt(v.pos)}) (size {v.diameter}) (drill {v.drill}) '
                      f'(layers "F.Cu" "B.Cu") (net {b.numbers[v.net]}) (uuid "{uid("via/"+str(i))}"))')
+    plane='(polygon (pts '+' '.join(f'(xy {pt(pair)})' for pair in ground_contour(b.d))+'))'
     def polygon(top,bottom):
         return f'(polygon (pts (xy 85 {100-top}) (xy 115 {100-top}) (xy 115 {100-bottom}) (xy 85 {100-bottom})))'
     for side in (F,B):
@@ -225,7 +229,7 @@ def layout(b):
          (uuid "{uid("pour/"+side)}") (name "Return plane {side}") (hatch edge 0.5)
          (connect_pads yes (clearance 0.20)) (min_thickness 0.20)
          (fill yes (thermal_gap 0.25) (thermal_bridge_width 0.3) (island_removal_mode 0))
-         {polygon(7.72,-15)})''')
+         {plane})''')
         # Front permits the three antenna sections. Any additional copper is rejected on readback.
         tracks = 'allowed' if side==F else 'not_allowed'
         lines.append(f'''(zone (net 0) (net_name "") (layer "{side}") (uuid "{uid("keepout/"+side)}")
@@ -243,7 +247,7 @@ U1_NAMES = ('PA11/X32KO PA10/X32KI VDCID VSW VIO33 PA8 PA9 PB15 PB14 PB13 PB12 '
 def symbol_spec(ref):
     """Name, pin list, graphics and reference height."""
     kind = {'U1':'CH592F','Y1':'Quartz4','Q1':'NMOS','D1':'Zener','BT1':'Cell_Clip',
-            'NT1':'IFA_Short'}.get(ref,ref.rstrip('0123456789'))
+            'NT1':'IFA_Short','C6':'RF_Jumper'}.get(ref,ref.rstrip('0123456789'))
     pins,graphics=[],[]
     stroke='(stroke (width 0.254) (type default)) (fill (type none))'
     def path(*vertices):
@@ -354,14 +358,15 @@ def symbol_library(ref, embedded):
 
 # Locations in units of 1.27 mm. Every electrical pin lands on the schematic grid.
 LOC = {'U1':(49,59),'BT1':(124,28),'L1':(124,50),'C1':(161,28),'C2':(197,28),'C7':(197,39),'C8':(124,40),
-       'C3':(161,50),'C4':(197,50),'C5':(161,39),'Y1':(124,74),'C6':(161,73),
-       'NT1':(197,73),'L2':(124,101),'Q1':(161,101),'D1':(197,101),'R1':(124,114),
+       'C3':(152,50),'C4':(180,50),'C5':(161,39),'C9':(208,50),'Y1':(124,74),'C6':(161,70),
+       'C10':(161,81),'C11':(197,81),
+       'NT1':(197,70),'L2':(124,101),'Q1':(161,101),'D1':(197,101),'R1':(124,114),
        'PZ1':(178,114),'TP1':(25,120),'TP2':(48,120),
        'TP3':(72,120),'TP4':(25,133),'TP5':(48,133)}
 
 def schematic(b, refs):
     lines = ['(kicad_sch (version 20231120) (generator "huang_tag")',f'(uuid "{ROOT_ID}") (paper "A4")',
-             '(title_block (title "Huang-Tag   /   BLE locator") (rev "1.2B") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))',
+             '(title_block (title "Huang-Tag   /   BLE locator") (rev "1.2C") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))',
              '(lib_symbols', *[symbol_library(r,True) for r in refs],')']
     def text(s,x,y,h=1.5):
         lines.append(f'(text "{s}" (exclude_from_sim no) (at {x} {y} 0) '
@@ -376,7 +381,7 @@ def schematic(b, refs):
         line(x,y+3,end)
     text('BATTERY ONLY   /   NO 5 V',16,184,1.7)
     text('Pull BOOT low before power-up. Remove the coin cell for external power.',16,189,1.08)
-    text('C6 = 0R. NT1 is the intentional DC short of the printed antenna.',128,107,1.32)
+    text('C6 = 0R   /   C10, C11 = DNP   /   NT1 = IFA short   /   Y1 = 32 MHz, CL 12 pF, ESR <= 30 ohm',128,110,1.16)
     text('PZ1   FUET FT-15T-6.0A1-26   /   C56374388   /   RED 1 (+)   BLACK 2 (-)   /   HAND WIRE',128,155,1.24)
     text('6 kHz free disc    /    4 kHz drive, 4 us on    /    Check Vpp and installed SPL on first article.',128,159,1.20)
     text('EP = GND    /    4 x 0.30 mm vias     |     VDCID and VDCIA share VDC_BUS.',16,126,1.22)
@@ -385,8 +390,9 @@ def schematic(b, refs):
         x,y = [s*1.27 for s in LOC[ref]]
         kind,pins,_,h=symbol_spec(ref)
         bom = 'yes' if part.code else 'no'
+        dnp = 'yes' if ref in ('C10','C11') else 'no'
         lines.extend([f'(symbol (lib_id "HuangTag:{kind}") (at {pair(x,y)} 0) (unit 1)',
-                      f'(in_bom {bom}) (on_board yes) (dnp no) (uuid "{uid("symbol/"+ref)}")'])
+                      f'(in_bom {bom}) (on_board yes) (dnp {dnp}) (uuid "{uid("symbol/"+ref)}")'])
         for name,value,ty in [('Reference',ref,y-h),('Value',part.value,y+h if ref!='U1' else y-h-2.54),
                               ('Footprint','HuangTag:'+part.fp,y),('LCSC',part.code,y),*capacitor_fields(ref,y),*sourcing(b,ref,y)]:
             effects = FONT if name in ('Reference','Value') else '(effects (font (size 1 1)) hide)'

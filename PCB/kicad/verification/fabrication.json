@@ -1,37 +1,37 @@
 {
   "profile_max_error_mm": 0.000136,
-  "drill_count": 33,
+  "drill_count": 35,
   "drill_diameters_mm": {
-    "0.3": 31,
+    "0.3": 33,
     "0.35": 2
   },
   "ep_thermal_vias": 4,
   "F.Cu": {
-    "copper_mm2": 528.642,
+    "copper_mm2": 511.244,
     "edge_clearance_mm": 0.3005,
     "min_mask_web_mm": 0.15,
-    "mask_to_silk_mm": 0.16139,
-    "stencil_apertures": 68,
+    "mask_to_silk_mm": 0.245,
+    "stencil_apertures": 70,
     "RF_window_copper_mm2": 16.216
   },
   "B.Cu": {
-    "copper_mm2": 447.274,
+    "copper_mm2": 445.564,
     "edge_clearance_mm": 0.3005,
     "min_mask_web_mm": 0.75911,
-    "mask_to_silk_mm": 0.51381,
+    "mask_to_silk_mm": 0.28945,
     "stencil_apertures": 2,
     "RF_window_copper_mm2": 0.0
   },
   "as_fabricated_min_clearance_mm": {
     "F.Cu": [
-      0.17468,
-      "VBAT",
-      "GND"
+      0.16648,
+      "BOOT",
+      "X32MO"
     ],
     "B.Cu": [
-      0.2005,
-      "VBAT",
-      "GND"
+      0.18,
+      "VDC_BUS",
+      "PWM_BUZ"
     ]
   },
   "nets_after_virtual_NT1_cut": 14,
@@ -43,12 +43,15 @@
     "GND": [
       "BT1.3",
       "C1.2",
+      "C10.2",
+      "C11.2",
       "C2.2",
       "C3.2",
       "C4.2",
       "C5.1",
       "C7.2",
       "C8.2",
+      "C9.2",
       "D1.2",
       "NT1.2",
       "PZ1.2",
@@ -71,10 +74,12 @@
       "Q1.3"
     ],
     "RF_ANT": [
+      "C10.1",
       "C6.1",
       "U1.21"
     ],
     "RF_FEED": [
+      "C11.1",
       "C6.2",
       "NT1.1"
     ],
@@ -100,6 +105,7 @@
     ],
     "VDC_BUS": [
       "C3.1",
+      "C9.1",
       "L1.1",
       "U1.22",
       "U1.3"
@@ -121,22 +127,22 @@
       "Y1.3"
     ]
   },
-  "BOM_top": 15,
-  "BOM_both": 16,
-  "CPL_checked_against_KiCad": 16,
-  "schematic_pins_checked": 72,
+  "BOM_top": 16,
+  "BOM_both": 17,
+  "CPL_checked_against_KiCad": 17,
+  "schematic_pins_checked": 78,
   "KiCad": "8.0.9",
   "source_model_gaps_mm": {
     "F.Cu": [
-      0.17468,
-      "VBAT (-4.53, 2.85)->(-4.04, 3.34)",
-      "via 14 (-4.78, 3.54)"
+      0.16648,
+      "X32MI (-0.13, 5.8)->(0.15, 5.52)",
+      "X32MO (-0.22, 5.4)->(0.13, 5.05)"
     ],
     "B.Cu": [
-      0.22,
-      "TP2.1",
-      "VBAT (-12.6, 1.24)->(-12.6, 4.8)"
+      0.18,
+      "VDC_BUS (-5.8, 7.55)->(-5.12, 7.55)",
+      "via 8 (-5.46, 6.94)"
     ]
   },
-  "zip_sha256": "102ba64823666a59d5d6d079a35fa4544cc90e25aff2a6988a86921b3ba70f54"
+  "zip_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901"
 }

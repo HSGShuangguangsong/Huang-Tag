@@ -5,37 +5,37 @@
   "unrouted": 0,
   "nets": [
     "GND",
-    "BOOT",
-    "PZ_SW",
-    "PWM_BUZ",
     "RF_ANT",
     "RF_FEED",
-    "USB_DM",
-    "USB_DP",
-    "VBAT",
+    "VSW",
     "VDC_BUS",
     "VINTA",
-    "VSW",
     "X32MI",
-    "X32MO"
+    "X32MO",
+    "BOOT",
+    "USB_DM",
+    "USB_DP",
+    "PWM_BUZ",
+    "VBAT",
+    "PZ_SW"
   ],
-  "pads": 72,
-  "traces": 127,
-  "vias": 33,
+  "pads": 78,
+  "traces": 141,
+  "vias": 35,
   "copper_regions": 2,
-  "native_components": 23,
-  "3D_references": 17,
+  "native_components": 26,
+  "3D_references": 18,
   "project_centres_mm": {
     "U1": [
-      0.0,
+      -2.7,
       5.4
     ],
     "Y1": [
-      5.28,
-      5.25
+      4.86,
+      4.31
     ],
     "L1": [
-      -4.4,
+      -7.1,
       5.6
     ],
     "L2": [
@@ -71,20 +71,20 @@
       -2.5
     ],
     "C3": [
-      -5.2,
+      -7.9,
       4.2
     ],
     "C4": [
-      3.3,
-      6.42
+      0.92,
+      6.06
     ],
     "C5": [
-      -3.4,
+      -6.1,
       4.2
     ],
     "C6": [
       2.96,
-      7.38
+      6.69
     ],
     "BT1": [
       0.0,
@@ -117,11 +117,23 @@
     "NT1": [
       6.52,
       7.25
+    ],
+    "C9": [
+      0.09,
+      7.39
+    ],
+    "C10": [
+      2.11,
+      7.43
+    ],
+    "C11": [
+      3.81,
+      7.43
     ]
   },
   "lcsc": {
     "U1": "C39831287",
-    "Y1": "C2965584",
+    "Y1": "C37635387",
     "L1": "C281107",
     "L2": "C167741",
     "Q1": "C20917",
@@ -136,11 +148,12 @@
     "C5": "C52923",
     "C6": "C17168",
     "BT1": "C2902340",
-    "PZ1": "C56374388"
+    "PZ1": "C56374388",
+    "C9": "C1525"
   },
   "mpn": {
     "U1": "CH592F",
-    "Y1": "XL7EL89COI-111YLC-32M",
+    "Y1": "XTM32032000JT00351006",
     "L1": "MGFL1608F100MT-LF",
     "L2": "FNR3012S101MT",
     "Q1": "AO3400A",
@@ -155,7 +168,8 @@
     "C5": "CL05A105KA5NQNC",
     "C6": "0402WGF0000TCE",
     "BT1": "MY-2032-16",
-    "PZ1": "FT-15T-6.0A1-26"
+    "PZ1": "FT-15T-6.0A1-26",
+    "C9": "CL05B104KO5NNNC"
   },
   "U1_TP_pins_matched_to_R11": 34,
   "pinned_nets": {
@@ -179,6 +193,9 @@
     "TP5.1": "BOOT"
   },
   "fabrication": {
+    "top_mask_web_mm": 0.15,
+    "y1_to_c6_mask_mm": 0.26,
+    "rf_dnp_paste_openings": 0,
     "gerber_plus_drill": 10,
     "profile_bbox_mm": [
       -14.0,
@@ -188,45 +205,45 @@
     ],
     "clearance_mm": {
       "F.Cu": [
-        0.17468,
-        "GND",
-        "VBAT"
+        0.16648,
+        "X32MO",
+        "X32MI"
       ],
       "B.Cu": [
-        0.20248,
-        "VBAT",
-        "GND"
+        0.18,
+        "PWM_BUZ",
+        "VDC_BUS"
       ]
     },
     "functional_nets": 14,
     "rear_rf_copper_mm2": 0.0,
     "layer_symmetric_deltas_vs_KiCad_mm2": {
       "drl": 0.0,
-      "gbl": 0.2750134,
-      "gbo": 15.3677885,
+      "gbl": 0.2702633,
+      "gbo": 15.503599,
       "gbp": 0.0,
       "gbs": 0.1936344,
       "gko": 0.0,
-      "gtl": 0.4281806,
-      "gto": 21.6862567,
+      "gtl": 0.3723928,
+      "gto": 23.1714915,
       "gtp": 0.0,
-      "gts": 0.0031008
+      "gts": 0.0034009
     },
     "legend_to_mask_mm": {
-      "gto": 0.15866,
-      "gbo": 0.56456
+      "gto": 0.24246,
+      "gbo": 0.33762
     },
     "PZ1_stencil_openings": 0,
     "boundary_max_mm": {
       "gtl": 0.0091397,
       "gts": 0.0004804,
-      "gbl": 0.0096505,
+      "gbl": 0.0069343,
       "gbs": 0.0050306
     }
   },
   "application": "JLCEDA Pro 4.1.126",
-  "checked": "2026-12-28T18:06:57+08:00",
-  "archive_sha256": "acf4c5ba1b3da26f6dff212eda53084ca2660b15c024abec3839f1d2b4007247",
+  "checked": "2026-12-28T21:37:25+08:00",
+  "archive_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
   "checks": [
     "SQLite integrity",
     "reopen local project copy",

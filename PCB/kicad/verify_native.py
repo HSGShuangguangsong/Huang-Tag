@@ -54,7 +54,7 @@ def data_check(b, data, sch, ref_nets):
         warnings.append(dict(rule=group['rule'],refs=names))
     pcb=data['net']['components']
     schematic=sch['net']['components']
-    check(set(pcb)==set(schematic) and len(pcb)==len(b.parts)==23,'Native symbol links')
+    check(set(pcb)==set(schematic) and len(pcb)==len(b.parts)==26,'Native symbol links')
     components={p['designator']:p for p in data['parts']}
     check(len(components)==len(data['parts']) and set(components)==set(b.parts),'Missing components')
     check(set(data['nets'])=={p.net for p in b.pads.values() if p.net},'Native nets')
@@ -169,7 +169,15 @@ def native_cam(board, archive):
         check(layers['gts'].covers(center) and layers['gtp'].distance(center)>.75,'PZ1 paste')
     rf=layers['gbl'].intersection(box(-15,board.d['pcb']['antenna_keepout']['y_min'],15,15))
     check(rf.is_empty,'Rear copper in RF zone')
-    return dict(gerber_plus_drill=len(layers),profile_bbox_mm=list(layers['gko'].bounds),
+    for name in ('C10.1','C10.2','C11.1','C11.2'):
+        land=board.pads[name].shape()
+        check(layers['gtp'].disjoint(land) and layers['gts'].buffer(.001).covers(land),name+' DNP land')
+    windows=vf.polygons(layers['gts'])
+    web=min(a.distance(b) for i,a in enumerate(windows) for b in windows[:i])
+    crystal,feed=(next(a for a in windows if a.contains(Point(board.pads[k].pos))) for k in ('Y1.1','C6.2'))
+    gap=crystal.distance(feed)
+    check(web>=.1499 and gap>=.2599,'Native mask web or crystal to radio gap')
+    return dict(top_mask_web_mm=round(web,6),y1_to_c6_mask_mm=round(gap,6),rf_dnp_paste_openings=0,gerber_plus_drill=len(layers),profile_bbox_mm=list(layers['gko'].bounds),
                 clearance_mm=vf.components(board,layers,False),functional_nets=vf.components(board,layers,True),
                 rear_rf_copper_mm2=rf.area,layer_symmetric_deltas_vs_KiCad_mm2=delta,
                 legend_to_mask_mm=silk, PZ1_stencil_openings=0, boundary_max_mm=envelope)

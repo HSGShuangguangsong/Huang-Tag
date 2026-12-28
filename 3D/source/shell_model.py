@@ -318,7 +318,7 @@ def make_pair(dim, fdm=False):
     require(math.hypot(x,port_y-y)+r+.5<a['chamber_diameter']/2,'Sound port blocked')
     upper = boolean(upper,cylinder(0,port_y,r,roof-.2,z+.1))
     upper = boolean(upper,cylinder(0,port_y,r,z-BORE_FLARE,z+.1,r+BORE_FLARE+.1))
-    # Shallow blind registration dot only. There is no LED in R1.2B.
+    # Shallow blind registration dot only. There is no LED in R1.2C.
     upper = boolean(upper,cylinder(0,.34*s,.013*s-DIMPLE_DEPTH,z-DIMPLE_DEPTH,z+.05,.013*s+.05))
     upper = boolean(upper,prism(logo_points(s),z-CUT,z+.2))
     upper = soften(upper,z,BEVEL,True,

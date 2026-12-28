@@ -1,20 +1,25 @@
 {
-  "revision": "R1.2B",
+  "revision": "R1.2C",
   "sha256": {
-    "PCB/HuangTag.eprj2": "acf4c5ba1b3da26f6dff212eda53084ca2660b15c024abec3839f1d2b4007247",
-    "PCB/HuangTag_LCSC.csv": "a0372b6f97d2b776420c11fc0979e808c1f92066beacf3014345f00019a6fcc0",
-    "PCB/kicad/HuangTag_KiCad8.zip": "ea25a0b22c4bd7e3ceec74f6845a4d63c6615ee1df517f90c9b488794fab3a8b",
-    "PCB/jlcpcb/HuangTag_Gerber.zip": "102ba64823666a59d5d6d079a35fa4544cc90e25aff2a6988a86921b3ba70f54",
-    "PCB/jlcpcb/BOM_JLCPCB.csv": "0c5863cadee9e4d6602d98aece3dbdf80e55b1de33cfff8cb31fc5d42c0c50f8",
-    "PCB/jlcpcb/BOM_JLCPCB_BothSides.csv": "3805f44fafc8bf02b114b535db55d18f1017013eaec36f526e74fe3474058fa0",
-    "PCB/jlcpcb/CPL_JLCPCB.csv": "dc40da7ef4ffe1479ef9db428b650e23642b806bfad219286a4cf3d060a8cb5c",
-    "PCB/jlcpcb/CPL_JLCPCB_BothSides.csv": "3ce80358e7c4f7588008b67c4e6a3dfdeae83d84ecec9a91551e17df2e7127a3",
-    "3D/HuangTag_print.3mf": "2f08e493f2c985ba14208cc4a98aaf8f6a3b3835e40bda97e115e3f78769ecde",
+    "PCB/HuangTag.eprj2": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
+    "PCB/kicad/verification/panel.json": "51a72886b5c3aa77d1fc09cc98707302ec90170946e4cd686e12e9d16cab7bf4",
+    "PCB/jlcpcb/Panel_2x2/HuangTag_2x2_Gerber.zip": "0a7ddb17cd8df6a7bc9604ffd5daf58faa30c0734d37a06124114ae871b44be0",
+    "PCB/jlcpcb/Panel_2x2/BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
+    "PCB/jlcpcb/Panel_2x2/CPL_2x2_Top.csv": "a363d49b40a68e6d5f96e08478347c193ad63262628581e448cdabca16872fd0",
+    "PCB/jlcpcb/Panel_2x2/panel_preview.png": "35554f60c69f5ca528106fe372997a7cd6e19f6e9f33bc3b146485dadc44d6d5",
+    "PCB/HuangTag_LCSC.csv": "214f6d239310273cb6c740a417015edd41fced13426ac5235445a51257ec816f",
+    "PCB/kicad/HuangTag_KiCad8.zip": "a768d5a1e9d1f69e7b4fbe8f1bccb28d499206736d707ca26a7e31cfe6d4daa4",
+    "PCB/jlcpcb/HuangTag_Gerber.zip": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901",
+    "PCB/jlcpcb/BOM_JLCPCB.csv": "8e115bd75cc2ef5eb7454f4a4b1362bb4cf56389aeb06c8242d0e46bee316d37",
+    "PCB/jlcpcb/BOM_JLCPCB_BothSides.csv": "b09b821ab2d5672f2e11a30f3296c4869d51e28e16a091ac435e1d62675d1ae3",
+    "PCB/jlcpcb/CPL_JLCPCB.csv": "9d3e7d3db2f129222586515a7cc97dbbbe475105c876627be2060a246eedb312",
+    "PCB/jlcpcb/CPL_JLCPCB_BothSides.csv": "582994e9c1601e92e24ed98aeadd13d08ae85dc2696753c61572c531d5ad7dd7",
+    "3D/HuangTag_print.3mf": "b5c841031a467caaa5d02f49e5cc4b3a968a918afb301ac6e4a5f7ed23d913d7",
     "3D/HuangTag_3D.html": "dde0ec2517edb02e2a64d6573e5a0092bf1f37025a4df5fcf17585a4ffb53d78",
-    "3D/output/HuangTag_PZ1_D15_Wired.step": "452e47bd60a4f3d0d55a7f7aa20148e69e56ed0ba0925d4b8f8cd3c2c1e0c323",
-    "3D/source/dimensions.json": "133ad450a5937decb86da038dc27545160df0ad032a124a0a4ff1dd8dba5763f",
-    "PCB/kicad/verification/parts.json": "8bf2fd301085c17e4218940eddf000096de31109ce65637664ae17310846292d",
-    "PCB/kicad/verification/tests.txt": "d7b70acf495f24a354ea81ff0187848395b68e8af520a7596fa7963afa535b5a"
+    "3D/output/HuangTag_PZ1_D15_Wired.step": "167c1c2e2094a12d0dd30a5128d40acc7817e9c24194e6638db0fd064b0e6576",
+    "3D/source/dimensions.json": "d379c70cc0d606bf4861d5a2ce31598a9eaec7572868fbd16f7e2185c8a15cf5",
+    "PCB/kicad/verification/parts.json": "6723744630bde443dc01ed95a3f5373cd72a64271fa0ebd1dbee2890586bfb82",
+    "PCB/kicad/verification/tests.txt": "218e2db5f83d60d3fc8ff875491fcb244790f76ddf0998c10bd60e05d49ef99a"
   },
   "units": "mm",
   "outer_size_xy": 31.5,
@@ -166,21 +171,24 @@
         "to_disc_except_solder": 0.085,
         "to_pcb_at_stop_except_solder": 0.085,
         "to_components_at_stop": {
-          "U1_CH592F": 5.15366,
-          "Y1_32MHz_2016": 2.79776,
-          "L1_10uH_0603": 10.3921,
+          "U1_CH592F": 7.02681,
+          "Y1_32MHz_3225": 1.44629,
+          "L1_10uH_0603": 12.67546,
           "Q1_AO3400A": 2.56126,
           "D1_BZT52C22": 5.92564,
-          "C3_4u7_0402": 10.6752,
-          "C4_1uF_0402": 5.59954,
+          "C3_4u7_0402": 12.85316,
+          "C4_1uF_0402": 7.0086,
           "R1_100k_0402": 1.12382,
-          "C6_RF0R_0402": 6.60479,
+          "C6_RF0R_0402": 6.03813,
           "L2_100uH_3012": 0.86,
-          "C5_1uF_0402": 9.22939,
+          "C5_1uF_0402": 11.48674,
           "C1_22uF_0603": 13.53166,
           "C2_22uF_0603": 13.05263,
           "C7_22uF_0603": 12.72783,
-          "C8_22uF_0603": 12.5688
+          "C8_22uF_0603": 12.5688,
+          "C9_VDCIA_100nF_0402": 8.49452,
+          "C10_RF_DNP_0402": 7.12293,
+          "C11_RF_DNP_0402": 6.20095
         },
         "path_board_xy_z_above_board": [
           [
@@ -222,21 +230,24 @@
         "to_disc_except_solder": 0.085,
         "to_pcb_at_stop_except_solder": 0.075,
         "to_components_at_stop": {
-          "U1_CH592F": 6.1616,
-          "Y1_32MHz_2016": 4.51642,
-          "L1_10uH_0603": 11.57836,
+          "U1_CH592F": 8.2028,
+          "Y1_32MHz_3225": 3.08374,
+          "L1_10uH_0603": 13.90141,
           "Q1_AO3400A": 0.13,
           "D1_BZT52C22": 0.9,
-          "C3_4u7_0402": 11.90884,
-          "C4_1uF_0402": 7.20235,
+          "C3_4u7_0402": 14.38266,
+          "C4_1uF_0402": 8.30876,
           "R1_100k_0402": 0.10125,
-          "C6_RF0R_0402": 8.23314,
+          "C6_RF0R_0402": 7.62438,
           "L2_100uH_3012": 0.19679,
-          "C5_1uF_0402": 10.45005,
+          "C5_1uF_0402": 12.88534,
           "C1_22uF_0603": 15.52321,
           "C2_22uF_0603": 15.22773,
           "C7_22uF_0603": 15.0722,
-          "C8_22uF_0603": 15.04795
+          "C8_22uF_0603": 15.04795,
+          "C9_VDCIA_100nF_0402": 9.85065,
+          "C10_RF_DNP_0402": 8.67192,
+          "C11_RF_DNP_0402": 7.90021
         },
         "path_board_xy_z_above_board": [
           [
@@ -308,8 +319,8 @@
     "between_leads": 0.19713
   },
   "top_clearance_mm": {
-    "U1_CH592F": 0.35,
-    "Y1_32MHz_2016": 1.05,
+    "U1_CH592F": 0.37384,
+    "Y1_32MHz_3225": 0.40276,
     "L1_10uH_0603": 0.65,
     "Q1_AO3400A": 0.35,
     "D1_BZT52C22": 0.35,
@@ -324,7 +335,10 @@
     "C1_22uF_0603": 0.8,
     "C2_22uF_0603": 0.8,
     "C7_22uF_0603": 0.8,
-    "C8_22uF_0603": 0.8
+    "C8_22uF_0603": 0.8,
+    "C9_VDCIA_100nF_0402": 1.05,
+    "C10_RF_DNP_0402": 1.0,
+    "C11_RF_DNP_0402": 1.0
   },
   "bom": [
     {
@@ -338,12 +352,12 @@
       "max_z_mm": 0.8,
       "product_url": "https://item.szlcsc.com/41555136.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20261214/D1A66E945D59A053D3A269E745D2E8AC.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
+      "checked_at": "2026-12-28T21:37:35+08:00",
       "product_id": "41555136",
       "package": "QFN-28(4x4)",
-      "stockNumber": 13481,
-      "totalStockNumber": 13481,
-      "smtStockNumber": 15033,
+      "stockNumber": 13484,
+      "totalStockNumber": 13484,
+      "smtStockNumber": 15026,
       "sale_unit": 1,
       "min_units": 1,
       "catalog": "单片机(MCU/MPU/SOC)",
@@ -355,22 +369,26 @@
     },
     {
       "refs": "Y1",
-      "lcsc": "C2965584",
-      "mpn": "XL7EL89COI-111YLC-32M",
-      "vendor": "YXC(扬兴晶振)",
-      "spec": "32 MHz，12 pF，±10 ppm 无源贴片晶振",
-      "land": "Crystal_2016_4P",
+      "lcsc": "C37635387",
+      "mpn": "XTM32032000JT00351006",
+      "vendor": "同晶",
+      "spec": "32 MHz，12 pF，常温 ±10 ppm，ESR ≤30 Ω，温稳按商城 ±30 ppm",
+      "land": "Crystal_3225_4P",
       "mount": "Top",
-      "max_z_mm": 0.55,
-      "product_url": "https://item.szlcsc.com/3357720.html",
-      "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20250918/402002053B5D6991D7E80E86EE7C9F06.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
-      "product_id": "3357720",
-      "package": "SMD2016-4P",
-      "stockNumber": 113575,
-      "totalStockNumber": 113575,
-      "smtStockNumber": 117361,
-      "sale_unit": 5,
+      "max_z_mm": 0.8,
+      "product_url": "https://item.szlcsc.com/39361319.html",
+      "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20250915/88540FAA2C23A826F884550317606482.pdf",
+      "native_land": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+      "drawing_pages": "1",
+      "drawing_note": "同晶 XTM-3225，第 1、3 脚为晶体，2、4 接地。3.20×2.50，厚 0.70±0.10，20~96 MHz 档 ESR 最大 30 Ω。",
+      "drawing_sha256": "d77fcb4611b74ed598d516a31c34ed5928f888d479d50d4151a0f6ad20c7373d",
+      "checked_at": "2026-12-28T21:37:35+08:00",
+      "product_id": "39361319",
+      "package": "SMD3225-4P",
+      "stockNumber": 3021,
+      "totalStockNumber": 3020,
+      "smtStockNumber": 3050,
+      "sale_unit": 10,
       "min_units": 1,
       "catalog": "无源晶振",
       "parameters": {
@@ -378,14 +396,10 @@
         "频率": "32MHz",
         "常温频差": "±10ppm",
         "负载电容": "12pF",
-        "频率稳定度": "±20ppm",
-        "等效串联电阻(ESR)": "80Ω",
+        "频率稳定度": "±30ppm",
+        "等效串联电阻(ESR)": "30Ω",
         "工作温度": "-40℃~+85℃"
-      },
-      "native_land": "CRYSTAL-SMD_4P-L2.0-W1.6-BL-2",
-      "drawing_pages": "1",
-      "drawing_note": "YSX211SL 2016，侧视 0.45 ±0.10，频率、精度与负载电容按具体商城型号。",
-      "drawing_sha256": "a04912f4671b1e22bbdc13488eb82e6321fd7a71ffdb3515c111cae3472f0a0c"
+      }
     },
     {
       "refs": "L1",
@@ -398,12 +412,12 @@
       "max_z_mm": 0.95,
       "product_url": "https://item.szlcsc.com/267440.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20181108/C281110_7C95BC468F539A9AC0023224EE202377.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
+      "checked_at": "2026-12-28T21:37:35+08:00",
       "product_id": "267440",
       "package": "0603",
-      "stockNumber": 138071,
+      "stockNumber": 138077,
       "totalStockNumber": 138060,
-      "smtStockNumber": 140222,
+      "smtStockNumber": 140142,
       "sale_unit": 20,
       "min_units": 1,
       "catalog": "贴片电感",
@@ -434,7 +448,7 @@
       "max_z_mm": 1.2,
       "product_url": "https://item.szlcsc.com/179124.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20190327/C167925_9EFF0AABC4CA629C2CC95961DBF7D39D.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
+      "checked_at": "2026-12-28T21:37:36+08:00",
       "product_id": "179124",
       "package": "SMD,3x3mm",
       "stockNumber": 6771,
@@ -468,12 +482,12 @@
       "max_z_mm": 1.25,
       "product_url": "https://item.szlcsc.com/21629.html",
       "specification": "https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
+      "checked_at": "2026-12-28T21:37:36+08:00",
       "product_id": "21629",
       "package": "SOT-23",
-      "stockNumber": 521648,
-      "totalStockNumber": 521645,
-      "smtStockNumber": 1150439,
+      "stockNumber": 521118,
+      "totalStockNumber": 521115,
+      "smtStockNumber": 1144910,
       "sale_unit": 5,
       "min_units": 1,
       "catalog": "场效应管(MOSFET)",
@@ -510,7 +524,7 @@
       "max_z_mm": 1.25,
       "product_url": "https://item.szlcsc.com/3119705.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20210901/8FC2376A01E96D0346FF8B134DC7A446.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
+      "checked_at": "2026-12-28T21:37:36+08:00",
       "product_id": "3119705",
       "package": "SOD-123",
       "stockNumber": 1713,
@@ -546,12 +560,12 @@
       "max_z_mm": 0.4,
       "product_url": "https://item.szlcsc.com/26484.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf",
-      "checked_at": "2026-12-28T18:01:53+08:00",
+      "checked_at": "2026-12-28T21:37:36+08:00",
       "product_id": "26484",
       "package": "0402",
-      "stockNumber": 4497955,
-      "totalStockNumber": 4497900,
-      "smtStockNumber": 12929698,
+      "stockNumber": 4494555,
+      "totalStockNumber": 4494500,
+      "smtStockNumber": 12925570,
       "sale_unit": 100,
       "min_units": 1,
       "catalog": "贴片电阻",
@@ -580,12 +594,12 @@
       "max_z_mm": 0.8,
       "product_url": "https://item.szlcsc.com/749159.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20221018/AE33A061041C91F623F47E5EC66E292D.pdf",
-      "checked_at": "2026-12-28T18:01:52+08:00",
+      "checked_at": "2026-12-28T21:37:36+08:00",
       "product_id": "749159",
       "package": "0603",
-      "stockNumber": 8175,
-      "totalStockNumber": 8175,
-      "smtStockNumber": 8175,
+      "stockNumber": 8130,
+      "totalStockNumber": 8130,
+      "smtStockNumber": 8130,
       "sale_unit": 5,
       "min_units": 1,
       "catalog": "贴片电容(MLCC)",
@@ -611,12 +625,12 @@
       "max_z_mm": 0.65,
       "product_url": "https://item.szlcsc.com/24469.html",
       "specification": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/863/CL05A475MP5NRNC_Spec.pdf",
-      "checked_at": "2026-12-28T18:01:53+08:00",
+      "checked_at": "2026-12-28T21:37:36+08:00",
       "product_id": "24469",
       "package": "0402",
-      "stockNumber": 483062,
-      "totalStockNumber": 483050,
-      "smtStockNumber": 3399058,
+      "stockNumber": 481512,
+      "totalStockNumber": 481500,
+      "smtStockNumber": 3420533,
       "sale_unit": 50,
       "min_units": 1,
       "catalog": "贴片电容(MLCC)",
@@ -642,12 +656,12 @@
       "max_z_mm": 0.6,
       "product_url": "https://item.szlcsc.com/53938.html",
       "specification": "https://media.digikey.com/pdf/Data%20Sheets/Samsung%20PDFs/CL05A105KA5NQNC.pdf",
-      "checked_at": "2026-12-28T18:01:53+08:00",
+      "checked_at": "2026-12-28T21:37:37+08:00",
       "product_id": "53938",
       "package": "0402",
-      "stockNumber": 5937088,
-      "totalStockNumber": 5937000,
-      "smtStockNumber": 14961897,
+      "stockNumber": 5933788,
+      "totalStockNumber": 5933700,
+      "smtStockNumber": 14780275,
       "sale_unit": 100,
       "min_units": 1,
       "catalog": "贴片电容(MLCC)",
@@ -673,12 +687,12 @@
       "max_z_mm": 0.4,
       "product_url": "https://item.szlcsc.com/17853.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf",
-      "checked_at": "2026-12-28T18:01:53+08:00",
+      "checked_at": "2026-12-28T21:37:37+08:00",
       "product_id": "17853",
       "package": "0402",
-      "stockNumber": 3681397,
-      "totalStockNumber": 3681300,
-      "smtStockNumber": 11965599,
+      "stockNumber": 3678397,
+      "totalStockNumber": 3678300,
+      "smtStockNumber": 11982758,
       "sale_unit": 100,
       "min_units": 1,
       "catalog": "贴片电阻",
@@ -697,6 +711,37 @@
       "drawing_sha256": "11cd644d5d8a34a6d12775afb80bf58d8fc11f0c3b700dbd0f7a59942ceaa5ef"
     },
     {
+      "refs": "C9",
+      "lcsc": "C1525",
+      "mpn": "CL05B104KO5NNNC",
+      "vendor": "SAMSUNG(三星)",
+      "spec": "100 nF，16 V，X7R，±10%，U1.22 VDCIA 本地退耦",
+      "land": "C_0402",
+      "mount": "Top",
+      "max_z_mm": 0.55,
+      "product_url": "https://item.szlcsc.com/1877.html",
+      "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20160218/1457707763339.pdf",
+      "native_land": "C0402",
+      "drawing_pages": "25",
+      "drawing_note": "三星 0402 CL05B104KO5NNN 系列，产品表第 32 行，最大厚度 0.55。",
+      "drawing_sha256": "96baebe4bd0ce363e87be28b5b003f511f1502e084a6fc4f02333ded56c808f6",
+      "checked_at": "2026-12-28T21:37:37+08:00",
+      "product_id": "1877",
+      "package": "0402",
+      "stockNumber": 7259105,
+      "totalStockNumber": 7259100,
+      "smtStockNumber": 40096271,
+      "sale_unit": 100,
+      "min_units": 1,
+      "catalog": "贴片电容(MLCC)",
+      "parameters": {
+        "容值": "100nF",
+        "精度": "±10%",
+        "额定电压": "16V",
+        "温度系数": "X7R"
+      }
+    },
+    {
       "refs": "BT1",
       "lcsc": "C2902340",
       "mpn": "MY-2032-16",
@@ -707,12 +752,12 @@
       "max_z_mm": 3.95,
       "product_url": "https://item.szlcsc.com/3154547.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20210930/D6634C49589B241C532A0F2526DF284C.pdf",
-      "checked_at": "2026-12-28T18:02:29+08:00",
+      "checked_at": "2026-12-28T21:37:37+08:00",
       "product_id": "3154547",
       "package": "-",
-      "stockNumber": 40044,
-      "totalStockNumber": 40040,
-      "smtStockNumber": 40044,
+      "stockNumber": 40038,
+      "totalStockNumber": 40035,
+      "smtStockNumber": 40038,
       "sale_unit": 5,
       "min_units": 1,
       "catalog": "电池扣",
@@ -739,7 +784,7 @@
       "max_z_mm": 0.25,
       "product_url": "https://item.szlcsc.com/60749743.html",
       "specification": "https://atta.szlcsc.com/upload/public/pdf/source/20261030/93B251A09BE9722F415373256215AB6A.pdf",
-      "checked_at": "2026-12-28T18:01:53+08:00",
+      "checked_at": "2026-12-28T21:37:38+08:00",
       "product_id": "60749743",
       "package": "-",
       "stockNumber": 8,
@@ -759,11 +804,11 @@
     "DRC": 0,
     "ERC": 0,
     "version": "8.0.9",
-    "tests": 20,
+    "tests": 29,
     "extracted": {
       "KiCad": "8.0.9",
-      "archive_sha256": "ea25a0b22c4bd7e3ceec74f6845a4d63c6615ee1df517f90c9b488794fab3a8b",
-      "matching_files": 20,
+      "archive_sha256": "a768d5a1e9d1f69e7b4fbe8f1bccb28d499206736d707ca26a7e31cfe6d4daa4",
+      "matching_files": 21,
       "drc": "passed",
       "erc": "passed",
       "wired_piezo_step": true
@@ -776,37 +821,37 @@
     "unrouted": 0,
     "nets": [
       "GND",
-      "BOOT",
-      "PZ_SW",
-      "PWM_BUZ",
       "RF_ANT",
       "RF_FEED",
-      "USB_DM",
-      "USB_DP",
-      "VBAT",
+      "VSW",
       "VDC_BUS",
       "VINTA",
-      "VSW",
       "X32MI",
-      "X32MO"
+      "X32MO",
+      "BOOT",
+      "USB_DM",
+      "USB_DP",
+      "PWM_BUZ",
+      "VBAT",
+      "PZ_SW"
     ],
-    "pads": 72,
-    "traces": 127,
-    "vias": 33,
+    "pads": 78,
+    "traces": 141,
+    "vias": 35,
     "copper_regions": 2,
-    "native_components": 23,
-    "3D_references": 17,
+    "native_components": 26,
+    "3D_references": 18,
     "project_centres_mm": {
       "U1": [
-        0.0,
+        -2.7,
         5.4
       ],
       "Y1": [
-        5.28,
-        5.25
+        4.86,
+        4.31
       ],
       "L1": [
-        -4.4,
+        -7.1,
         5.6
       ],
       "L2": [
@@ -842,20 +887,20 @@
         -2.5
       ],
       "C3": [
-        -5.2,
+        -7.9,
         4.2
       ],
       "C4": [
-        3.3,
-        6.42
+        0.92,
+        6.06
       ],
       "C5": [
-        -3.4,
+        -6.1,
         4.2
       ],
       "C6": [
         2.96,
-        7.38
+        6.69
       ],
       "BT1": [
         0.0,
@@ -888,11 +933,23 @@
       "NT1": [
         6.52,
         7.25
+      ],
+      "C9": [
+        0.09,
+        7.39
+      ],
+      "C10": [
+        2.11,
+        7.43
+      ],
+      "C11": [
+        3.81,
+        7.43
       ]
     },
     "lcsc": {
       "U1": "C39831287",
-      "Y1": "C2965584",
+      "Y1": "C37635387",
       "L1": "C281107",
       "L2": "C167741",
       "Q1": "C20917",
@@ -907,11 +964,12 @@
       "C5": "C52923",
       "C6": "C17168",
       "BT1": "C2902340",
-      "PZ1": "C56374388"
+      "PZ1": "C56374388",
+      "C9": "C1525"
     },
     "mpn": {
       "U1": "CH592F",
-      "Y1": "XL7EL89COI-111YLC-32M",
+      "Y1": "XTM32032000JT00351006",
       "L1": "MGFL1608F100MT-LF",
       "L2": "FNR3012S101MT",
       "Q1": "AO3400A",
@@ -926,7 +984,8 @@
       "C5": "CL05A105KA5NQNC",
       "C6": "0402WGF0000TCE",
       "BT1": "MY-2032-16",
-      "PZ1": "FT-15T-6.0A1-26"
+      "PZ1": "FT-15T-6.0A1-26",
+      "C9": "CL05B104KO5NNNC"
     },
     "U1_TP_pins_matched_to_R11": 34,
     "pinned_nets": {
@@ -950,6 +1009,9 @@
       "TP5.1": "BOOT"
     },
     "fabrication": {
+      "top_mask_web_mm": 0.15,
+      "y1_to_c6_mask_mm": 0.26,
+      "rf_dnp_paste_openings": 0,
       "gerber_plus_drill": 10,
       "profile_bbox_mm": [
         -14.0,
@@ -959,45 +1021,45 @@
       ],
       "clearance_mm": {
         "F.Cu": [
-          0.17468,
-          "GND",
-          "VBAT"
+          0.16648,
+          "X32MO",
+          "X32MI"
         ],
         "B.Cu": [
-          0.20248,
-          "VBAT",
-          "GND"
+          0.18,
+          "PWM_BUZ",
+          "VDC_BUS"
         ]
       },
       "functional_nets": 14,
       "rear_rf_copper_mm2": 0.0,
       "layer_symmetric_deltas_vs_KiCad_mm2": {
         "drl": 0.0,
-        "gbl": 0.2750134,
-        "gbo": 15.3677885,
+        "gbl": 0.2702633,
+        "gbo": 15.503599,
         "gbp": 0.0,
         "gbs": 0.1936344,
         "gko": 0.0,
-        "gtl": 0.4281806,
-        "gto": 21.6862567,
+        "gtl": 0.3723928,
+        "gto": 23.1714915,
         "gtp": 0.0,
-        "gts": 0.0031008
+        "gts": 0.0034009
       },
       "legend_to_mask_mm": {
-        "gto": 0.15866,
-        "gbo": 0.56456
+        "gto": 0.24246,
+        "gbo": 0.33762
       },
       "PZ1_stencil_openings": 0,
       "boundary_max_mm": {
         "gtl": 0.0091397,
         "gts": 0.0004804,
-        "gbl": 0.0096505,
+        "gbl": 0.0069343,
         "gbs": 0.0050306
       }
     },
     "application": "JLCEDA Pro 4.1.126",
-    "checked": "2026-12-28T18:06:57+08:00",
-    "archive_sha256": "acf4c5ba1b3da26f6dff212eda53084ca2660b15c024abec3839f1d2b4007247",
+    "checked": "2026-12-28T21:37:25+08:00",
+    "archive_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
     "checks": [
       "SQLite integrity",
       "reopen local project copy",
@@ -1010,8 +1072,18 @@
     "model_note": "PZ1 generic disc is illustrative. Use the independent wired STEP for assembly."
   },
   "native_model_fit": {
-    "model_solids_including_board": 108,
+    "model_solids_including_board": 109,
     "substrate_overlaps": 0,
+    "y1_xy_height_mm": [
+      4.86001,
+      4.31001,
+      0.701
+    ],
+    "c9_xy_height_mm": [
+      0.09,
+      7.39001,
+      0.5
+    ],
     "d1_feet_to_surface_mm": 0.0,
     "d1_band_x_mm": 11.7212,
     "d1_cathode": "right",
@@ -1025,43 +1097,43 @@
     "editor_board_with_finish_mm": 0.624,
     "ordered_board_mm": 0.6,
     "scope": "Native editor display only. Production heights and tolerances are in parts.json and dimensions.json.",
-    "native_sha256": "acf4c5ba1b3da26f6dff212eda53084ca2660b15c024abec3839f1d2b4007247",
-    "step_sha256": "9747a4ebb7f931d732cf2d71c91c7d9c1eb8b946a463f727ca2511011aeafaee"
+    "native_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
+    "step_sha256": "be869fe00b0e56cd4e72327b1d9f9910178ff84271df444479309e042bf14ea1"
   },
   "fabrication": {
     "profile_max_error_mm": 0.000136,
-    "drill_count": 33,
+    "drill_count": 35,
     "drill_diameters_mm": {
-      "0.3": 31,
+      "0.3": 33,
       "0.35": 2
     },
     "ep_thermal_vias": 4,
     "F.Cu": {
-      "copper_mm2": 528.642,
+      "copper_mm2": 511.244,
       "edge_clearance_mm": 0.3005,
       "min_mask_web_mm": 0.15,
-      "mask_to_silk_mm": 0.16139,
-      "stencil_apertures": 68,
+      "mask_to_silk_mm": 0.245,
+      "stencil_apertures": 70,
       "RF_window_copper_mm2": 16.216
     },
     "B.Cu": {
-      "copper_mm2": 447.274,
+      "copper_mm2": 445.564,
       "edge_clearance_mm": 0.3005,
       "min_mask_web_mm": 0.75911,
-      "mask_to_silk_mm": 0.51381,
+      "mask_to_silk_mm": 0.28945,
       "stencil_apertures": 2,
       "RF_window_copper_mm2": 0.0
     },
     "as_fabricated_min_clearance_mm": {
       "F.Cu": [
-        0.17468,
-        "VBAT",
-        "GND"
+        0.16648,
+        "BOOT",
+        "X32MO"
       ],
       "B.Cu": [
-        0.2005,
-        "VBAT",
-        "GND"
+        0.18,
+        "VDC_BUS",
+        "PWM_BUZ"
       ]
     },
     "nets_after_virtual_NT1_cut": 14,
@@ -1073,12 +1145,15 @@
       "GND": [
         "BT1.3",
         "C1.2",
+        "C10.2",
+        "C11.2",
         "C2.2",
         "C3.2",
         "C4.2",
         "C5.1",
         "C7.2",
         "C8.2",
+        "C9.2",
         "D1.2",
         "NT1.2",
         "PZ1.2",
@@ -1101,10 +1176,12 @@
         "Q1.3"
       ],
       "RF_ANT": [
+        "C10.1",
         "C6.1",
         "U1.21"
       ],
       "RF_FEED": [
+        "C11.1",
         "C6.2",
         "NT1.1"
       ],
@@ -1130,6 +1207,7 @@
       ],
       "VDC_BUS": [
         "C3.1",
+        "C9.1",
         "L1.1",
         "U1.22",
         "U1.3"
@@ -1151,24 +1229,24 @@
         "Y1.3"
       ]
     },
-    "BOM_top": 15,
-    "BOM_both": 16,
-    "CPL_checked_against_KiCad": 16,
-    "schematic_pins_checked": 72,
+    "BOM_top": 16,
+    "BOM_both": 17,
+    "CPL_checked_against_KiCad": 17,
+    "schematic_pins_checked": 78,
     "KiCad": "8.0.9",
     "source_model_gaps_mm": {
       "F.Cu": [
-        0.17468,
-        "VBAT (-4.53, 2.85)->(-4.04, 3.34)",
-        "via 14 (-4.78, 3.54)"
+        0.16648,
+        "X32MI (-0.13, 5.8)->(0.15, 5.52)",
+        "X32MO (-0.22, 5.4)->(0.13, 5.05)"
       ],
       "B.Cu": [
-        0.22,
-        "TP2.1",
-        "VBAT (-12.6, 1.24)->(-12.6, 4.8)"
+        0.18,
+        "VDC_BUS (-5.8, 7.55)->(-5.12, 7.55)",
+        "via 8 (-5.46, 6.94)"
       ]
     },
-    "zip_sha256": "102ba64823666a59d5d6d079a35fa4544cc90e25aff2a6988a86921b3ba70f54"
+    "zip_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901"
   },
   "fit_by_mode": {
     "smooth": {
@@ -1218,7 +1296,7 @@
       "top_solder_allowance_mm": 0.1,
       "ceiling_gaps_mm": {
         "U1_CH592F": 0.8,
-        "Y1_32MHz_2016": 1.05,
+        "Y1_32MHz_3225": 0.8,
         "L1_10uH_0603": 0.65,
         "Q1_AO3400A": 0.35,
         "D1_BZT52C22": 0.35,
@@ -1233,11 +1311,14 @@
         "C1_22uF_0603": 0.8,
         "C2_22uF_0603": 0.8,
         "C7_22uF_0603": 0.8,
-        "C8_22uF_0603": 0.8
+        "C8_22uF_0603": 0.8,
+        "C9_VDCIA_100nF_0402": 1.05,
+        "C10_RF_DNP_0402": 1.0,
+        "C11_RF_DNP_0402": 1.0
       },
       "component_gaps_mm": {
-        "U1_CH592F": 0.35,
-        "Y1_32MHz_2016": 1.05,
+        "U1_CH592F": 0.37384,
+        "Y1_32MHz_3225": 0.40276,
         "L1_10uH_0603": 0.65,
         "Q1_AO3400A": 0.35,
         "D1_BZT52C22": 0.35,
@@ -1252,7 +1333,10 @@
         "C1_22uF_0603": 0.8,
         "C2_22uF_0603": 0.8,
         "C7_22uF_0603": 0.8,
-        "C8_22uF_0603": 0.8
+        "C8_22uF_0603": 0.8,
+        "C9_VDCIA_100nF_0402": 1.05,
+        "C10_RF_DNP_0402": 1.0,
+        "C11_RF_DNP_0402": 1.0
       },
       "bottom": {
         "triangles": 55690,
@@ -1329,7 +1413,7 @@
       "top_solder_allowance_mm": 0.1,
       "ceiling_gaps_mm": {
         "U1_CH592F": 0.8,
-        "Y1_32MHz_2016": 1.05,
+        "Y1_32MHz_3225": 0.8,
         "L1_10uH_0603": 0.65,
         "Q1_AO3400A": 0.35,
         "D1_BZT52C22": 0.35,
@@ -1344,11 +1428,14 @@
         "C1_22uF_0603": 0.8,
         "C2_22uF_0603": 0.8,
         "C7_22uF_0603": 0.8,
-        "C8_22uF_0603": 0.8
+        "C8_22uF_0603": 0.8,
+        "C9_VDCIA_100nF_0402": 1.05,
+        "C10_RF_DNP_0402": 1.0,
+        "C11_RF_DNP_0402": 1.0
       },
       "component_gaps_mm": {
-        "U1_CH592F": 0.35,
-        "Y1_32MHz_2016": 1.05,
+        "U1_CH592F": 0.37384,
+        "Y1_32MHz_3225": 0.40276,
         "L1_10uH_0603": 0.65,
         "Q1_AO3400A": 0.35,
         "D1_BZT52C22": 0.35,
@@ -1363,7 +1450,10 @@
         "C1_22uF_0603": 0.8,
         "C2_22uF_0603": 0.8,
         "C7_22uF_0603": 0.8,
-        "C8_22uF_0603": 0.8
+        "C8_22uF_0603": 0.8,
+        "C9_VDCIA_100nF_0402": 1.05,
+        "C10_RF_DNP_0402": 1.0,
+        "C11_RF_DNP_0402": 1.0
       },
       "bottom": {
         "triangles": 39736,
@@ -1591,21 +1681,24 @@
       "PZ_PAD_NEG"
     ],
     "piezo_to_parts_mm": {
-      "U1_CH592F": 1.3,
-      "Y1_32MHz_2016": 2.79776,
-      "L1_10uH_0603": 3.64447,
+      "U1_CH592F": 1.32384,
+      "Y1_32MHz_3225": 1.35276,
+      "L1_10uH_0603": 4.76427,
       "Q1_AO3400A": 0.13,
       "D1_BZT52C22": 0.9,
-      "C3_4u7_0402": 2.90625,
-      "C4_1uF_0402": 4.39427,
+      "C3_4u7_0402": 4.34898,
+      "C4_1uF_0402": 3.71996,
       "R1_100k_0402": 0.16085,
-      "C6_RF0R_0402": 5.29626,
+      "C6_RF0R_0402": 4.62112,
       "L2_100uH_3012": 0.19679,
-      "C5_1uF_0402": 2.11771,
+      "C5_1uF_0402": 3.2878,
       "C1_22uF_0603": 4.13,
       "C2_22uF_0603": 3.2977,
       "C7_22uF_0603": 2.61969,
-      "C8_22uF_0603": 2.12846
+      "C8_22uF_0603": 2.12846,
+      "C9_VDCIA_100nF_0402": 5.0448,
+      "C10_RF_DNP_0402": 5.17877,
+      "C11_RF_DNP_0402": 5.49657
     },
     "stl_watertight": {
       "smooth": true,
@@ -1620,10 +1713,78 @@
       "assembled": 2388.443
     }
   },
+  "panel": {
+    "revision": "R1.2C",
+    "size_mm": [
+      80.0,
+      80.0
+    ],
+    "centres_mm": [
+      [
+        22.0,
+        22.0
+      ],
+      [
+        58.0,
+        22.0
+      ],
+      [
+        22.0,
+        58.0
+      ],
+      [
+        58.0,
+        58.0
+      ]
+    ],
+    "step_mm": 36.0,
+    "units": 4,
+    "top_mounts": 64,
+    "top_skus": 12,
+    "closed_contours": 9,
+    "connected_frame": true,
+    "plating_drills": 140,
+    "npth_tooling": 4,
+    "npth_breakaway": 40,
+    "marks_per_side": 4,
+    "verified_primitive_counts": {
+      "drl": 140,
+      "gbl": 304,
+      "gbo": 1716,
+      "gbp": 8,
+      "gbs": 36,
+      "gtl": 872,
+      "gto": 3168,
+      "gtp": 280,
+      "gts": 276
+    },
+    "minimum_npth_web_mm": 0.38,
+    "minimum_npth_to_mill_mm": 0.36231,
+    "edge_holes_to_unit_layers_mm": {
+      "gtl": 0.44206,
+      "gbl": 0.44206,
+      "gts": 1.925,
+      "gbs": 0.725,
+      "gto": 0.41965,
+      "gbo": 2.20735,
+      "gtp": 1.95,
+      "gbp": 0.75
+    },
+    "minimum_mark_opening_to_cut_mm": 1.15,
+    "layers_match_unit": true,
+    "no_tabs_on_antenna_or_keys": true,
+    "source_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901",
+    "files": {
+      "HuangTag_2x2_Gerber.zip": "0a7ddb17cd8df6a7bc9604ffd5daf58faa30c0734d37a06124114ae871b44be0",
+      "BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
+      "CPL_2x2_Top.csv": "a363d49b40a68e6d5f96e08478347c193ad63262628581e448cdabca16872fd0",
+      "panel_preview.png": "35554f60c69f5ca528106fe372997a7cd6e19f6e9f33bc3b146485dadc44d6d5"
+    }
+  },
   "hardware_tested": false,
   "pending": [
     "First board electrical and RF tests",
-    "USB ISP and BLE OTA on R1.2B",
+    "USB ISP and BLE OTA on R1.2C",
     "Measure received PZ1 lead OD and solder height before closing",
     "Check PZ1 Vpp, flyback peak current and assembled SPL at 4.0 to 5.5 kHz",
     "Installed SPL, leakage and loaded battery voltage",

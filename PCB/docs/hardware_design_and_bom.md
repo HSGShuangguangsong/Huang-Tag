@@ -1,8 +1,15 @@
-# Huang-Tag R1.2B 超薄主板与装配
+# Huang-Tag R1.2C 超薄主板与装配
 
 [嘉立创 EDA 专业版工程](../HuangTag.eprj2) · [中文原理图](../kicad/verification/schematic_JLCEDA.png) · [商城采购表](../HuangTag_LCSC.csv) · [KiCad 8 原理图](../kicad/verification/schematic.pdf) · [下单指南](../jlcpcb/README_JLCPCB.md) · [配套旋锁外壳](../../3D/README.md)
 
-R1.2B 保留 CH592F、标准 CR2032、Ø15 mm PZ1 和 R1.1 的 USB 及蓝牙升级接口。成品设计外廓为 31.50 × 31.50 × 7.70 mm，圆角 R6.20。以下为首板设计数据。量产前要实测电流、射频、响度、锁盖寿命与电池夹可靠性。
+R1.2C 保留 CH592F、标准 CR2032、Ø15 mm PZ1 和 R1.1 的 USB 及蓝牙升级接口。成品设计外廓为 31.50 × 31.50 × 7.70 mm，圆角 R6.20。以下为首板设计数据。量产前要实测电流、射频、响度、锁盖寿命与电池夹可靠性。
+
+## 本次改版及制板入口
+
+单板保留 R1.1 的芯片引脚和烧录点。U1 移至 (−2.70,+5.40)，Y1 改用 3225 四脚晶体，中心 (+4.86,+4.31)。Y1.1 与射频串联电阻 C6.2 的铜间距为 0.31，阻焊桥 0.26，全板最小阻焊桥 0.15。三处原 Ø0.55/0.30 过孔均改为 Ø0.60/0.30，最小单边焊环 0.15。单位为 mm。
+
+- 参考 [WCH 参考电路](https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592SCH.pdf)及[蓝牙电路与布局注意事项](https://github.com/openwch/ch592/blob/main/EVT/PUB/蓝牙芯片的电路及PCB设计的重要注意事项.pdf)。新增 C9 靠近 U1.22 并接地，C5 仍为 1 µF。C6 两侧增加 C10、C11 两个 0402 对地匹配位。首板两处都留空，钢网不开窗，BOM 和 CPL 不下料。装壳后用实物调试匹配，未实测天线阻抗。
+- 国内代贴按[四拼下单指南](../jlcpcb/README_JLCPCB.md)使用同目录的 Gerber、BOM、CPL。请比对[整拼预览](../jlcpcb/Panel_2x2/panel_preview.png)和[四拼回读报告](../kicad/verification/panel.json)。需工厂确认薄板支撑、铣边和 U1 中心焊盘过孔防吸锡工艺。
 
 ## 先确认蜂鸣片
 
@@ -19,27 +26,28 @@ R1.2B 保留 CH592F、标准 CR2032、Ø15 mm PZ1 和 R1.1 的 USB 及蓝牙升�
 
 ## 采购与贴装
 
-2026-12-28 北京时间 18:01 至 18:02 逐项核对了 13 个立创编号和对应厂家型号，商城页面均显示有货。PZ1 当时显示可售 5 片，5 片为一个销售单位。库存随时变化，下单前先确认可买到带线款。[核对快照](../kicad/verification/parts.json)记录时间、商城参数、规格书页码和文件指纹。totalStockNumber 是当时可售件数，和 SMT 料库分开统计，未锁库存。
+2026-12-28 北京时间 21:37:35 至 21:37:38 逐项核对了 14 个立创编号和对应厂家型号，商城页面均显示有货。PZ1 当时显示可售 5 片，5 片为一个销售单位。**5 片只够一拼四台，余一片备用。先确认带线款有货，两拼八台需至少八片。** 商城及贴片库存独立变化。[核对快照](../kicad/verification/parts.json)记录时间、商城参数、规格书页码和文件指纹。totalStockNumber 是当时可售件数，和 SMT 料库分开统计，未锁库存。
 
-[HuangTag_LCSC.csv](../HuangTag_LCSC.csv) 是全套散料采购清单，每台共 17 件，含 15 颗正面器件、背面 BT1 和外接 PZ1。五板数量按商城销售单位向上取整，未加损耗。若选择代贴，只补买未贴装物料和每台一枚标准 CR2032，避免重复采购。**贴片上传专用 [BOM 与 CPL](../jlcpcb/README_JLCPCB.md)**。NT1、五个测试焊盘和 PCB 电池负极触点都是板上铜结构，单独购买的电池、胶和打印件另计。
+[HuangTag_LCSC.csv](../HuangTag_LCSC.csv) 是全套散料采购清单，每台共 18 件，含 16 颗正面器件、背面 BT1 和外接 PZ1。五板数量按商城销售单位向上取整，未加损耗。若选择代贴，只补买未贴装物料和每台一枚标准 CR2032，避免重复采购。**贴片上传专用 [BOM 与 CPL](../jlcpcb/README_JLCPCB.md)**。NT1、五个测试焊盘和 PCB 电池负极触点都是板上铜结构，单独购买的电池、胶和打印件另计。
 
 单位均为 mm。板载件限高按器件上限，另计 0.10 焊料。PZ1 只列片厚，走线另验。垂直余量按元件面 Z=5.40 到内顶 Z=7.10 计算。最近壳距是三维包络到壳体的最短距离，含音腔环和筋位。BT1 单独向后盖内底计算。位置按名义装配，表中没有扣除壳体打印误差。
 
 | 位号 | 厂商型号及图纸 | 封装与规格 | 立创编号 | 限高 | 垂直余量 | 最近壳距 |
 |---|---|---|---|---:|---:|---:|
-| U1 | [CH592F](https://atta.szlcsc.com/upload/public/pdf/source/20261214/D1A66E945D59A053D3A269E745D2E8AC.pdf) | QFN28 4 × 4，BLE / USB | [C39831287](https://item.szlcsc.com/41555136.html) | 0.80 | 0.80 | 0.3500 |
-| Y1 | [XL7EL89COI-111YLC-32M](https://atta.szlcsc.com/upload/public/pdf/source/20250918/402002053B5D6991D7E80E86EE7C9F06.pdf) | 2016，32 MHz，12 pF，±10 ppm | [C2965584](https://item.szlcsc.com/3357720.html) | 0.55 | 1.05 | 1.0500 |
-| L1 | [MGFL1608F100MT-LF](https://atta.szlcsc.com/upload/public/pdf/source/20181108/C281110_7C95BC468F539A9AC0023224EE202377.pdf) | 0603，10 µH，400 mA，DCR ≤ 0.55 Ω | [C281107](https://item.szlcsc.com/267440.html) | 0.95 | 0.65 | 0.6500 |
-| L2 | [FNR3012S101MT](https://atta.szlcsc.com/upload/public/pdf/source/20190327/C167925_9EFF0AABC4CA629C2CC95961DBF7D39D.pdf) | 3012，磁胶屏蔽，100 µH，±20% | [C167741](https://item.szlcsc.com/179124.html) | 1.20 | 0.40 | 0.4000 |
-| Q1 | [AO3400A](https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf) | SOT-23，N 沟道，30 V | [C20917](https://item.szlcsc.com/21629.html) | 1.25 | 0.35 | 0.3500 |
-| D1 | [BZT52C22](https://atta.szlcsc.com/upload/public/pdf/source/20210901/8FC2376A01E96D0346FF8B134DC7A446.pdf) | SOD-123，22 V 稳压管 | [C2891786](https://item.szlcsc.com/3119705.html) | 1.25 | 0.35 | 0.3500 |
-| R1 | [0402WGF1003TCE](https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf) | 0402，100 kΩ，±1% | [C25741](https://item.szlcsc.com/26484.html) | 0.40 | 1.20 | 0.5139 |
-| C1、C2、C7、C8 | [GRM187R60J226ME15D](https://atta.szlcsc.com/upload/public/pdf/source/20221018/AE33A061041C91F623F47E5EC66E292D.pdf) | 0603，22 µF，6.3 V，X5R | [C710887](https://item.szlcsc.com/749159.html) | 0.80 | 0.80 | 0.8000 |
-| C3 | [CL05A475MP5NRNC](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/863/CL05A475MP5NRNC_Spec.pdf) | 0402，4.7 µF，10 V，X5R | [C23733](https://item.szlcsc.com/24469.html) | 0.65 | 0.95 | 0.9500 |
-| C4、C5 | [CL05A105KA5NQNC](https://media.digikey.com/pdf/Data%20Sheets/Samsung%20PDFs/CL05A105KA5NQNC.pdf) | 0402，1 µF，25 V，X5R | [C52923](https://item.szlcsc.com/53938.html) | 0.60 | 1.00 | 1.0000 |
-| C6 | [0402WGF0000TCE](https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf) | 0402，0 Ω 天线串联位 | [C17168](https://item.szlcsc.com/17853.html) | 0.40 | 1.20 | 1.2000 |
-| BT1 | [MY-2032-16](https://atta.szlcsc.com/upload/public/pdf/source/20210930/D6634C49589B241C532A0F2526DF284C.pdf) | 背面 CR2032 金属扣片 | [C2902340](https://item.szlcsc.com/3154547.html) | 3.95 | 0.15 | 0.1500 |
-| PZ1 | [FT-15T-6.0A1-26](https://atta.szlcsc.com/upload/public/pdf/source/20261030/93B251A09BE9722F415373256215AB6A.pdf) | Ø15 带线压电片，外缘粘前壳 | [C56374388](https://item.szlcsc.com/60749743.html) | 0.25 | 至板面 0.75 | 座面贴合 |
+| U1 | [CH592F](https://atta.szlcsc.com/upload/public/pdf/source/20261214/D1A66E945D59A053D3A269E745D2E8AC.pdf) | QFN-28(4x4)，BLE 5.4 RISC-V MCU，512 KB Flash，内置 DC-DC / USB ISP | [C39831287](https://item.szlcsc.com/41555136.html) | 0.80 | 0.80 | 0.3738 |
+| Y1 | [XTM32032000JT00351006](https://atta.szlcsc.com/upload/public/pdf/source/20250915/88540FAA2C23A826F884550317606482.pdf) | SMD3225-4P，32 MHz，12 pF，常温 ±10 ppm，ESR ≤30 Ω，温稳按商城 ±30 ppm | [C37635387](https://item.szlcsc.com/39361319.html) | 0.80 | 0.80 | 0.4028 |
+| L1 | [MGFL1608F100MT-LF](https://atta.szlcsc.com/upload/public/pdf/source/20181108/C281110_7C95BC468F539A9AC0023224EE202377.pdf) | 0603，10 µH，400 mA，DCR ≤ 0.55 Ω 降压功率电感 | [C281107](https://item.szlcsc.com/267440.html) | 0.95 | 0.65 | 0.6500 |
+| L2 | [FNR3012S101MT](https://atta.szlcsc.com/upload/public/pdf/source/20190327/C167925_9EFF0AABC4CA629C2CC95961DBF7D39D.pdf) | SMD,3x3mm，100 µH，±20%，Isat 典型 230 mA，3.0×3.0×1.2 mm 磁胶屏蔽电感 | [C167741](https://item.szlcsc.com/179124.html) | 1.20 | 0.40 | 0.4000 |
+| Q1 | [AO3400A](https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf) | SOT-23，30 V，5.7 A（VGS=10 V），48 mΩ@2.5 V N 沟道 MOSFET | [C20917](https://item.szlcsc.com/21629.html) | 1.25 | 0.35 | 0.3500 |
+| D1 | [BZT52C22](https://atta.szlcsc.com/upload/public/pdf/source/20210901/8FC2376A01E96D0346FF8B134DC7A446.pdf) | SOD-123，22 V，500 mW 稳压钳位二极管 | [C2891786](https://item.szlcsc.com/3119705.html) | 1.25 | 0.35 | 0.3500 |
+| R1 | [0402WGF1003TCE](https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf) | 0402，100 kΩ，±1% 贴片电阻 | [C25741](https://item.szlcsc.com/26484.html) | 0.40 | 1.20 | 0.5139 |
+| C1、C2、C7、C8 | [GRM187R60J226ME15D](https://atta.szlcsc.com/upload/public/pdf/source/20221018/AE33A061041C91F623F47E5EC66E292D.pdf) | 0603，22 µF，6.3 V，X5R 薄型 0603 储能电容（4 颗共 88 µF） | [C710887](https://item.szlcsc.com/749159.html) | 0.80 | 0.80 | 0.8000 |
+| C3 | [CL05A475MP5NRNC](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/863/CL05A475MP5NRNC_Spec.pdf) | 0402，4.7 µF，10 V，X5R DC-DC 输出滤波电容 | [C23733](https://item.szlcsc.com/24469.html) | 0.65 | 0.95 | 0.9500 |
+| C4、C5 | [CL05A105KA5NQNC](https://media.digikey.com/pdf/Data%20Sheets/Samsung%20PDFs/CL05A105KA5NQNC.pdf) | 0402，1 µF，25 V，X5R VINTA / VIO33 退耦电容 | [C52923](https://item.szlcsc.com/53938.html) | 0.60 | 1.00 | 1.0000 |
+| C6 | [0402WGF0000TCE](https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf) | 0402，0 Ω 天线串联跳线电阻 | [C17168](https://item.szlcsc.com/17853.html) | 0.40 | 1.20 | 1.2000 |
+| C9 | [CL05B104KO5NNNC](https://atta.szlcsc.com/upload/public/pdf/source/20160218/1457707763339.pdf) | 0402，100 nF，16 V，X7R，±10%，U1.22 VDCIA 本地退耦 | [C1525](https://item.szlcsc.com/1877.html) | 0.55 | 1.05 | 1.0500 |
+| BT1 | [MY-2032-16](https://atta.szlcsc.com/upload/public/pdf/source/20210930/D6634C49589B241C532A0F2526DF284C.pdf) | CR2032 背面超薄金属电池扣片（标称 3.75 mm，上限 3.95 mm） | [C2902340](https://item.szlcsc.com/3154547.html) | 3.95 | 0.15 | 0.1500 |
+| PZ1 | [FT-15T-6.0A1-26](https://atta.szlcsc.com/upload/public/pdf/source/20261030/93B251A09BE9722F415373256215AB6A.pdf) | Ø15 mm 带线无源压电陶瓷蜂鸣片（片厚 0.20±0.05 mm，自由谐振 6.0±0.5 kHz，装配验收线径≤0.60 mm） | [C56374388](https://item.szlcsc.com/60749743.html) | 0.25 | 至板面 0.75 | 座面贴合 |
 
 - C4、C5 均用三星 CL05A105KA5NQNC。第 7 位厚度码对应 0.50 ± 0.10，按上限 0.60 校验。C5 在 VIO33 与 GND 之间，C4 在 VINTA 与 GND 之间。两种贴片表均使用相同配置。
 - C1、C2、C7、C8 在 VBAT 与 GND 间并联。村田 GRM187R60J226ME15D 厚度 0.70 ± 0.10，标称总计 88 µF。四颗方案兼顾可用面积和容量。直流偏压、温度和公差会改变有效容量，未实测漏电和蜂鸣时的压降。应测整板待机电流，并在新电池与低电量下分别记录 VBAT 波形。
@@ -70,7 +78,7 @@ R1.2B 保留 CH592F、标准 CR2032、Ø15 mm PZ1 和 R1.1 的 USB 及蓝牙升�
 
 ## 电路、首次烧录和后续升级
 
-- U1.3 VDCID 与 U1.22 VDCIA 同接 VDC_BUS，C3 去耦，L1 另一端接 U1.4 VSW。U1.5 接 VBAT，U1.20 接 VINTA，U1.29 中央接地盘有 4 个接地过孔。Y1 接 U1.18、19。
+- U1.3 VDCID 与 U1.22 VDCIA 同接 VDC_BUS，C3 滤波，C9 在 VDCIA 旁就近去耦，L1 另一端接 U1.4 VSW。U1.5 接 VBAT，U1.20 接 VINTA，U1.29 中央接地盘有 4 个接地过孔。Y1 接 U1.18、19。
 - U1.28 PA12/PWM4 驱动 Q1，R1 负责栅极下拉。L2 一端接 VBAT，另一端与 Q1 漏极、D1 阴极和 PZ1.1 共接 PZ_SW。D1 阳极及 PZ1.2 接地。两套工程统一使用 PZ1.1 和 PZ1.2。PZ1 不经过回流焊。引线需照 [STEP](../../3D/output/HuangTag_PZ1_D15_Wired.step) 越过 R1 并避开 Q1 和 D1，装机前检查绝缘。
 - U1.21 ANT 经 C6 的 0 Ω 接倒 F 天线。NT1 是天线短路臂到地的设计连接。Y=+7.80 至 +14.00 仅保留天线，背面无铜。电池上沿 Y=+6.80，离净空线 1.00。板厚、天线到边缘距离和外壳均有变化，需在合盖后实测匹配、RSSI 和通信距离。
 
@@ -86,7 +94,7 @@ R1.2B 保留 CH592F、标准 CR2032、Ø15 mm PZ1 和 R1.1 的 USB 及蓝牙升�
 
 1. 取出电池。断电接线，USB 只接 D−、D+、GND，隔离 USB 5 V。TP1 直接连电池正极，只接限流稳压 3.3 V，所有地共接。断电时先把 BOOT 接 GND，再上电。
 2. 在 [WCHISPTool](https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html) 中选择 CH592 和 USB，载入完整仓库下的 `code/firmware/ch592f_tag/dist/HuangTag_R11_USB_1.2.hex`，按文件原地址下载并校验。保留系统 ISP、PB22 入口与固件自写能力。单独的硬件包不含程序。
-3. 断电并撤去短接和探针，装好压电片再装电池。后续手机联网下载签名升级包，靠近标签通过 BLE 写入。完整仓库的 `code/firmware/ch592f_tag/README.md` 列出升级和恢复步骤。U1 含 EP 的 29 个脚、5 个烧录点与原板网表逐项一致。尚未在 R1.2B 实物上验证首烧和 OTA。
+3. 断电并撤去短接和探针，装好压电片再装电池。后续手机联网下载签名升级包，靠近标签通过 BLE 写入。完整仓库的 `code/firmware/ch592f_tag/README.md` 列出升级和恢复步骤。U1 含 EP 的 29 个脚、5 个烧录点与原板网表逐项一致。尚未在 R1.2C 实物上验证首烧和 OTA。
 
 ## 首板的响铃验收
 
@@ -102,4 +110,4 @@ R1.2B 保留 CH592F、标准 CR2032、Ø15 mm PZ1 和 R1.1 的 USB 及蓝牙升�
 
 [KiCad DRC](../kicad/verification/drc.rpt) · [ERC](../kicad/verification/erc.rpt) · [生产包回读](../kicad/verification/fabrication.json) · [嘉立创专业版复开](../kicad/verification/easyeda.json) · [装配间隙](../kicad/verification/fit.json) · [转动干涉检查](../../3D/output/lock_report.json)
 
-嘉立创专业版 4.1.126 复开同哈希副本后，原理图错误和警告均为 0，严格 PCB DRC 为 0，飞线为 0。已按真实库名核对 12 种板载料，未禁用标准化检查。共 23 个板图对象，含 17 个采购位号、5 个烧录点和 NT1。[三维复核](../kicad/verification/model_fit.json)检查了 U1 方向、D1 色环和落脚、BT1 扣脚与 PZ1 座面。三维库模型用于定位，限高按图纸和焊料余量核算。
+嘉立创专业版 4.1.126 复开同哈希副本后，原理图错误和警告均为 0，严格 PCB DRC 为 0，飞线为 0。已按真实库名核对 13 种板载料，未禁用标准化检查。共 26 个板图对象，含 18 个采购位号、C10 与 C11 两个空贴位、5 个烧录点和 NT1。[三维复核](../kicad/verification/model_fit.json)检查了 U1 方向、D1 色环和落脚、BT1 扣脚与 PZ1 座面。三维库模型用于定位，限高按图纸和焊料余量核算。

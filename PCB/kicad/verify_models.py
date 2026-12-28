@@ -49,6 +49,15 @@ def measure(path):
     u,faces=locate('U1',lambda b:b[1]>3 and b[3]-b[0]>3.95 and b[3]-b[0]<4.05)
     dots=[v for v in faces if .49<v[3]-v[0]<.51 and abs(v[5]-u[5])<.001 and v[3]<0 and v[1]>6]
     check(bool(dots),'U1 pin 1 must be at the upper left')
+    def check_package(ref,xsize,ysize):
+        desc=d['components_top'][ref]
+        x,y=desc['x'],desc['y']
+        part,faces=locate(ref,lambda a:abs((a[0]+a[3])/2-x)<.01 and abs((a[1]+a[4])/2-y)<.01
+                          and abs(a[3]-a[0]-xsize)<.01 and abs(a[4]-a[1]-ysize)<.01)
+        check(abs(part[2]-top)<.001 and part[5]-top<desc['z_height']+.001,ref+' seating and height')
+        return [round(v,5) for v in [(part[0]+part[3])/2,(part[1]+part[4])/2,part[5]-top]]
+    xtal=check_package('Y1_32MHz_3225',2.50,3.20)
+    cap=check_package('C9_VDCIA_100nF_0402',1.0,.50)
     clip,faces=locate('BT1',lambda b:b[2]<-3)
     feet=sorted([f for f in faces if abs(f[2]-floor)<1e-4 and abs(f[5]-floor)<1e-4])
     check(len(feet)==2 and feet[0][0]<0<feet[1][0] and
@@ -71,6 +80,7 @@ def measure(path):
     check(any(abs(v[5]-pz[5])<.001 and v[5]-v[2]<.0001 and v[3]-v[0]>14.95
               and v[4]-v[1]>14.95 for v in faces),'PZ1 brass faces chamber')
     return dict(model_solids_including_board=len(solids), substrate_overlaps=len(overlaps),
+                y1_xy_height_mm=xtal,c9_xy_height_mm=cap,
                 d1_feet_to_surface_mm=round(z[2]-top,6), d1_band_x_mm=round((stripe[0][0]+stripe[0][3])/2,4),
                 d1_cathode='right', u1_pin1='top left', bt1_short_foot='right in top projection',
                 pz1_xy_mm=[round(v,5) for v in center], pz1_brass_above_surface_mm=round(pz[5]-top,5),

@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import csv
+import math
 import shutil
 import unittest
 
@@ -19,7 +20,8 @@ class ProductionChecks(unittest.TestCase):
         data = verify_layers(self.b,self.layers,self.ps)
         self.assertEqual(14,data['nets_after_virtual_NT1_cut'])
         self.assertEqual(4,data['ep_thermal_vias'])
-        self.assertEqual(16,assembly_check(self.b,OUT)['CPL_checked_against_KiCad'])
+        self.assertEqual(17,assembly_check(self.b,OUT)['CPL_checked_against_KiCad'])
+        self.assertEqual((70,2),(data['F.Cu']['stencil_apertures'],data['B.Cu']['stencil_apertures']))
 
     def test_slim_bom(self):
         for suffix in ('.csv','_BothSides.csv'):
@@ -56,15 +58,96 @@ class ProductionChecks(unittest.TestCase):
         self.assertEqual((3.,3.5,5.),(b.pads['BT1.1'].w,b.pads['BT1.1'].h,b.pads['BT1.2'].h))
         self.assertEqual('C52923',b.parts['C5'].code)
 
+    def test_xtal_3225_and_case(self):
+        y = self.b.parts['Y1']
+        self.assertEqual(('C37635387','Crystal_3225_4P',270), (y.code,y.fp,y.angle))
+        expected=[(-.95,1.15,'X32MI'),(-.95,-1.15,'GND'),(.95,-1.15,'X32MO'),(.95,1.15,'GND')]
+        for pin,(dx,dy,net) in enumerate(expected,1):
+            p=self.b.pads[f'Y1.{pin}']
+            self.assertEqual((1.10,1.30,net),(p.w,p.h,p.net))
+            self.assertAlmostEqual(dx,p.pos[0]-y.pos[0])
+            self.assertAlmostEqual(dy,p.pos[1]-y.pos[1])
+        for net in ('X32MI','X32MO'):
+            self.assertEqual({'F.Cu'},{t.layer for t in self.b.tracks if t.net==net})
+            self.assertFalse(any(v.net==net for v in self.b.vias))
+
+    def test_local_vdcia_bypass(self):
+        b=self.b
+        self.assertEqual(('C1525','100nF 16V X7R'),(b.parts['C9'].code,b.parts['C9'].value))
+        self.assertEqual(['VDC_BUS']*3+['GND'],[b.pads[k].net for k in ('U1.3','U1.22','C9.1','C9.2')])
+        # Trace from pin 22 to the capacitor must exist entirely on the top face.
+        tap=next(t.end for t in b.tracks if t.start==b.pads['U1.22'].pos and t.net=='VDC_BUS' and t.layer=='F.Cu')
+        self.assertTrue(any(t.start==tap and t.end==b.pads['C9.1'].pos and t.layer=='F.Cu'
+                            and t.net=='VDC_BUS' for t in b.tracks))
+        distance=math.dist(tap,b.pads['U1.22'].pos)+math.dist(tap,b.pads['C9.1'].pos)
+        self.assertLess(distance,1.2)
+        self.assertLess(min(math.dist(b.pads['C9.2'].pos,v.pos) for v in b.vias if v.net=='GND'),.65)
+
+    def test_unpopulated_rf_shunts(self):
+        self.assertEqual('C17168',self.b.parts['C6'].code)
+        for ref,net in [('C10','RF_ANT'),('C11','RF_FEED')]:
+            self.assertFalse(self.b.parts[ref].smt)
+            self.assertEqual('DNP',self.b.parts[ref].value)
+            for pin,node in [(1,net),(2,'GND')]:
+                p=self.b.pads[f'{ref}.{pin}']
+                self.assertEqual(node,p.net)
+                self.assertTrue(self.layers['gts'].buffer(.001).covers(p.shape()))
+                self.assertTrue(self.layers['gtp'].disjoint(p.shape()))
+        for fn in OUT.glob('*.csv'):
+            with fn.open(encoding='utf-8-sig',newline='') as stream:
+                refs={ref for row in csv.DictReader(stream) for ref in row['Designator'].split(',')}
+                self.assertFalse(refs & {'PZ1','C10','C11'})
+                self.assertIn('C9',refs)
+
+    def test_wrong_rf_paste(self):
+        bad=self.layers.copy()
+        bad['gtp']=bad['gtp'].union(self.b.pads['C10.1'].shape())
+        with self.assertRaisesRegex(ValueError,'Stencil'):
+            verify_layers(self.b,bad,self.ps)
+
+    def test_usb_and_pwm_paths(self):
+        def length(net):
+            return sum(math.dist(t.start,t.end) for t in self.b.tracks if t.net==net)
+        self.assertLess(abs(length('USB_DP')-length('USB_DM')),.1)
+        for net in ('USB_DP','USB_DM'):
+            self.assertEqual(1,sum(v.net==net for v in self.b.vias))
+            self.assertLess(length(net),16.)
+        self.assertLess(length('PWM_BUZ'),23.)
+
+    def test_soldermask_and_annular_rings(self):
+        from verify_fabrication import polygons, Point
+        b=self.b
+        p,q=b.pads['Y1.1'],b.pads['C6.2']
+        self.assertAlmostEqual(.31,p.shape().distance(q.shape()))
+        mask=polygons(self.layers['gts'])
+        closest=min(a.distance(b) for i,a in enumerate(mask) for b in mask[:i])
+        self.assertGreaterEqual(closest,.15-1e-6)
+        windows=[next(obj for obj in mask if obj.contains(Point(pad.pos))) for pad in (p,q)]
+        self.assertAlmostEqual(.26,windows[0].distance(windows[1]),places=4)
+        self.assertEqual(35,len(b.vias))
+        for v in b.vias:
+            self.assertGreaterEqual((v.diameter-v.drill)/2,.15-1e-6)
+
+    def test_panel_coordinate_error(self):
+        import build_panel as fab
+        with TemporaryDirectory(dir=WORK) as tmp:
+            path=Path(tmp)
+            for name in (fab.CPL,fab.BOM):shutil.copyfile(fab.DEST/name,path/name)
+            table=fab.readcsv(path/fab.CPL)
+            next(r for r in table if r[0]=='U401')[1]='11.3000mm'
+            with (path/fab.CPL).open('w',newline='',encoding='utf8') as f:csv.writer(f).writerows(table)
+            with self.assertRaisesRegex(ValueError,'U401 panel position'):
+                fab.verify_smt(self.b,path)
+
     def test_supply_open(self):
         layers = self.layers.copy()
-        layers['gbl']=layers['gbl'].difference(box(-.04,6.54,.04,6.88))
+        layers['gbl']=layers['gbl'].difference(box(-3.84,6.54,-3.76,6.88))
         with self.assertRaisesRegex(ValueError,'VDC_BUS'):
             components(self.b,layers,False)
 
     def test_usb_short(self):
         layers = self.layers.copy()
-        layers['gtl']=layers['gtl'].union(box(2.96,2.22,3.04,2.69))
+        layers['gtl']=layers['gtl'].union(box(2.96,1.90,3.04,2.44))
         with self.assertRaisesRegex(ValueError,'USB_'):
             components(self.b,layers,False)
 

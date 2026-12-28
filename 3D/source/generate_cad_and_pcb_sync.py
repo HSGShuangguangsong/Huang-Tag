@@ -288,7 +288,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     fig = plt.figure(figsize=(15, 10), dpi=160, facecolor="#0f1419")
     fig.suptitle(
-        f"Huang-Tag    /    Housing fit    /    R1.2B PCB  |  "
+        f"Huang-Tag    /    Housing fit    /    R1.2C PCB  |  "
         f"{outer_xy:.1f} x {outer_xy:.1f} x {enc['total_height']:.1f} mm  |  "
         f"Nominal acoustic estimate {f_helmholtz:.0f} Hz  |  Errors = {len(errors)}",
         color="#f0f4f8",

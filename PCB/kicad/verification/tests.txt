@@ -1,14 +1,21 @@
 <project>\PCB\.eda_work\modules\gerbonara\excellon.py:576: SyntaxWarning: <project>\PCB\kicad\.work/tmp/board.drl:14 "G90": G90 header statement found after end of header
   warnings.warn(f'{self.filename}:{self.lineno} "{self.line}": {msg}', SyntaxWarning)
 test_firmware_contract (test_fabrication.ProductionChecks.test_firmware_contract) ... ok
+test_local_vdcia_bypass (test_fabrication.ProductionChecks.test_local_vdcia_bypass) ... ok
 test_missing_ifa_short (test_fabrication.ProductionChecks.test_missing_ifa_short) ... ok
 test_new_land_patterns (test_fabrication.ProductionChecks.test_new_land_patterns) ... ok
+test_panel_coordinate_error (test_fabrication.ProductionChecks.test_panel_coordinate_error) ... ok
 test_rear_rf_copper (test_fabrication.ProductionChecks.test_rear_rf_copper) ... ok
 test_release (test_fabrication.ProductionChecks.test_release) ... ok
 test_slim_bom (test_fabrication.ProductionChecks.test_slim_bom) ... ok
+test_soldermask_and_annular_rings (test_fabrication.ProductionChecks.test_soldermask_and_annular_rings) ... ok
 test_supply_open (test_fabrication.ProductionChecks.test_supply_open) ... ok
+test_unpopulated_rf_shunts (test_fabrication.ProductionChecks.test_unpopulated_rf_shunts) ... ok
+test_usb_and_pwm_paths (test_fabrication.ProductionChecks.test_usb_and_pwm_paths) ... ok
 test_usb_short (test_fabrication.ProductionChecks.test_usb_short) ... ok
+test_wrong_rf_paste (test_fabrication.ProductionChecks.test_wrong_rf_paste) ... ok
 test_wrong_smt_rotation (test_fabrication.ProductionChecks.test_wrong_smt_rotation) ... ok
+test_xtal_3225_and_case (test_fabrication.ProductionChecks.test_xtal_3225_and_case) ... ok
 test_bare_disc_substitution (test_selection.SelectionChecks.test_bare_disc_substitution) ... ok
 test_clip_not_for_reflow_on_top (test_selection.SelectionChecks.test_clip_not_for_reflow_on_top) ... ok
 test_correct_code_but_old_land (test_selection.SelectionChecks.test_correct_code_but_old_land) ... ok
@@ -20,8 +27,10 @@ test_pinched_lead (test_selection.SelectionChecks.test_pinched_lead) ... ok
 test_purchase_list (test_selection.SelectionChecks.test_purchase_list) ... ok
 test_swapped_leads (test_selection.SelectionChecks.test_swapped_leads) ... ok
 test_wire_contact_and_orientation (test_selection.SelectionChecks.test_wire_contact_and_orientation) ... ok
+test_wrong_c9 (test_selection.SelectionChecks.test_wrong_c9) ... ok
+test_wrong_xtal_esr (test_selection.SelectionChecks.test_wrong_xtal_esr) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 2.093s
+Ran 29 tests in 9.016s
 
 OK

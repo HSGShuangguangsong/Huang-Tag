@@ -1,4 +1,4 @@
-"""Cross-check published R1.2B artifacts and collect the mechanical handoff."""
+"""Cross-check published R1.2C artifacts and collect the mechanical handoff."""
 import csv
 import hashlib
 import json
@@ -46,6 +46,11 @@ def check_fields(path, lookup):
         ref=cols.get('Reference')
         if ref not in lookup:
             check(not cols.get('LCSC'),path.name+' unexpected order item')
+            if ref in ('C10','C11'):
+                check(cols.get('Assembly')=='DNP - NO STENCIL' and
+                      (('exclude_from_pos_files' in entry and 'exclude_from_bom' in entry and
+                        'dnp' in entry and 'F.Paste' not in entry) if is_pcb
+                       else '(dnp yes)' in entry and '(in_bom no)' in entry),ref+' no fit')
             continue
         check(ref not in seen, path.name+' duplicate '+ref)
         seen.add(ref)
@@ -55,6 +60,8 @@ def check_fields(path, lookup):
             check(cols.get(prop)==sku[field],path.name+' '+ref+' '+prop)
         fp='HuangTag:'+sku['land']
         check((entry.split('"',1)[0] if is_pcb else cols['Footprint'])==fp,ref+' footprint')
+        if ref=='C9':
+            check(cols.get('Rated voltage')=='16V' and cols.get('Dielectric')=='X7R','VDCIA bypass')
         if ref=='PZ1':
             check(cols['Value']==sku['mpn'] and cols['Leads']=='1 PZ+ RED / 2 PZ- BLACK | HAND SOLDER ONLY',
                   'PZ1 wiring')
@@ -116,15 +123,15 @@ def main():
     check('Errors 0  Warnings 0' in (R/'erc.rpt').read_text('utf8'), 'ERC')
     tests = (R/'tests.txt').read_text('utf8')
     ntests=tests.count(' ... ok')
-    check(tests.rstrip().endswith('OK') and ntests>=20 and f'Ran {ntests} tests' in tests,
+    check(tests.rstrip().endswith('OK') and ntests>=29 and f'Ran {ntests} tests' in tests,
           'Fabrication and sourcing tests')
     gerber = CAM/'HuangTag_Gerber.zip'
     check(digest(gerber) == cam['zip_sha256'], 'CAM digest')
     compare_zip(gerber,CAM/'gerbers',10)
-    compare_zip(HERE/'HuangTag_KiCad8.zip',HERE,20)
+    compare_zip(HERE/'HuangTag_KiCad8.zip',HERE,21)
     extracted=read(R/'kicad_archive.json')
     check(extracted['archive_sha256']==digest(HERE/'HuangTag_KiCad8.zip') and
-          extracted['drc']==extracted['erc']=='passed' and extracted['matching_files']==20 and
+          extracted['drc']==extracted['erc']=='passed' and extracted['matching_files']==21 and
           extracted['wired_piezo_step'],'Unverified KiCad source archive')
     check(digest(HERE/'HuangTag_PZ1_D15_Wired.step')==digest(OUT/'HuangTag_PZ1_D15_Wired.step'),
           'Stale PZ1 STEP in KiCad')
@@ -164,8 +171,14 @@ def main():
         check(prints['stl_watertight'][mode],mode+' mesh')
     check(prints['plate_matches_stl'] and prints['glb_checked'] and len(prints['lead_contacts'])==2,
           'Viewer, print plate and leads')
-    check(d['version']=='1.2B','Revision')
-    key_files=[model,CART,HERE/'HuangTag_KiCad8.zip',gerber,*sorted(CAM.glob('*.csv')),
+    check(d['version']=='1.2C','Revision')
+    panel=read(R/'panel.json')
+    check(panel['source_sha256']==digest(gerber) and panel['top_mounts']==64 and
+          panel['layers_match_unit'] and panel['no_tabs_on_antenna_or_keys'],'Panel mapping')
+    for f,expected in panel['files'].items():
+        check(digest(CAM/'Panel_2x2'/f)==expected,'Stale panel file '+f)
+    check(native['fabrication']['top_mask_web_mm']>=.1499 and cam['F.Cu']['min_mask_web_mm']>=.15,'Mask web')
+    key_files=[model,R/'panel.json',*(CAM/'Panel_2x2'/f for f in panel['files']),CART,HERE/'HuangTag_KiCad8.zip',gerber,*sorted(CAM.glob('*.csv')),
                ROOT/'3D/HuangTag_print.3mf',ROOT/'3D/HuangTag_3D.html',OUT/'HuangTag_PZ1_D15_Wired.step',
                ROOT/'3D/source/dimensions.json',R/'parts.json',R/'tests.txt']
     summary = dict(revision='R'+d['version'],sha256={p.relative_to(ROOT).as_posix():digest(p) for p in key_files}, units='mm', outer_size_xy=e['outer_size_xy'],
@@ -179,8 +192,8 @@ def main():
         pcb=p, battery=d['battery_cr2032'], piezo=a, piezo_fit=read(OUT/'piezo_fit.json'), top_clearance_mm=fit['component_to_lid_mm'],
         bom=catalog['parts'], KiCad={'DRC':0,'ERC':0,'version':cam['KiCad'],'tests':ntests,'extracted':extracted},
         native=native, native_model_fit=display, fabrication=cam, fit_by_mode=shapes, locks=locks, print_readback=prints,
-        hardware_tested=False,
-        pending=['First board electrical and RF tests','USB ISP and BLE OTA on R1.2B',
+        panel=panel,hardware_tested=False,
+        pending=['First board electrical and RF tests','USB ISP and BLE OTA on R1.2C',
                  'Measure received PZ1 lead OD and solder height before closing',
                  'Check PZ1 Vpp, flyback peak current and assembled SPL at 4.0 to 5.5 kHz',
                  'Installed SPL, leakage and loaded battery voltage','FDM fit and fatigue tests'])
@@ -189,7 +202,7 @@ def main():
         check(read(report)==json.loads(json.dumps(summary)),'Stale release report')
     else:
         report.write_text(json.dumps(summary,indent=2,ensure_ascii=False)+'\n','utf8',newline='\n')
-    print('PASS R1.2B native / KiCad / CAM / component catalog / shell reports')
+    print('PASS R1.2C native / KiCad / CAM / component catalog / shell reports')
 
 
 if __name__ == '__main__':

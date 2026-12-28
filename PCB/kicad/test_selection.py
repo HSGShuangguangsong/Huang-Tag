@@ -27,8 +27,8 @@ class SelectionChecks(unittest.TestCase):
         self.assertEqual(shopping_csv(self.snapshot).decode('utf-8-sig'),CART.read_text('utf-8-sig'))
         with CART.open('r',encoding='utf-8-sig',newline='') as stream:
             rows=list(csv.reader(stream))[1:]
-        self.assertEqual(13,len(rows))
-        self.assertEqual(17,sum(int(row[4]) for row in rows))
+        self.assertEqual(14,len(rows))
+        self.assertEqual(18,sum(int(row[4]) for row in rows))
         for row in rows:
             qty,pack,buy=map(int,row[4:7])
             self.assertEqual(0,buy%pack)
@@ -45,6 +45,17 @@ class SelectionChecks(unittest.TestCase):
         bad=dict(self.parts['BT1'],mount='Top')
         with self.assertRaisesRegex(ValueError,'placement'):
             verify(bad)
+
+    def test_wrong_xtal_esr(self):
+        bad=deepcopy(self.parts['Y1'])
+        bad['parameters']['等效串联电阻(ESR)']='80Ω'
+        bad['parameters']['unrelated']='30Ω'
+        with self.assertRaisesRegex(ValueError,'Y1 exact ESR'):
+            verify(bad)
+
+    def test_wrong_c9(self):
+        with self.assertRaisesRegex(ValueError,'VDCIA'):
+            verify(dict(self.parts['C9'],lcsc='C52923'))
 
     def test_missing_inventory(self):
         bad=dict(self.parts['PZ1'],totalStockNumber=0)

@@ -1,4 +1,4 @@
-"""Audit Huang-Tag R1.2B against the Chinese LCSC product pages.
+"""Audit Huang-Tag R1.2C against the Chinese LCSC product pages.
 Offline: python check_selection.py
 New snapshot: python check_selection.py --refresh [--cache-dir <saved product HTML directory>]
 Store just part fields. Never include transient download credentials or page cookies.
@@ -19,7 +19,8 @@ MANIFEST = HERE/'verification'/'parts.json'
 CART = PCB/'HuangTag_LCSC.csv'
 SPECS = {
     'U1': ('QFN-28(4x4)', []),
-    'Y1': ('SMD2016-4P', ['32MHz','12pF','±10ppm']),
+    'Y1': ('SMD3225-4P', ['32MHz','12pF','±10ppm','30Ω']),
+    'C9': ('0402', ['100nF','±10%','16V','X7R']),
     'L1': ('0603', ['10uH','400mA','550mΩ']),
     'L2': ('SMD,3x3mm', ['100uH','230mA','290mA','3.718Ω','磁胶屏蔽电感']),
     'Q1': ('SOT-23', ['30V','5.7A','48mΩ@2.5V']),
@@ -85,6 +86,13 @@ def verify(p):
     require(p['specification'].startswith('https://') and p['drawing_pages'] and p['drawing_note']
             and re.fullmatch('[a-f0-9]{64}',p['drawing_sha256']),code+' drawing traceability')
     # Never accept a current rating from an unrelated field.
+    if ref=='Y1':
+        require(code=='C37635387' and p['mpn']=='XTM32032000JT00351006' and
+                p['parameters'].get('等效串联电阻(ESR)')=='30Ω' and p['max_z_mm']==.8,
+                'Y1 exact ESR, package and height')
+    if ref=='C9':
+        require(code=='C1525' and p['mpn']=='CL05B104KO5NNNC' and p['max_z_mm']==.55,
+                'VDCIA 100 nF selection')
     if ref=='L2':
         require(p['parameters'].get('饱和电流(Isat)')=='230mA' and
                 p['parameters'].get('额定电流')=='290mA', code+' saturation current')
@@ -124,12 +132,16 @@ def shopping_csv(snapshot):
 def check_bom(snapshot):
     index = by_ref(snapshot)
     refs = Counter(ref for p in snapshot['parts'] for ref in p['refs'].split(','))
-    require(len(snapshot['parts'])==len({p['lcsc'] for p in snapshot['parts']})==13,'Expected 13 unique products')
-    require(len(index)==17 and set(refs.values())=={1},'Expected 17 unique assembly positions')
+    require(len(snapshot['parts'])==len({p['lcsc'] for p in snapshot['parts']})==14,'Expected 14 unique products')
+    require(len(index)==18 and set(refs.values())=={1},'Expected 18 unique assembly positions')
     for p in snapshot['parts']:
         verify(p)
     with (HERE/'bom.csv').open(encoding='utf-8-sig') as src:
-        items = [r for r in csv.DictReader(src) if r['Designator']!='TP1-TP5']
+        records = [r for r in csv.DictReader(src) if r['Designator']!='TP1-TP5']
+        spare = [r for r in records if r['SMT_Side']=='DNP']
+        require(sorted(r['Designator'] for r in spare)==['C10','C11'] and
+                all(r['Quantity']=='0' and not r['LCSC_Part'] for r in spare),'RF tuning DNP')
+        items = [r for r in records if r['SMT_Side']!='DNP']
     require(Counter(r['Designator'] for r in items)==refs,'Design BOM positions')
     for row in items:
         p = index[row['Designator']]
@@ -159,7 +171,7 @@ def main():
         CART.write_bytes(data)
     else:
         require(CART.read_text('utf-8-sig')==data.decode('utf-8-sig'),'Order list drift')
-    print('PASS 13 LCSC models, 17 purchased parts including one wired PZ1, 16 eligible SMT positions')
+    print('PASS 14 LCSC models, 18 purchased parts including wired PZ1, 17 eligible SMT positions, C10/C11 DNP')
     for p in snapshot['parts']:
         print(p['refs'],p['lcsc'],p['mpn'],p['totalStockNumber'],p['checked_at'])
 

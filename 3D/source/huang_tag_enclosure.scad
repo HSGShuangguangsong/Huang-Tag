@@ -1,4 +1,4 @@
-// Huang-Tag  |  rounded square enclosure for R1.2B  |  millimetres
+// Huang-Tag  |  rounded square enclosure for R1.2C  |  millimetres
 // F6 exports the physical shell. The enamel tint in preview is a finish suggestion.
 // PCB and piezo datums remain fixed in the front housing. The back turns by 10 degrees.
 part_view = "assembled"; // [assembled,insert,exploded,print_plate,bottom,top,pcb_dummy]

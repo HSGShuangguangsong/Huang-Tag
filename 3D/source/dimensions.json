@@ -1,6 +1,6 @@
 {
   "project": "Huang-Tag",
-  "version": "1.2B",
+  "version": "1.2C",
   "units": "mm",
   "notes": "Route A. Physical dimensions in mm. Z=0 rear outer face. Component heights are design limits before solder.",
   "enclosure": {
@@ -128,16 +128,19 @@
   "acoustics_piezo": {
     "part_number": "FT-15T-6.0A1-26",
     "lcsc": "C56374388",
-    "free_resonance_hz": [5500, 6500],
-    "plate_thickness_nominal": 0.20,
+    "free_resonance_hz": [
+      5500,
+      6500
+    ],
+    "plate_thickness_nominal": 0.2,
     "plate_thickness_max": 0.25,
     "brass_thickness_max": 0.13,
-    "ceramic_diameter_max": 11.50,
-    "ceramic_diameter_min": 10.50,
-    "disc_diameter_min": 14.90,
-    "ceramic_offset_max": 0.60,
-    "lead_od_accept_max": 0.60,
-    "lead_extension_below_ceramic_max": 0.50,
+    "ceramic_diameter_max": 11.5,
+    "ceramic_diameter_min": 10.5,
+    "disc_diameter_min": 14.9,
+    "ceramic_offset_max": 0.6,
+    "lead_od_accept_max": 0.6,
+    "lead_extension_below_ceramic_max": 0.5,
     "lead_solder_radius_max": 0.45,
     "lead_exposed_radius": 0.165,
     "seating_error_allowance": 0.04,
@@ -169,7 +172,7 @@
   },
   "components_top": {
     "U1_CH592F": {
-      "x": 0.0,
+      "x": -2.7,
       "y": 5.4,
       "w": 4.0,
       "h": 4.0,
@@ -180,20 +183,20 @@
         4.1
       ]
     },
-    "Y1_32MHz_2016": {
-      "x": 5.28,
-      "y": 5.25,
-      "w": 2.0,
-      "h": 1.6,
-      "z_height": 0.55,
+    "Y1_32MHz_3225": {
+      "x": 4.86,
+      "y": 4.31,
+      "w": 3.2,
+      "h": 2.5,
+      "z_height": 0.8,
       "rotation_deg": 270,
       "check_xy": [
-        2.1,
-        1.7
+        3.3,
+        2.6
       ]
     },
     "L1_10uH_0603": {
-      "x": -4.4,
+      "x": -7.1,
       "y": 5.6,
       "w": 1.6,
       "h": 0.8,
@@ -234,7 +237,7 @@
       ]
     },
     "C3_4u7_0402": {
-      "x": -5.2,
+      "x": -7.9,
       "y": 4.2,
       "w": 1.0,
       "h": 0.5,
@@ -246,8 +249,8 @@
       ]
     },
     "C4_1uF_0402": {
-      "x": 3.3,
-      "y": 6.42,
+      "x": 0.92,
+      "y": 6.06,
       "w": 1.0,
       "h": 0.5,
       "z_height": 0.6,
@@ -271,7 +274,7 @@
     },
     "C6_RF0R_0402": {
       "x": 2.96,
-      "y": 7.38,
+      "y": 6.69,
       "w": 1.0,
       "h": 0.5,
       "z_height": 0.4,
@@ -310,7 +313,7 @@
       ]
     },
     "C5_1uF_0402": {
-      "x": -3.4,
+      "x": -6.1,
       "y": 4.2,
       "w": 1.0,
       "h": 0.5,
@@ -368,6 +371,44 @@
         1.8,
         1.0
       ]
+    },
+    "C9_VDCIA_100nF_0402": {
+      "x": 0.09,
+      "y": 7.39,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.55,
+      "rotation_deg": 0,
+      "check_xy": [
+        1.1,
+        0.6
+      ]
+    },
+    "C10_RF_DNP_0402": {
+      "x": 2.11,
+      "y": 7.43,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.6,
+      "rotation_deg": 180,
+      "check_xy": [
+        1.1,
+        0.6
+      ],
+      "dnp": true
+    },
+    "C11_RF_DNP_0402": {
+      "x": 3.81,
+      "y": 7.43,
+      "w": 1.0,
+      "h": 0.5,
+      "z_height": 0.6,
+      "rotation_deg": 0,
+      "check_xy": [
+        1.1,
+        0.6
+      ],
+      "dnp": true
     }
   },
   "isp_test_pads_bottom": [
@@ -411,5 +452,63 @@
       "smooth": 2786.831,
       "FDM": 2803.139
     }
+  },
+  "smt_panel": {
+    "array": [
+      2,
+      2
+    ],
+    "outer_xy": 80.0,
+    "rail": 6.0,
+    "routing_gap": 2.0,
+    "central_web": 4.0,
+    "orientation_deg": 0,
+    "tab_y_abs": 3.55,
+    "tab_half_opening": 3.1,
+    "tab_fillet": 0.65,
+    "stamp_count_per_tab": 5,
+    "stamp_hole_d": 0.6,
+    "stamp_pitch": 0.98,
+    "ground_relief_depth": 0.75,
+    "ground_relief_half_height": 2.6,
+    "tooling_d": 2.0,
+    "tooling_centres": [
+      [
+        8.0,
+        3.0
+      ],
+      [
+        72.0,
+        3.0
+      ],
+      [
+        72.0,
+        77.0
+      ],
+      [
+        13.0,
+        77.0
+      ]
+    ],
+    "mark_d": 1.0,
+    "mark_open_d": 2.0,
+    "mark_centres": [
+      [
+        3.85,
+        10
+      ],
+      [
+        76.15,
+        10
+      ],
+      [
+        76.15,
+        70
+      ],
+      [
+        3.85,
+        65
+      ]
+    ]
   }
 }

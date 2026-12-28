@@ -32,7 +32,7 @@ EDGE = 0.30
 # name, value, footprint, rotation w.r.t. the pick-and-place library, not the body drawing
 PARTS = {
     'U1': ('U1_CH592F', 'CH592F', 'VQFN28_4x4_P0.4_EP2.6', 270),
-    'Y1': ('Y1_32MHz_2016', '32MHz 12pF', 'Crystal_2016_4P', 270),
+    'Y1': ('Y1_32MHz_3225', '32MHz 12pF ESR30', 'Crystal_3225_4P', 270),
     'L1': ('L1_10uH_0603', '10uH', 'L_0603', 0),
     'L2': ('L2_100uH_3012', '100uH FNR3012S', 'L_FNR3012S', 90),
     'Q1': ('Q1_AO3400A', 'AO3400A', 'SOT-23', 180),
@@ -46,6 +46,9 @@ PARTS = {
     'C4': ('C4_1uF_0402', '1uF', 'C_0402', 0),
     'C5': ('C5_1uF_0402', '1uF', 'C_0402', 90),
     'C6': ('C6_RF0R_0402', '0R', 'R_0402', 0),
+    'C9': ('C9_VDCIA_100nF_0402', '100nF 16V X7R', 'C_0402', 0),
+    'C10': ('C10_RF_DNP_0402', 'DNP', 'C_0402_DNP', 180),
+    'C11': ('C11_RF_DNP_0402', 'DNP', 'C_0402_DNP', 0),
     'BT1': (None, 'MY-2032-16', 'MY-2032-16', 0),
 }
 
@@ -170,7 +173,7 @@ class Board:
         self.pad('U1',29,'GND',0,0,2.6,2.6,paste=False) # nine F.Paste apertures
         # The crystal's active electrodes are diagonally opposite.
         for i,(a,b,n) in enumerate([(-1,-1,'X32MI'),(1,-1,'GND'),(1,1,'X32MO'),(-1,1,'GND')],1):
-            self.pad('Y1', i, n, a*.8, b*.575, 1.1, .8)
+            self.pad('Y1', i, n, a*1.15, b*.95, 1.30, 1.10)
         for i,(x,y,n) in enumerate([(1.05,-.95,'PWM_BUZ'), (1.05,.95,'GND'),(-1.05,0,'PZ_SW')],1):
             self.pad('Q1', i, n, x, y, 1.0, .65)
         # F=0.8, G=1.5, H=2.7 in the FNR3012S manufacturer's land pattern
@@ -181,9 +184,13 @@ class Board:
             *((ref,1.50,.80,.90,'VBAT','GND') for ref in ('C1','C2','C7','C8')),
             ('C3',.84,.50,.54,'VDC_BUS','GND'), ('C4',.84,.50,.54,'VINTA','GND'),
             ('C5',.84,.50,.54,'GND','VBAT'), ('C6',.86,.56,.54,'RF_ANT','RF_FEED'),
+            ('C9',.84,.50,.54,'VDC_BUS','GND'),
             ('R1',.86,.56,.54,'GND','PWM_BUZ')]:
             self.pad(ref,1,n1,-pitch/2,0,w,h)
             self.pad(ref,2,n2, pitch/2,0,w,h)
+        for ref, node in [('C10','RF_ANT'),('C11','RF_FEED')]:
+            self.pad(ref,1,node,-.42,0,.50,.54,paste=False)
+            self.pad(ref,2,'GND',.42,0,.50,.54,paste=False)
         # Both sides of the clip are +. Its bare return contact is not stencil printed.
         span=self.bat['clip_pad_span_x']/2
         for pin,x,h in [(1,span,self.bat['clip_right_height']),(2,-span,self.bat['clip_pad_height'])]:
@@ -224,32 +231,40 @@ class Board:
             return x,y
 
         g = 'GND'
-        # 2.4 GHz IFA. Only the three arms cross the RF boundary.
-        tr('RF_ANT',F,.20,'U1.21',(2.26,6.60),(2.26,6.94),(2.53,7.21),'C6.1')
+        # Keep the original IFA geometry and feed/short separation. C10 and C11
+        # are removable shunt footprints: RF-side lands touch the feed directly.
+        tr('RF_ANT',F,.20,'U1.21',(-.27,6.6),(-.18,6.69))
+        tr('RF_ANT',F,.32,(-.18,6.69),'C6.1')
+        tr('RF_ANT',F,.35,'C6.1','C10.1')
         tr('RF_FEED',F,.45,'C6.2',(3.39,12.35))
         tr('RF_FEED',F,.55,'NT1.1',(6.52,12.35),(3.39,12.35),(-9.8,12.35),(-9.8,10.05),(-7.1,10.05))
         tr(g,F,.48,'NT1.2',via(g,7.2,6.89))
-        # DC/DC, keep switching node short. Fan out from both VDC pins outside the solder lands.
-        tr('VSW',F,.20,'U1.4',(-2.83,5.4),(-3.03,5.6),'L1.2')
-        tr('VDC_BUS',F,.20,'U1.3',(-2.62,5.8),(-2.62,6.12),(-2.98,6.45),(-5.15,6.45))
-        tr('VDC_BUS',F,.30,'L1.1',(-5.15,6.45),via('VDC_BUS',-5.96,6.45))
-        tr('VDC_BUS',F,.30,'L1.1',(-5.62,5.13),'C3.1')
-        tr('VDC_BUS',B,.26,(-5.96,6.45),(-5.7,6.71),(1.08,6.71),via('VDC_BUS',1.73,7.36))
-        tr('VDC_BUS',F,.2,'U1.22',(1.73,7.36))
-        tr('VINTA',F,.2,'U1.20',(2.66,6.20),'C4.1')
-        tr('X32MI',F,.18,'U1.19',(4.20,5.80),(4.45,6.05),'Y1.1')
-        tr('X32MO',F,.18,'U1.18',(3.15,5.4),(3.50,4.89),(3.50,3.94),(4.07,3.53),(5.55,3.53),(5.855,3.835),'Y1.3')
-        tr('BOOT',F,.18,'U1.17',(2.65,5.0),via('BOOT',2.90,4.55))
-        tr('BOOT',B,.20,(2.90,4.55),(2.90,3.82),(4.52,2.2),'TP5.1')
-        # D- and D+ share a corridor; avoid all vias in the exposed battery contact.
-        tr('USB_DM',F,.18,'U1.13',(.8,2.96),(1.11,2.65),(5.78,2.65),via('USB_DM',6.84,3.71))
-        tr('USB_DP',F,.18,'U1.12',(.4,2.79),(.93,2.26),(6.44,2.26),via('USB_DP',7.10,2.92))
-        tr('USB_DM',B,.18,(6.84,3.71),(8.36,5.23),(10.63,5.23),'TP3.1')
-        tr('USB_DP',B,.18,(7.10,2.92),(8.38,4.2),'TP4.1')
-        # Gate pull-down and gate drive stay outside the high di/dt loop.
-        tr('PWM_BUZ',F,.18,'U1.28',via('PWM_BUZ',-1.90,7.37))
-        tr('PWM_BUZ',B,.18,(-1.90,7.37),(-6.42,7.37),(-6.98,6.81),via('PWM_BUZ',-6.98,1.01))
-        tr('PWM_BUZ',F,.18,(-6.98,1.01),(-5.87,-.10),(7.88,-.10),(8.12,-.34),(8.12,-.43),
+        tr(g,F,.30,'C10.2',via(g,1.10,7.40),'C9.2')
+        tr(g,F,.30,'C11.2',via(g,4.90,7.38))
+        # Pin 22 shares the power node with pin 3, with a direct top-layer
+        # bypass and a separate power tap. No change of layer before C9.
+        tr('VSW',F,.20,'U1.4',(-5.53,5.4),(-5.73,5.6),'L1.2')
+        tr('VDC_BUS',F,.20,'U1.3',(-5.32,5.8),(-5.32,6.06),(-5.59,6.33),(-7.85,6.33))
+        tr('VDC_BUS',F,.30,'L1.1',(-7.85,6.33),via('VDC_BUS',-8.66,6.33))
+        tr('VDC_BUS',F,.30,'L1.1',(-8.32,5.13),'C3.1')
+        tr('VDC_BUS',B,.26,(-8.66,6.33),(-8.28,6.71),(-6.64,6.71),(-5.80,7.55),(-5.12,7.55),(-4.28,6.71),(-1.62,6.71),via('VDC_BUS',-.97,7.36))
+        tr('VDC_BUS',F,.20,'U1.22',(-.97,7.36),'C9.1')
+        tr('VINTA',F,.2,'U1.20',(.36,6.20),'C4.1')
+        # XTM 3225, crystal diagonal is 1/3 and case terminals are 2/4.
+        tr('X32MI',F,.18,'U1.19',(-.13,5.80),(.15,5.52),(1.30,5.52),(1.36,5.46),'Y1.1')
+        tr('X32MO',F,.18,'U1.18',(-.22,5.4),(.13,5.05),(1.6,5.05),(2.34,4.31),(5.14,4.31),(5.81,3.64),'Y1.3')
+        tr('BOOT',F,.18,'U1.17',(-.31,5.0),(.21,4.48),via('BOOT',.21,4.15))
+        tr('BOOT',B,.20,(.21,4.15),(2.50,4.15),(6.13,.52),(9.92,.52),'TP5.1')
+        # Full-speed USB. Keep vias outside the exposed cell contact.
+        tr('USB_DM',F,.18,'U1.13',(-1.90,3.00),(-1.13,2.23),(6.45,2.23),via('USB_DM',6.95,2.73))
+        tr('USB_DP',F,.18,'U1.12',(-2.30,2.91),(-1.18,1.79),(5.96,1.79),via('USB_DP',6.08,1.67))
+        tr('USB_DM',B,.18,(6.95,2.73),(9.45,5.23),(10.63,5.23),'TP3.1')
+        tr('USB_DP',B,.18,(6.08,1.67),(6.82,1.67),(9.35,4.2),'TP4.1')
+        # Move the fast gate edges away from the antenna. Cross the power fanout
+        # near its tip and return to the front before reaching the cell contact.
+        tr('PWM_BUZ',F,.18,'U1.28',(-5.025,7.375),via('PWM_BUZ',-5.46,6.94))
+        tr('PWM_BUZ',B,.18,(-5.46,6.94),(-4.46,5.94),via('PWM_BUZ',-4.46,2.98))
+        tr('PWM_BUZ',F,.18,(-4.46,2.98),(-1.38,-.10),(7.88,-.10),(8.12,-.34),(8.12,-.43),
            (8.52,-.43),(8.90,-.81),'R1.2',(9.75,-1.77),'Q1.1')
         # Local reservoir and a low-resistance perimeter connection between the two clip tabs.
         tr('VBAT',B,.65,'BT1.2',(-11.45,-8.0),(-8.05,-11.4),(8.05,-11.4),(11.45,-8.0),'BT1.1')
@@ -257,22 +272,22 @@ class Board:
         tr('VBAT',B,.36,(-11.95,.59),(-12.6,1.24),(-12.6,4.8),'TP1.1')
         tr('VBAT',F,.55,'C8.1','C7.1','C2.1','C1.1')
         tr('VBAT',F,.55,(-11.95,.59),(-11.09,.59),'C2.1')
-        tr('VBAT',F,.38,'C1.1',(-11,2.72),(-10.65,3.07),(-6.70,3.07),(-6.48,2.85),(-4.53,2.85),(-4.04,3.34),(-4.04,4.34),(-3.76,4.62),'C5.2')
-        tr('VBAT',F,.20,'C5.2',(-3.03,4.62),(-2.65,5.0),'U1.5')
+        tr('VBAT',F,.38,'C1.1',(-11,2.72),(-10.65,3.07),(-8.48,3.07),(-8.13,2.72),(-7.12,2.72),(-6.74,3.10),(-6.74,4.34),(-6.46,4.62),'C5.2')
+        tr('VBAT',F,.20,'C5.2',(-5.73,4.62),(-5.35,5.0),'U1.5')
         tr('VBAT',B,.55,'BT1.1',(12.51,-2.14),via('VBAT',12.51,.60,.70,.35))
         tr('VBAT',F,.50,(12.51,.60),(11.51,1.60),'L2.2')
         tr('PZ_SW',F,.5,'PZ1.1',(8.69,1.24),'L2.1')
         tr('PZ_SW',F,.5,'L2.1',(9.05,.27),(9.54,-.22),(11.42,-.22),(11.85,-.65),'Q1.3',
            (12.43,-3.38),'D1.1')
         # Explicit return paths. Additional ground copper is flooded on both sides by KiCad.
-        for x in (-.47,.47):
+        for x in (-3.17,-2.23):
             for y in (4.93,5.87):
                 via(g,x,y)
-        tr(g,F,.24,'C3.2',via(g,-4.78,3.54))
-        tr(g,F,.24,'C5.1',(-2.93,3.78),via(g,-2.62,3.47))
-        tr(g,F,.24,'C4.2',via(g,4.40,7.17))
-        tr(g,F,.24,'Y1.4',via(g,6.77,6.05))
-        tr(g,F,.24,'Y1.2',via(g,4.07,4.45))
+        tr(g,F,.24,'C3.2',via(g,-7.48,3.54))
+        tr(g,F,.24,'C5.1',(-5.63,3.78),via(g,-5.32,3.47))
+        tr(g,F,.24,'C4.2',via(g,1.93,6.06))
+        tr(g,F,.24,'Y1.4',via(g,6.83,5.46))
+        tr(g,F,.24,'Y1.2',(2.42,3.16),via(g,2.28,3.30))
         tr(g,F,.48,'C1.2','C2.2','C7.2','C8.2')
         tr(g,F,.45,'C1.2',via(g,-8.55,2.0))
         tr(g,F,.45,'C8.2',via(g,-8.55,-2.5))
@@ -280,10 +295,19 @@ class Board:
         tr(g,F,.28,'R1.1',(8.04,-2.4),(8.88,-3.24),via(g,8.88,-3.75),'Q1.2')
         # Wired PZ1 returns at the source without crossing the Zener body.
         tr(g,F,.52,'Q1.2','PZ1.2',(9.13,-6.12),'D1.2')
-        for x,y in [(-10,7.2),(-8.2,7.2),(-7.82,4.28),(-8.82,-5.3),
+        for x,y in [(-10,7.2),(-7.70,7.34),(-9.78,4.28),(-8.82,-5.3),
                     (-8.45,-8.45),(8.45,-8.45),(8.68,-5.25),(10.3,7.18),(8.23,7.18),
                     (7.73,6.05)]:
             via(g,x,y)
+
+def ground_contour(d):
+    """Keep both pours clear of the two opposed perforations, even on a single unit."""
+    s=d['smt_panel']
+    x=d['pcb']['size_xy']/2-s['ground_relief_depth']
+    lo=s['tab_y_abs']-s['ground_relief_half_height']
+    hi=s['tab_y_abs']+s['ground_relief_half_height']
+    return [(-15,7.72),(15,7.72),(15,hi),(x,hi),(x,lo),(15,lo),
+            (15,-15),(-15,-15),(-15,-hi),(-x,-hi),(-x,-lo),(-15,-lo)]
 
 def edges(d):
     """Lines and true three-point arcs; a positive Y coordinate points up."""

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Huang-Tag R1.2B · 接线、响铃与升级</title>
+<title>Huang-Tag R1.2C · 接线、响铃与升级</title>
 <style>
 :root{--ink:#102f39;--tone:#537077;--sea:#006c60;--mint:#d9f6e8;--edge:#d9e4e1;--panel:#f8fbf9;--paper:#fff;--board:#113e55;--red:#98340d}
 *{box-sizing:border-box}body{margin:0;background:#eef3f1;color:var(--ink);font:16px/1.66 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
@@ -47,7 +47,7 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 </style>
 <main>
 <header>
- <div><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5V23M15 5V23M5 14H15M20 9Q25 14 20 19M23 5Q31 14 23 23" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg><strong>Huang-Tag</strong><small>R1.2B &nbsp; / &nbsp; CH592F &nbsp; · &nbsp; 首次使用</small></div>
+ <div><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5V23M15 5V23M5 14H15M20 9Q25 14 20 19M23 5Q31 14 23 23" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg><strong>Huang-Tag</strong><small>R1.2C &nbsp; / &nbsp; CH592F &nbsp; · &nbsp; 首次使用</small></div>
  <button class="print" onclick="window.print()">打印全部步骤</button>
 </header>
 <nav aria-label="操作步骤">
@@ -149,7 +149,7 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 <li>断开所有外部电源后，扶住扣片根部把 CR2032 从弹片开口平推入位。<b>有“+”和字样的一面朝外、贴金属扣片</b>，负极贴 PCB 中央沉金圆盘，再旋紧后盖。</li>
 </ol>
 <details><summary>样片参数和试听方法</summary><p>福声 FT-15T-6.0A1-26 自由谐振为 6.0±0.5 kHz，配合前壳亥姆霍兹声腔理论计算约 4044 Hz，最大输入电压 30 Vp-p。合壳后从默认 4000 Hz 开始，在手机详情页拖动滑块在 2500–5500 Hz 范围比较试听，选实测最响亮清晰的一档。</p></details>
-<details><summary>核对元器件和尺寸</summary><p>R1.2B 主板为 28.0 × 28.0 × 0.60 mm 双层板（建议沉金），外壳标称 31.50 × 31.50 × 7.70 mm（R6.20）。BT1 为 MY-2032-16（C2902340）；升压驱动使用 L2 100 µH 超薄屏蔽电感 FNR3012S（C167741，限高 1.20 mm）、Q1 AO3400A（C20917）和 D1 22 V（C2891786）；C4/C5 统一为 1 µF（C52923），C1/C2/C7/C8 为 4 颗 22 µF 0603（C710887），电源 L1 为 10 µH（C281107）。首板验证实际响度、驱动波形与蓝牙距离后再批量生产。</p></details>
+<details><summary>核对元器件和尺寸</summary><p>R1.2C 主板为 28.0 × 28.0 × 0.60 mm 双层板（绿油白字、沉金；亦配 80 × 80 mm 同向四拼板供标准型 SMT 打样），外壳标称 31.50 × 31.50 × 7.70 mm（R6.20）。BT1 为 MY-2032-16（C2902340）；32 MHz 晶振升级为低阻 3225（C37635387，12 pF，ESR ≤ 30 Ω）；VDCIA 配本地退耦 C9 = 100 nF（C1525），天线留 π 型匹配空贴位 C10/C11；升压驱动使用 L2 100 µH 超薄屏蔽电感 FNR3012S（C167741，限高 1.20 mm）、Q1 AO3400A（C20917）和 D1 22 V（C2891786）；C4/C5 统一为 1 µF（C52923），C1/C2/C7/C8 为 4 颗 22 µF 0603（C710887），电源 L1 为 10 µH（C281107）。首板验证实际响度、驱动波形与蓝牙距离后再批量生产。</p></details>
 <div class="links"><a class="cta" href="#ring">测试手机响铃 →</a></div>
 </article>
 </section>
@@ -198,7 +198,7 @@ footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px sol
 <div class="links"><a class="cta" href="dist/ota/HuangTag_R11_1.2.bin" download>取签名固件 BIN</a><a class="cta alt" href="#usb">返回接线图</a></div>
 </article>
 </section>
-<footer><span>Huang-Tag R1.2B　/　CH592F　·　首件须验证实际响度、驱动波形与蓝牙距离。</span><a href="https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592EVT%20Evaluation%20Board%20Manual.pdf" target="_blank" rel="noopener">沁恒 USB 下载说明 §4.3 ↗</a></footer>
+<footer><span>Huang-Tag R1.2C　/　CH592F　·　首件须验证实际响度、驱动波形与蓝牙距离。</span><a href="https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592EVT%20Evaluation%20Board%20Manual.pdf" target="_blank" rel="noopener">沁恒 USB 下载说明 §4.3 ↗</a></footer>
 </main>
 <script>
 const pins = {

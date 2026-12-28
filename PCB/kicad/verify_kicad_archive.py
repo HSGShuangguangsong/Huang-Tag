@@ -45,7 +45,7 @@ def verify(cli=None, publish=False):
     with TemporaryDirectory(dir=WORK) as tmp, ZipFile(archive) as source:
         folder = Path(tmp).resolve()
         names = source.namelist()
-        if source.testzip() is not None or len(set(names)) != len(names) or len(names) != 20:
+        if source.testzip() is not None or len(set(names)) != len(names) or len(names) != 21:
             raise ValueError('Damaged or incomplete KiCad archive')
         for name in names:
             target = (folder / name).resolve()
@@ -75,7 +75,7 @@ def verify(cli=None, publish=False):
     if publish:
         (HERE / 'verification/kicad_archive.json').write_text(
             json.dumps(report, indent=2) + '\n', 'utf8', newline='\n')
-    print('PASS KiCad', version, 'extracted archive DRC, ERC, 20 files and wired PZ1')
+    print('PASS KiCad', version, 'extracted archive DRC, ERC, 21 files and wired PZ1')
     return report
 
 

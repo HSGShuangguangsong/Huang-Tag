@@ -1,6 +1,16 @@
 {
-  "model_solids_including_board": 108,
+  "model_solids_including_board": 109,
   "substrate_overlaps": 0,
+  "y1_xy_height_mm": [
+    4.86001,
+    4.31001,
+    0.701
+  ],
+  "c9_xy_height_mm": [
+    0.09,
+    7.39001,
+    0.5
+  ],
   "d1_feet_to_surface_mm": 0.0,
   "d1_band_x_mm": 11.7212,
   "d1_cathode": "right",
@@ -14,6 +24,6 @@
   "editor_board_with_finish_mm": 0.624,
   "ordered_board_mm": 0.6,
   "scope": "Native editor display only. Production heights and tolerances are in parts.json and dimensions.json.",
-  "native_sha256": "acf4c5ba1b3da26f6dff212eda53084ca2660b15c024abec3839f1d2b4007247",
-  "step_sha256": "9747a4ebb7f931d732cf2d71c91c7d9c1eb8b946a463f727ca2511011aeafaee"
+  "native_sha256": "733645220745f4714b0bebc6efa0e36fd57e48543a5eec0527d4f4489470541e",
+  "step_sha256": "be869fe00b0e56cd4e72327b1d9f9910178ff84271df444479309e042bf14ea1"
 }

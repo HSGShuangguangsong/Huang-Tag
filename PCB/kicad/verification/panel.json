@@ -1,0 +1,68 @@
+{
+  "revision": "R1.2C",
+  "size_mm": [
+    80.0,
+    80.0
+  ],
+  "centres_mm": [
+    [
+      22.0,
+      22.0
+    ],
+    [
+      58.0,
+      22.0
+    ],
+    [
+      22.0,
+      58.0
+    ],
+    [
+      58.0,
+      58.0
+    ]
+  ],
+  "step_mm": 36.0,
+  "units": 4,
+  "top_mounts": 64,
+  "top_skus": 12,
+  "closed_contours": 9,
+  "connected_frame": true,
+  "plating_drills": 140,
+  "npth_tooling": 4,
+  "npth_breakaway": 40,
+  "marks_per_side": 4,
+  "verified_primitive_counts": {
+    "drl": 140,
+    "gbl": 304,
+    "gbo": 1716,
+    "gbp": 8,
+    "gbs": 36,
+    "gtl": 872,
+    "gto": 3168,
+    "gtp": 280,
+    "gts": 276
+  },
+  "minimum_npth_web_mm": 0.38,
+  "minimum_npth_to_mill_mm": 0.36231,
+  "edge_holes_to_unit_layers_mm": {
+    "gtl": 0.44206,
+    "gbl": 0.44206,
+    "gts": 1.925,
+    "gbs": 0.725,
+    "gto": 0.41965,
+    "gbo": 2.20735,
+    "gtp": 1.95,
+    "gbp": 0.75
+  },
+  "minimum_mark_opening_to_cut_mm": 1.15,
+  "layers_match_unit": true,
+  "no_tabs_on_antenna_or_keys": true,
+  "source_sha256": "d0c87db9519ebace562245510590b3b67a7b8a2727256fc8a584b6cb276a2901",
+  "files": {
+    "HuangTag_2x2_Gerber.zip": "0a7ddb17cd8df6a7bc9604ffd5daf58faa30c0734d37a06124114ae871b44be0",
+    "BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
+    "CPL_2x2_Top.csv": "a363d49b40a68e6d5f96e08478347c193ad63262628581e448cdabca16872fd0",
+    "panel_preview.png": "35554f60c69f5ca528106fe372997a7cd6e19f6e9f33bc3b146485dadc44d6d5"
+  }
+}

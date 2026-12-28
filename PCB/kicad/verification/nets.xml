@@ -7,12 +7,15 @@
     <net code="2" name="GND">
       <node ref="BT1" pin="3" pinfunction="-" pintype="power_out" />
       <node ref="C1" pin="2" pintype="passive" />
+      <node ref="C10" pin="2" pintype="passive" />
+      <node ref="C11" pin="2" pintype="passive" />
       <node ref="C2" pin="2" pintype="passive" />
       <node ref="C3" pin="2" pintype="passive" />
       <node ref="C4" pin="2" pintype="passive" />
       <node ref="C5" pin="1" pintype="passive" />
       <node ref="C7" pin="2" pintype="passive" />
       <node ref="C8" pin="2" pintype="passive" />
+      <node ref="C9" pin="2" pintype="passive" />
       <node ref="D1" pin="2" pinfunction="A" pintype="passive" />
       <node ref="NT1" pin="2" pintype="passive" />
       <node ref="PZ1" pin="2" pinfunction="PZ-" pintype="passive" />
@@ -35,10 +38,12 @@
       <node ref="Q1" pin="3" pinfunction="D" pintype="passive" />
     </net>
     <net code="5" name="RF_ANT">
+      <node ref="C10" pin="1" pintype="passive" />
       <node ref="C6" pin="1" pintype="passive" />
       <node ref="U1" pin="21" pinfunction="ANT" pintype="bidirectional" />
     </net>
     <net code="6" name="RF_FEED">
+      <node ref="C11" pin="1" pintype="passive" />
       <node ref="C6" pin="2" pintype="passive" />
       <node ref="NT1" pin="1" pintype="passive" />
     </net>
@@ -64,6 +69,7 @@
     </net>
     <net code="10" name="VDC_BUS">
       <node ref="C3" pin="1" pintype="passive" />
+      <node ref="C9" pin="1" pintype="passive" />
       <node ref="L1" pin="1" pintype="passive" />
       <node ref="U1" pin="22" pinfunction="VDCIA" pintype="passive" />
       <node ref="U1" pin="3" pinfunction="VDCID" pintype="passive" />

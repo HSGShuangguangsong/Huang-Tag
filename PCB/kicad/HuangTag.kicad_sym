@@ -115,6 +115,15 @@
     (symbol "C_1_1"
     (pin passive line (at -5.080000 0.000000 0) (length 2.54) (name "~" (effects (font (size 1.016 1.016)))) (number "1" (effects (font (size 1.016 1.016)))))
     (pin passive line (at 5.080000 0.000000 180) (length 2.54) (name "~" (effects (font (size 1.016 1.016)))) (number "2" (effects (font (size 1.016 1.016)))))))
+(symbol "RF_Jumper" (pin_names (offset 1.016) hide) (in_bom yes) (on_board yes)
+    (property "Reference" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "RF_Jumper" (at 0 -3.81 0) (effects (font (size 1.27 1.27))))
+    (symbol "RF_Jumper_0_1"
+    (polyline (pts (xy -2.540000 1.000000) (xy 2.540000 1.000000) (xy 2.540000 -1.000000) (xy -2.540000 -1.000000) (xy -2.540000 1.000000)) (stroke (width 0.254) (type default)) (fill (type none)))
+    )
+    (symbol "RF_Jumper_1_1"
+    (pin passive line (at -5.080000 0.000000 0) (length 2.54) (name "~" (effects (font (size 1.016 1.016)))) (number "1" (effects (font (size 1.016 1.016)))))
+    (pin passive line (at 5.080000 0.000000 180) (length 2.54) (name "~" (effects (font (size 1.016 1.016)))) (number "2" (effects (font (size 1.016 1.016)))))))
 (symbol "Cell_Clip" (pin_names (offset 1.016) hide) (in_bom yes) (on_board yes)
     (property "Reference" "BT" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
     (property "Value" "Cell_Clip" (at 0 -6.35 0) (effects (font (size 1.27 1.27))))
