@@ -24,7 +24,7 @@ button:focus-visible,canvas:focus-visible{outline:2px solid #8acfff;outline-offs
 @media(max-width:440px){nav button{min-width:0;padding:9px 11px;font-size:13px}footer{gap:10px;padding-bottom:16px}}
 @media(max-height:530px){footer{padding:5px;gap:4px}header{padding:6px 14px}nav button{font-size:13px;padding:5px 10px}#tip{font-size:11px}}
 </style>
-<header><strong>Huang-Tag</strong><small>33.2 × 33.2 × 9 mm</small></header>
+<header><strong>Huang-Tag</strong><small>31.5 × 31.5 × 7.7 mm</small></header>
 <main><canvas tabindex="0" aria-label="外壳三维模型，用方向键旋转，加减键缩放"></canvas><img hidden id="fallback" alt="银灰色圆角外壳效果图"></main>
 <footer><div id="demo" hidden>
 <button id="play">演示合盖</button><input type="range" min="0" max="100" value="0" id="slide" aria-label="旋锁开合进度">
@@ -68,7 +68,7 @@ function start(){
    local=position*1000.;
    vec3 p=local,n=normal;
    if(abs(local.x)<1.55 && abs(local.y)>13.3 && abs(local.y)<15.25){
-     float f=clamp((local.z+3.7)/3.45,0.,1.);
+     float f=clamp((local.z+3.45)/3.25,0.,1.);
      p.y-=sign(p.y)*lock.z*f*f;
    }
    float c=cos(lock.x),s=sin(lock.x);
@@ -100,27 +100,27 @@ function start(){
    vec3 metal=vec3(.83,.885,.98)*(.43+.59*key+.18*grad+.18*rim)+spec;
    if(material==0){
      metal*=.87;
-     if(assembled && max(abs(local.x),abs(local.y))<12. && local.z>-4.)metal*=.07;
+     if(assembled && max(abs(local.x),abs(local.y))<12. && local.z>-3.65)metal*=.07;
    }
    if(material==2){
      float line=(local.y-1.8-.65*local.x+4.*n.x+3.*n.y)/1.65;
      metal=vec3(.19,.275,.435)+vec3(.49,.51,.51)*exp(-line*line)+spec+.28*grad;
    }else if(material==3)metal*=.66;
    else if(material==4)metal=metal*.8+.16;
-   else if(material==1 && distance(local.xy,vec2(0.,-8.4328))<.91 && local.z<4.35)metal*=.20;
-   float z=local.z+4.5;
+   else if(material==1 && distance(local.xy,vec2(0.,-8.001))<.67 && local.z<3.69)metal*=.20;
+   float z=local.z+3.85;
    vec3 amber=vec3(1.,.66,.22)*(.72+.38*key);
    vec3 blue=vec3(.25,.72,1.)*(.74+.38*key);
    if(viewMode==3 || viewMode==4){
-     if(material==0 && z>2.902){
+     if(material==0 && z>2.502){
        metal=abs(local.x)<2.?blue:amber;
      }
-     if(material==1 && z<5.07 && min(abs(local.x),abs(local.y))>9.3 && max(abs(local.x),abs(local.y))<15.7 && length(local.xy)>17.68 && length(local.xy)<18.70 && z>2.91)metal=amber;
-     if(material==1 && z<5.08 && abs(local.x)<3.6 && abs(local.y)>14.81 && abs(local.y)<15.15)metal=blue;
+     if(material==1 && z<4.67 && min(abs(local.x),abs(local.y))>8.9 && max(abs(local.x),abs(local.y))<15.3 && length(local.xy)>16.98 && length(local.xy)<18.00 && z>2.51)metal=amber;
+     if(material==1 && z<4.72 && abs(local.x)<3.6 && abs(local.y)>14.55 && abs(local.y)<14.90)metal=blue;
    }
-   if(material==0 && z>.05 && z<.21 && length(local.xy)<14.25)metal*=.56;
-   if(local.y< -16.26 && local.y> -16.52 && abs(local.x)<3.53 && z<4.12 && z>1.78){
-     if(abs(local.x)<.27 || local.x< -2.24)metal=viewMode==4?amber:metal*.45;
+   if(material==0 && z>.05 && z<.11 && length(local.xy)<14.25)metal*=.56;
+   if(local.y< -15.41 && local.y> -15.67 && abs(local.x)<3.53 && z<3.72 && z>1.38){
+     if(abs(local.x)<.27 || local.x< -2.12)metal=viewMode==4?amber:metal*.45;
    }
    color=vec4(metal,1.);
  }`);

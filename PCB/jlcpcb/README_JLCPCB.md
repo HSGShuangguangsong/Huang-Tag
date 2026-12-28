@@ -1,68 +1,63 @@
-# Huang-Tag R1.1 嘉立创制板与贴片
+# Huang-Tag R1.2B 嘉立创下单指南
 
-**先下首板。** 制板上传 [HuangTag_Gerber.zip](HuangTag_Gerber.zip)。这是 29 mm 单板数据。不要把 KiCad 工程压缩包、坐标表或图片混入 Gerber。先看 [正反面与透视图](gerber_preview.png) 和 [装配复核图](../kicad/verification/assembly_preview.png)。
+[嘉立创 EDA 专业版完整工程](../HuangTag.eprj2) · [Gerber 三视图](gerber_preview.png) · [器件与装配公差](../docs/hardware_design_and_bom.md)
 
-## 文件配对
+**查看整板**请打开 [HuangTag.eprj2](../HuangTag.eprj2)。专业版原理图第 05 区可以看到 PZ1，板图中搜索 PZ1 可找到两个方盘。制板、代贴选用以下配套文件。
 
-| 方案 | BOM | 贴片坐标 | 其余工序 |
+本版为 28 × 28 × 0.60 mm 两层板，配 [7.70 mm 旋锁壳](../../3D/README.md)。先做少量首板。确认薄板支撑、QFN 盘中孔处理和极性预览后再放行。尚未下单、焊接或上电。
+
+## 选择上传文件
+
+制板上传 [HuangTag_Gerber.zip](HuangTag_Gerber.zip)。贴片只选下表中的同一行。两种方案都已统一 C5 和四颗储能电容。[商城采购表](../HuangTag_LCSC.csv)含手焊物料，不能直接上传为 SMT BOM。
+
+| 工艺 | BOM | 坐标文件 | 后续手工装配 |
 |---|---|---|---|
-| 顶面贴片，13 颗 | [BOM_JLCPCB.csv](BOM_JLCPCB.csv) | [CPL_JLCPCB.csv](CPL_JLCPCB.csv) | 手焊背面 BT1 的两翼 |
-| 双面贴片，14 颗 | [BOM_JLCPCB_BothSides.csv](BOM_JLCPCB_BothSides.csv) | [CPL_JLCPCB_BothSides.csv](CPL_JLCPCB_BothSides.csv) | 核实背面夹具、吸取与方向 |
+| 顶面 15 颗，优先 | [BOM_JLCPCB.csv](BOM_JLCPCB.csv) | [CPL_JLCPCB.csv](CPL_JLCPCB.csv) | BT1、PZ1、电池 |
+| 双面 16 颗 | [BOM_JLCPCB_BothSides.csv](BOM_JLCPCB_BothSides.csv) | [CPL_JLCPCB_BothSides.csv](CPL_JLCPCB_BothSides.csv) | PZ1、电池 |
 
-**两种 SMT 方案都要另备 CR2032 和 PZ1。** 在 `PCB` 目录的 [嘉立创EDA 专业版工程](../HuangTag.eprj2) 搜索 PZ1。它安装在上盖，靠两根引线连接板上 PZ+ 和 PZ−。KiCad 里这两个焊盘分别叫 J1 和 J2。它们与 TP1–TP5 测试点、印制天线部件 NT1 都无需贴片。BT1 中央的 Ø13 mm 接触盘属于 PCB，C1、C2 共用一行料号，数量按位号计。
+C1/C2/C7/C8 用村田 C710887，0603、22 µF、6.3 V、X5R。C4/C5 同用三星 C52923，1 µF、25 V、0402、X5R。C6 是 C17168 的 0 Ω 跳线。L1 为 C281107，L2 为 **C167741 FNR3012S101MT**，D1 为 **C2891786 22 V SOD-123**。L2 高度上限 1.20 mm。若平台缺料，代换前必须复查电参数、焊盘和高度。PZ1 固定在前壳，手焊两根线。压电片、电池、天线短接 NT1 及烧录盘无需机器贴装。
 
-PZ1 要用 Ø15 mm 的无源压电片，片体厚度上限 0.40 mm。打样可询 [PZT Electronic Ceramic 的 FT-15T-4.5A1](https://www.piezoelements.com/Content/upload/pdf/202114239/Piezoelectric-Element.pdf?rnd=84) 并要求预焊两根细绝缘线。实际采购前核对厂家、极性和焊点高度。见 [接线和试装图](../../code/firmware/ch592f_tag/烧录接线与使用.html#speaker)。
+**单独采购每板一片 [FUET FT-15T-6.0A1-26，C56374388](https://item.szlcsc.com/60749743.html)** 和一枚 CR2032。PZ1 是 30 mm 红黑引线款，贴片库存和商城现货分开核对。专业版全工程 BOM 会列出 PZ1，上传贴片表请用上表对应文件，切勿把 PZ1 作为第 17 颗贴片件。单面方案还需手焊 BT1。元件面天线向上时，PZ+ 在 L2 左边，接红线。PZ− 在 Q1 与 D1 之间，接黑线。见[接线图](../docs/PZ1_wiring.png)。
 
-## 下单前先核对三颗料
+## 制板与贴片工艺
 
-这里的两份生产 BOM 已按器件参数和封装修正两项。`../kicad/bom.csv` 保留原始输入，**请勿用它导入贴片系统**。
+1. 选双层 FR-4、成品厚度 **0.60 mm**、外层铜 1 oz、白字、常规阻焊，优先沉金。中心电池负极触点要平整。若选择无铅喷锡，先确认触点平整度。不能随套餐加厚到 0.80 或 1.60 mm。见[嘉立创薄板说明](https://jlcpcb.com/resources/pcb-thickness)。
+2. 单板外框 28 × 28，圆角 R7.20，普通 CNC 铣边。元件面朝上、天线向上，左缺口 Y=+3.50，右缺口 Y=−0.50，半径均 0.85。确认铣刀能加工直径 1.70 的半圆缺口。优先精密外形公差，分板后去净残边。不要让工艺连接点占用缺口和天线端。
+3. 0.60 mm 板需确认印刷和贴片用载具。若单板低于套餐尺寸，由工厂代拼板、添加光学点与工艺边，同步复制单板坐标。不要自行偏移或镜像 CPL。以[贴片工艺能力](https://jlcpcb.com/capabilities/pcb-assembly-capabilities)、[薄板载具说明](https://jlcpcb.com/help/article/pcb-assembly-fixtures)和国内下单页的报价为准。
+4. U1 是间距 0.40 mm 的 QFN28，EP 有 4 个 Ø0.30 接地孔。正面钢网分九窗并避开孔心，背面过孔盖油。请工厂确认盘中孔防吸锡处理，先询[树脂塞孔盖铜](https://jlcpcb.com/help/article/via-in-pad-pofv-guide)是否适用于该板层数与厚度。普通盖油不能保证填孔，工艺不可用时先评估防吸锡方案和首件焊接质量。
+5. 背面 Ø13 负极盘和五个 Ø1.20 探针盘只开阻焊窗，禁止上锡膏。顶面 PZ+ 和 PZ− 也不开钢网。
 
-| 位号 | 数据核对 | 生产表选型 |
-|---|---|---|
-| L1 | 原 [C1046](https://jlcpcb.com/partdetail/Sunlord-SDFL2012S100KTF/C1046) 为 0805、15 mA，封装和额定电流不符 | [C281107](https://jlcpcb.com/partdetail/microgate-MGFL1608F100MTLF/C281107)，MGFL1608F100MT-LF，0603，10 µH，400 mA，550 mΩ |
-| D1 | 原 [C8062](https://jlcpcb.com/partdetail/ST_Semtech-ZMM5V6M/C8062) 为 LL-34、5.6 V，不能用作本板的 22 V 钳位 | [C2891786](https://jlcpcb.com/partdetail/YONGYUTAI-BZT52C22/C2891786)，BZT52C22，SOD-123，22 V，500 mW |
-| L2 | 保留 [C42427990](https://item.szlcsc.com/44447605.html)，型号 ZENR3015T101M-100uH | 100 µH，3 × 3 × 1.5 mm，额定 210 mA、饱和 230 mA。焊盘按[规格书](https://datasheet.lcsc.com/datasheet/pdf/fdd354a9007292cd6f21133396deaaa2.pdf?productCode=C42427990)做成 0.8 × 2.7 mm，净距 1.5 mm |
+| 压缩包中的文件 | 复核内容 |
+|---|---|
+| HuangTag-F_Cu.gtl、HuangTag-B_Cu.gbl | 双面 GND 铺铜，Y ≥ 7.80 仅正面 IFA，背面无铜 |
+| HuangTag-F_Mask.gts、HuangTag-B_Mask.gbs | 最小阻焊桥 0.15 mm，检查电池负极开窗 |
+| HuangTag-F_Silkscreen.gto、HuangTag-B_Silkscreen.gbo | 检查 1 脚点、K、PZ+/PZ−、电池极性、NO 5V! 和烧录标记 |
+| HuangTag-F_Paste.gtp、HuangTag-B_Paste.gbp | 正面 68 窗，背面仅 2 个扣脚窗，单面贴片不用背面钢网 |
+| HuangTag-Edge_Cuts.gko | 单一闭合板框，四圆角和两缺口 |
+| HuangTag-PTH.drl | Excellon 镀通孔 33 个，其中 31 × Ø0.30、2 × Ø0.35 mm |
 
-**响铃前确认驱动。** 旧文档的 4.7 mH、50% 占空比与这块板不匹配。100 µH 在 3 V、9 µs 下，从零电流起算、忽略电阻的电流增量约 270 mA，已超过标称饱和电流。首板先保持 PA12 低电平，用限流电源和示波器从短脉冲开始，检查电感电流、Q1 漏极峰值及供电跌落，验证限流、关断和最小间歇。不能只限制每次响铃的毫秒数。尚未进行实物波形、音量或续航测试。
+## 贴片预览
 
-## 下单参数与 CAM 检查
+CPL 以顶面观察，板外接框左下角为 (0,0)，单位 mm，XY 等于板心坐标加 (14,14)。旋转角已经和 KiCad 导出位置表逐项比较。平台封装库零度可能不同，放行前按焊盘功能核对首件确认图。
 
-1. 选 FR-4、双层板、成品厚度 **0.8 mm**、外层 1 oz、绿色阻焊、白色丝印、普通铣边。电池负极直接接触裸盘，优先选平整沉金。不得为迁就套餐改成 1.6 mm。
-2. 检查成品为 **29.0 × 29.0 mm**，四角 R7.4。天线向上，顶面朝眼睛，左边半圆防呆缺口圆心比板中心高 3.5 mm，右侧低 0.5 mm，半径均为 1.25 mm。外形由 6 条直线和 6 段真圆弧组成，防呆口由外形铣出。
-3. 核对压缩包中 9 份 RS-274X 图形与 1 份公制 Excellon 文件。除轮廓外，各层图形都以顶面投影为准，**无需手工镜像底层**。
-
-| 文件 | 功能 | 复核要点 |
-|---|---|---|
-| `HuangTag-F_Cu.gtl`、`HuangTag-B_Cu.gbl` | 双面铜 | GND 覆铜，天线窗口背面无铜，正面只有倒 F 天线 |
-| `HuangTag-F_Mask.gts`、`HuangTag-B_Mask.gbs` | 阻焊开窗 | 5 个 Ø1.2 mm ISP 盘和中央负极盘露铜，天线盖油 |
-| `HuangTag-F_Paste.gtp`、`HuangTag-B_Paste.gbp` | 钢网 | 正面 64 个开口，EP 分九窗。底面仅两个扣片焊脚，单面贴片不做底面钢网 |
-| `HuangTag-F_Silkscreen.gto`、`HuangTag-B_Silkscreen.gbo` | 丝印 | 1 脚圆点、阴极条、PZ 极性、ISP 名称和 NO 5V! |
-| `HuangTag-Edge_Cuts.gko` | 闭合外形 | 两处非对称定位口不能削掉 |
-| `HuangTag-PTH.drl` | 镀通孔 | 共 33 孔，31 × Ø0.30 mm、2 × Ø0.35 mm，全部为过孔 |
-
-4. U1 的 EP 内有 4 个 Ø0.30 mm 接地孔。背面无阻焊开窗，顶面锡膏窗避开孔心。**下单时请工厂确认盘中孔防吸锡工艺**，优先评估树脂塞孔并盖铜磨平。普通盖油不能保证填孔，若 2 层薄板套餐不支持该工艺，先让工厂确认钢网、过孔处理和首件检查方案。[嘉立创盘中孔工艺说明](https://jlcpcb.com/help/article/via-in-pad-pofv-guide)
-5. 确认工厂支持 0.40 mm 间距 QFN、0.8 mm 薄板和所选表面处理。经济型套餐并非所有厚度都支持沉金。若选择标准贴片或双面贴片时单板小于平台尺寸要求，选**由工厂代拼板和加工艺边**，让工厂同步复制贴片坐标并加光学点。不要自行移动原点。分板后清理连接点并量外框，避免拼板残边顶住卡槽。请以[贴片能力表](https://jlcpcb.com/capabilities/pcb-assembly-capabilities)和本地报价页为准。
-6. 禁止在天线窗口、电池负极、ISP 焊盘上加订单号、二维码或测试铜皮。保留净空边界，Y ≥ +7.8 mm，按 Gerber 原点即 Y ≥ 22.3 mm。不要自动修掉天线短路臂，NT1 的接地是设计所需。
-
-## 贴片预览的方向与坐标
-
-原点为板外接方框左下角。单位 mm，X 向右、Y 向上，CPL = 以板心为原点的 CAD 坐标各加 14.5。两面坐标均从顶面投影。角度按[嘉立创坐标文件规则](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly)逆时针为正。已和 KiCad 导出的 [positions.csv](../kicad/verification/positions.csv) 逐项核对。不同物料库的[零度方向可能不同](https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2)，线上预览以实际焊脚覆盖和极性为准。
-
-| 位号 | X / Y | 角度 | 预览中必须看到 |
+| 位号 | X，Y | 层、角度 | 识别方向 |
 |---|---|---|---|
-| U1 | 14.50 / 19.90 | 270° | 顶面左上 1 脚圆点，1–7 沿左侧向下，EP 在中间 |
-| Y1 | 19.78 / 19.75 | 270° | 左上 1、右下 3 为晶振信号，左下 2、右上 4 接地 |
-| Q1 | 25.30 / 11.70 | 180° | 左上 G、左下 S，右侧单脚 D |
-| D1 | 25.28 / 7.90 | 180° | 阴极色环向右，对 K 标志并连接 PZ+ |
-| L2 | 24.70 / 16.10 | 90° | 两个端子左右排列，长焊盘竖向，左接 PZ+、右接 VBAT |
-| BT1 | 14.50 / 11.30 | Bottom 0° | 翻到背面看，左边短脚、右边开叉长脚，短盘 3 × 3.5，长盘 3 × 5，中心距 22.9 |
+| U1 | 14.00，19.40 | Top 270° | 1 脚左上，1 至 7 沿左边向下，EP 居中 |
+| Y1 | 19.28，19.25 | Top 270° | 左上 1、右下 3 为晶振信号，左下 2、右上 4 接地 |
+| Q1 | 24.80，11.20 | Top 180° | 左上 G、左下 S、右侧单脚 D |
+| D1 | 24.78，6.35 | Top 180° | 阴极色环向右，对 K，接 PZ+ |
+| L2 | 24.20，15.60 | Top 90° | 长焊盘左右排列，左接 PZ+、右接 VBAT |
+| BT1 | 14.00，10.80 | Bottom 0° | 实际翻到背面看，左短脚、右开叉长脚 |
 
-扣片按 [MY-2032-16 机械图](https://datasheet.lcsc.com/datasheet/pdf/c1b7d36663d5572c4b087c1d9eb43d0f.pdf?productCode=C2902340)布置。机械输入中两翼是对称占位。实板采用厂商不对称焊盘，板心对应位置保持不变。向代工厂索取首件位号极性确认图，核对后再放行。
+## 收板检查
 
-## 收板与试装
+- 断电查 3V3 对地无短路，U1.3 与 U1.22 直通，U1.29 与电池负极和 TP_GND 连通。C6 装入后 ANT 经倒 F 短路臂对地直通属于设计连接。
+- 取出电池再用 3.3 V 限流电源和 USB 数据线首烧。**禁止把 USB 5 V 接到 TP1。** 见[五点接线和首烧](../docs/hardware_design_and_bom.md)。
+- 首先测振荡器、空闲电流和响铃时的 VBAT、L2 电流、Q1 漏极峰值。检查 PZ1 两端电压低于 30 Vpp。压电片自由谐振 6.0 ±0.5 kHz，驱动默认为 4 kHz，首板在 4.0 至 5.5 kHz 内测声压。之后检查裸板与合盖状态的 BLE 距离，在合盖状态验证响度和 OTA。空壳、空板、带电池整机分三次试合，不可用旋锁强压变形。
+- [KiCad 检查](../kicad/verification/drc.rpt)和[生产包回读](../kicad/verification/fabrication.json)均已通过。专业版 [复开检查](../kicad/verification/easyeda.json)无 PCB DRC 违规、无飞线，原理图错误、警告均为 0。双工程独立铺铜、阻焊与字形处理有差异，板框、孔位、钢网和功能网络复核一致。生产文件整套使用本目录的同版数据。
 
-- 裸板先查电源无短路，U1.3 与 U1.22 直通，U1.29 连中央负极和 TP_GND。未装 C6 时天线侧对地直通，芯片侧与天线侧应断开。C6 贴 0 Ω 后，ANT 对地测到直流通路符合倒 F 结构。
-- **禁止 5 V 接 TP_3V3。** 它直连电池正极，无充电保护或稳压器。外供测试先取出一次电池。USB 首烧时使用限流稳压 3.3 V 电源、共地，先在断电状态下将 BOOT 暂接 GND。TP_UDM 接 USB D−，TP_UDP 接 USB D+，断开 USB VBUS。背面朝眼睛、天线向上，左列从上至下是 UDM、UDP、BOOT，右列为 3V3、GND。
-- 中央 Ø13 mm 盘保持平整无锡，CR2032 正极朝外接扣片。先检查扣片无翘起，再试装底盖。CAD 按 3.9 mm 高度留 0.10 mm 间隙，若扣片达到 3.95 mm，未计焊料时只剩 0.05 mm。用首件核对实际打印收缩、板厚、扣片和焊点高度。
-- 压电片装在上盖，细线从音腔导线槽引出后焊到 J1/PZ+ 与 J2/PZ−。保持 Ø17 mm 音腔投影无凸起元件和锡堆，避开定位筋。装电池、闭壳后测试 32 MHz 启振、USB、待机电流、蜂鸣负载与 2.4 GHz 天线匹配。天线为打样几何，尚未做装机阻抗或射频性能实测。
-- 要用 KiCad 编辑时参考[工程和导入说明](../kicad/README.md)。要复查软件结果，可看 [KiCad DRC](../kicad/verification/drc.rpt)、[ERC](../kicad/verification/erc.rpt)、[Gerber 回读](../kicad/verification/fabrication.json)和[装配间隙](../kicad/verification/fit.json)。
+## 文件复核结果
+
+KiCad 工程包在独立目录解压后通过 DRC、ERC 和原理图一致性检查。[生产 Gerber](HuangTag_Gerber.zip)回读得到 14 条功能网络，最小异网铜间距正面 0.17468 mm、背面 0.20050 mm，最小铜到板边 0.3005 mm。嘉立创专业版导出复核值分别为 0.17468、0.20248 mm。两套文件的板框、孔与钢网几何一致。软件生成的覆铜圆角和字形有差别。生产请使用本目录中同一版压缩包，不要拼取另一个工程的单层文件。
+
+专业版导出的含表层三维板体显示 0.624 mm。下单仍填成品板厚 **0.60 mm**。D1 在本版板心坐标为 (+10.78,−7.65)，CPL 为 (24.78,6.35)。不要混用早期坐标文件。[三维方向检查](../kicad/verification/model_fit.json)已确认阴极标记靠右，U1 的 1 脚圆点在左上。

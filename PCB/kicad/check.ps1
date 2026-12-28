@@ -23,14 +23,20 @@ try {
     }
     $env:KICAD_CONFIG_HOME = "$work\config"
     $env:PYTHONIOENCODING = 'utf-8'
+    python -B verify_kicad_archive.py --cli $native
+    if ($LASTEXITCODE -ne 0) { throw 'Extracted KiCad project failed' }
     & $native pcb drc --all-track-errors --schematic-parity --exit-code-violations -o "$checkDir\drc.rpt" huang_tag.kicad_pcb
     if ($LASTEXITCODE -ne 0) { throw 'KiCad DRC failed' }
     & $native sch erc --exit-code-violations -o "$checkDir\erc.rpt" huang_tag.kicad_sch
     if ($LASTEXITCODE -ne 0) { throw 'KiCad ERC failed' }
     python -B verify_fabrication.py
     if ($LASTEXITCODE -ne 0) { throw 'Production ZIP readback failed' }
-    python -B -m unittest -v test_fabrication
+    python -B check_selection.py
+    if ($LASTEXITCODE -ne 0) { throw 'LCSC selection failed' }
+    python -B -m unittest -v test_fabrication test_selection
     if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed' }
+    python -B verify_release.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Cross-project verification failed' }
     Write-Output 'Huang-Tag checks passed.'
 } finally {
     $env:PYTHONPATH = $oldModules

@@ -1,0 +1,7 @@
+# Keep these files identical to the release manifest and KiCad's local STEP.
+*.3mf binary
+*.stl binary
+*.glb binary
+output/*.step text eol=lf
+source/dimensions.json text eol=lf
+HuangTag_3D.html text eol=crlf

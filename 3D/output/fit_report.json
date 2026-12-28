@@ -5,59 +5,109 @@
     "turn_deg": 10.0,
     "lug_count": 4,
     "detent_count": 2,
-    "split_height_mm": 2.9,
+    "split_height_mm": 2.5,
     "axial_play_mm": 0.1,
+    "lock_flat_overhang_mm": 0.22,
     "radial_capture_mm": 0.59,
     "outside_mm": [
-      33.2,
-      33.2,
-      9.0
+      31.5,
+      31.5,
+      7.7
     ],
-    "corner_radius_mm": 8.75,
+    "corner_radius_mm": 6.2,
     "shoulder_radius_mm": [
-      2.25,
-      2.2
+      1.5,
+      1.6
     ],
     "port_center_mm": [
       0,
-      -8.4328
+      -8.001
     ],
-    "port_diameter_mm": 1.8,
-    "engraved_H_remaining_mm": 0.6,
-    "nominal_BT1_gap_mm": 0.5,
+    "port_diameter_mm": 1.0,
+    "engraved_H_remaining_mm": 0.5,
+    "nominal_BT1_gap_mm": 0.45,
+    "max_clip_plus_solder_gap_mm": 0.15,
     "cell_gap_mm": 0.42,
+    "groove_outer_web_mm": 0.8603,
+    "wall_mm": 1.45,
+    "floor_mm": 0.6,
+    "ceiling_mm": 0.6,
+    "chamber_height_mm": 0.7,
+    "pcb_z_mm": [
+      4.8,
+      5.4
+    ],
     "speaker_max_radius_gap_mm": 0.15,
     "lid_to_pcb_mm": 0.06,
+    "rear_to_pcb_mm": 0.06,
+    "board_capture_mm": 0.72,
+    "capture_at_max_board_mm": 0.02,
+    "clip_at_rear_stop_mm": 0.09,
+    "top_solder_allowance_mm": 0.1,
+    "ceiling_gaps_mm": {
+      "U1_CH592F": 0.8,
+      "Y1_32MHz_2016": 1.05,
+      "L1_10uH_0603": 0.65,
+      "Q1_AO3400A": 0.35,
+      "D1_BZT52C22": 0.35,
+      "C3_4u7_0402": 0.95,
+      "C4_1uF_0402": 1.0,
+      "R1_100k_0402": 1.2,
+      "C6_RF0R_0402": 1.2,
+      "PZ_PAD_POS": 1.5,
+      "PZ_PAD_NEG": 1.5,
+      "L2_100uH_3012": 0.4,
+      "C5_1uF_0402": 1.0,
+      "C1_22uF_0603": 0.8,
+      "C2_22uF_0603": 0.8,
+      "C7_22uF_0603": 0.8,
+      "C8_22uF_0603": 0.8
+    },
     "component_gaps_mm": {
-      "U1_CH592F": 0.4,
-      "Y1_32MHz_2016": 1.55,
-      "L1_10uH_0603": 1.2,
-      "L2_100uH_3015": 0.7,
-      "Q1_AO3400A": 1.05,
-      "D1_BZT52C22": 0.93477,
-      "C1_47uF_0805": 0.75,
-      "C2_47uF_0805": 0.75,
-      "C3_4u7_0402": 1.65,
-      "C4_1uF_0402": 1.65,
-      "C5_0u1_0402": 1.22433,
-      "R1_100k_0402": 0.72702,
-      "C6_RF0R_0402": 1.75,
-      "PZ_PAD_POS": 0.42083,
-      "PZ_PAD_NEG": 0.64941
+      "U1_CH592F": 0.35,
+      "Y1_32MHz_2016": 1.05,
+      "L1_10uH_0603": 0.65,
+      "Q1_AO3400A": 0.35,
+      "D1_BZT52C22": 0.35,
+      "C3_4u7_0402": 0.95,
+      "C4_1uF_0402": 1.0,
+      "R1_100k_0402": 0.5139,
+      "C6_RF0R_0402": 1.2,
+      "PZ_PAD_POS": 0.40877,
+      "PZ_PAD_NEG": 0.45,
+      "L2_100uH_3012": 0.4,
+      "C5_1uF_0402": 1.0,
+      "C1_22uF_0603": 0.8,
+      "C2_22uF_0603": 0.8,
+      "C7_22uF_0603": 0.8,
+      "C8_22uF_0603": 0.8
     },
     "bottom": {
-      "triangles": 55590,
-      "volume_mm3": 1198.121,
+      "triangles": 55690,
+      "volume_mm3": 910.467,
       "naked_edges": 0,
       "non_manifold_edges": 0,
-      "height_mm": 5.14
+      "height_mm": 4.74
     },
     "top": {
-      "triangles": 68342,
-      "volume_mm3": 1982.705,
+      "triangles": 67964,
+      "volume_mm3": 1478.383,
       "naked_edges": 0,
       "non_manifold_edges": 0,
-      "height_mm": 6.1
+      "height_mm": 5.2
+    },
+    "material_saving_percent": {
+      "9.0": 24.898,
+      "8.3": 14.281
+    },
+    "shell_volume_mm3": 2388.85,
+    "previous_shell_volume_mm3": 2786.831,
+    "shell_material_saved_percent": 14.28,
+    "acoustics": {
+      "air_volume_mm3": 98.71827,
+      "neck_effective_mm": 1.45,
+      "speed_of_sound_m_s": 343.0,
+      "estimate_Hz": 4043.6768
     }
   },
   "FDM": {
@@ -66,59 +116,109 @@
     "turn_deg": 10.0,
     "lug_count": 4,
     "detent_count": 2,
-    "split_height_mm": 2.9,
+    "split_height_mm": 2.5,
     "axial_play_mm": 0.1,
+    "lock_flat_overhang_mm": 0.22,
     "radial_capture_mm": 0.59,
     "outside_mm": [
-      33.2,
-      33.2,
-      9.0
+      31.5,
+      31.5,
+      7.7
     ],
-    "corner_radius_mm": 8.75,
+    "corner_radius_mm": 6.2,
     "shoulder_radius_mm": [
-      2.25,
-      2.2
+      1.5,
+      1.6
     ],
     "port_center_mm": [
       0,
-      -8.4328
+      -8.001
     ],
-    "port_diameter_mm": 1.8,
-    "engraved_H_remaining_mm": 0.6,
-    "nominal_BT1_gap_mm": 0.5,
+    "port_diameter_mm": 1.0,
+    "engraved_H_remaining_mm": 0.5,
+    "nominal_BT1_gap_mm": 0.45,
+    "max_clip_plus_solder_gap_mm": 0.15,
     "cell_gap_mm": 0.42,
+    "groove_outer_web_mm": 0.8603,
+    "wall_mm": 1.45,
+    "floor_mm": 0.6,
+    "ceiling_mm": 0.6,
+    "chamber_height_mm": 0.7,
+    "pcb_z_mm": [
+      4.8,
+      5.4
+    ],
     "speaker_max_radius_gap_mm": 0.15,
     "lid_to_pcb_mm": 0.06,
+    "rear_to_pcb_mm": 0.06,
+    "board_capture_mm": 0.72,
+    "capture_at_max_board_mm": 0.02,
+    "clip_at_rear_stop_mm": 0.09,
+    "top_solder_allowance_mm": 0.1,
+    "ceiling_gaps_mm": {
+      "U1_CH592F": 0.8,
+      "Y1_32MHz_2016": 1.05,
+      "L1_10uH_0603": 0.65,
+      "Q1_AO3400A": 0.35,
+      "D1_BZT52C22": 0.35,
+      "C3_4u7_0402": 0.95,
+      "C4_1uF_0402": 1.0,
+      "R1_100k_0402": 1.2,
+      "C6_RF0R_0402": 1.2,
+      "PZ_PAD_POS": 1.5,
+      "PZ_PAD_NEG": 1.5,
+      "L2_100uH_3012": 0.4,
+      "C5_1uF_0402": 1.0,
+      "C1_22uF_0603": 0.8,
+      "C2_22uF_0603": 0.8,
+      "C7_22uF_0603": 0.8,
+      "C8_22uF_0603": 0.8
+    },
     "component_gaps_mm": {
-      "U1_CH592F": 0.4,
-      "Y1_32MHz_2016": 1.55,
-      "L1_10uH_0603": 1.2,
-      "L2_100uH_3015": 0.7,
-      "Q1_AO3400A": 1.05,
-      "D1_BZT52C22": 0.93477,
-      "C1_47uF_0805": 0.75,
-      "C2_47uF_0805": 0.75,
-      "C3_4u7_0402": 1.65,
-      "C4_1uF_0402": 1.65,
-      "C5_0u1_0402": 1.22433,
-      "R1_100k_0402": 0.72702,
-      "C6_RF0R_0402": 1.75,
-      "PZ_PAD_POS": 0.42083,
-      "PZ_PAD_NEG": 0.64941
+      "U1_CH592F": 0.35,
+      "Y1_32MHz_2016": 1.05,
+      "L1_10uH_0603": 0.65,
+      "Q1_AO3400A": 0.35,
+      "D1_BZT52C22": 0.35,
+      "C3_4u7_0402": 0.95,
+      "C4_1uF_0402": 1.0,
+      "R1_100k_0402": 0.5139,
+      "C6_RF0R_0402": 1.2,
+      "PZ_PAD_POS": 0.40877,
+      "PZ_PAD_NEG": 0.45,
+      "L2_100uH_3012": 0.4,
+      "C5_1uF_0402": 1.0,
+      "C1_22uF_0603": 0.8,
+      "C2_22uF_0603": 0.8,
+      "C7_22uF_0603": 0.8,
+      "C8_22uF_0603": 0.8
     },
     "bottom": {
-      "triangles": 43240,
-      "volume_mm3": 1209.986,
+      "triangles": 39736,
+      "volume_mm3": 915.768,
       "naked_edges": 0,
       "non_manifold_edges": 0,
-      "height_mm": 5.14
+      "height_mm": 4.74
     },
     "top": {
-      "triangles": 55988,
-      "volume_mm3": 1994.099,
+      "triangles": 51858,
+      "volume_mm3": 1484.398,
       "naked_edges": 0,
       "non_manifold_edges": 0,
-      "height_mm": 6.1
+      "height_mm": 5.2
+    },
+    "material_saving_percent": {
+      "9.0": 25.09,
+      "8.3": 14.376
+    },
+    "shell_volume_mm3": 2400.166,
+    "previous_shell_volume_mm3": 2803.139,
+    "shell_material_saved_percent": 14.38,
+    "acoustics": {
+      "air_volume_mm3": 98.71827,
+      "neck_effective_mm": 1.45,
+      "speed_of_sound_m_s": 343.0,
+      "estimate_Hz": 4043.6768
     }
   }
 }

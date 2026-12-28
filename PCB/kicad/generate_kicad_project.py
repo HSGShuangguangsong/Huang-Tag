@@ -46,6 +46,19 @@ def project():
     }
     return json.dumps(data,indent=2)+'\n'
 
+def sourcing(b,ref,y):
+    # Both files carry the manufacturer's full orderable part number.
+    p = b.selection.get(ref)
+    if not p:
+        return []
+    fields = [('Manufacturer',p['vendor'],y),('MPN',p['mpn'],y),('LCSC URL',p['product_url'],y),
+              ('Datasheet',p['specification'],y),('Assembly',p['mount'],y)]
+    if ref=='PZ1':
+        fields += [('Leads','1 PZ+ RED / 2 PZ- BLACK | HAND SOLDER ONLY',y),
+                   ('Free resonance','6.0 +/-0.5 kHz',y)]
+    return fields
+
+
 def footprint(b, part, library=False):
     ref, fp = part.ref, part.fp
     face = 'F' if library else part.layer[0]
@@ -59,7 +72,7 @@ def footprint(b, part, library=False):
         lines.append('(net_tie_pad_groups "1,2")')
     for key,value,dy in [('Reference','REF**' if library else ref,-2),
                          ('Value',fp if library else part.value,2),
-                         ('LCSC',part.code,3)]:
+                         ('LCSC',part.code,3),*(() if library else capacitor_fields(ref,4)+sourcing(b,ref,5))]:
         if key=='LCSC' and (library or not value):
             continue
         lines.append(f'(property "{key}" "{value}" (at 0 {dy} 0) (layer "{face}.Fab") (hide yes) '
@@ -67,7 +80,7 @@ def footprint(b, part, library=False):
     if not library:
         lines.append(f'(path "/{uid("symbol/"+ref)}")')
         lines.append('(sheetname "Root") (sheetfile "huang_tag.kicad_sch")')
-    lines.append('(attr smd'+(' exclude_from_pos_files exclude_from_bom' if not part.code else '')+')')
+    lines.append('(attr smd'+(' exclude_from_pos_files exclude_from_bom' if not part.code else (' exclude_from_pos_files' if not part.smt else ''))+')')
     if ref in PARTS and ref!='BT1':
         body = b.d['components_top'][PARTS[ref][0]]
         w,h = body['w'],body['h']
@@ -75,6 +88,9 @@ def footprint(b, part, library=False):
             w,h = h,w
         lines.append(f'(fp_rect (start {-w/2} {-h/2}) (end {w/2} {h/2}) '
                      f'(stroke (width 0.10) (type solid)) (fill none) (layer "{face}.Fab"))')
+    if ref=='PZ1':
+        for radius in (7.5,5.5):
+            lines.append(f'(fp_circle (center 0 0) (end {radius} 0) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))')
     if ref=='BT1':
         lines.append(f'(fp_circle (center 0 0) (end 10 0) (stroke (width 0.10) (type solid)) (fill none) (layer "{face}.Fab"))')
     if ref=='NT1':
@@ -113,6 +129,9 @@ def footprint(b, part, library=False):
         for x in (-.94,0,.94):
             for y in (-.94,0,.94):
                 lines.append(f'(pad "" smd rect (at {x} {y} {angle}) (size 0.64 0.64) (layers "F.Paste"))')
+    if ref=='PZ1':
+        lines.append('(model "${KIPRJMOD}/HuangTag_PZ1_D15_Wired.step" (offset (xyz 0 0 0)) '
+                     '(scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
     return '\n    '.join(lines)+'\n  )'
 
 def silk():
@@ -129,13 +148,14 @@ def silk():
         lines.append(f'(gr_line (start {pt(p)}) (end {pt(q)}) (stroke (width 0.18) (type solid)) '
                      f'(layer "F.SilkS") (uuid "{uid(str(p))}"))')
     label('F','HUANG-TAG',0,-4.5,1.45)
-    label('F','CH592F   /   R1.1',0,-6.6,.78)
+    label('F','CH592F   /   R1.2B',0,-6.6,.78)
+    label('F','PZ1   C56374388',0,-8.4,.74)
     label('F','U1',-1.87,1.70)
     mark(-2.65,6.96,.18)
     label('F','PZ+',6.40,-.37,.76)
-    label('F','PZ-',9.4,-10.96,.76)
-    label('F','C1',-11.98,1.8,.72)
-    label('F','C2',-11.98,-1.4,.72)
+    label('F','PZ-',11.94,-5.92,.76)
+    for idx,y in zip((1,2,7,8),(2.0,.5,-1.,-2.5)):
+        label('F','C'+str(idx),-13.00,y,.72,.62)
     label('F','C3',-6.85,4.2,.72)
     label('F','C4',4.88,8.44,.70)
     label('F','C5',-3.48,2.73,.70,.62)
@@ -144,12 +164,12 @@ def silk():
     label('F','Y1',7.51,5.00,.75)
     mark(5.00,7.13,.14)
     label('F','L2',10.2,3.88,.8)
-    label('F','R1',6.94,-1.57,.73)
-    label('F','Q1',10.8,-4.96,.74)
+    label('F','R1',6.7,-1.57,.73)
+    label('F','Q1',11.70,-4.60,.74)
     mark(8.62,-2.16,.14)
-    label('F','D1',10.62,-7.99,.78)
-    bar((11.41,-5.80),(11.41,-7.4))
-    label('F','K',12.32,-7.95,.76)
+    label('F','D1',10.45,-9.10,.78)
+    bar((11.41,-6.85),(11.41,-8.45))
+    label('F','K',11.98,-9.06,.76)
     for x,y,txt in [(-9.29,5.80,'3V3'),(-9.29,3.80,'GND'),(9.26,6.20,'UDM'),
                     (9.26,4.20,'UDP'),(9.0,2.20,'BOOT')]:
         label('B',txt,x,y,.82)
@@ -158,16 +178,22 @@ def silk():
     label('B','+',-10.55,.54,1.24)
     label('B','+',11.40,.22,1.24)
     label('B','CR2032    + OUT',0,-11.12,1.00)
-    label('B','HUANG-TAG   /   R1.1',0,-12.98,.72)
+    label('B','HUANG-TAG   /   R1.2B',0,-12.98,.72)
     return lines
 
+def capacitor_fields(ref,y):
+    voltage={'C1':6.3,'C2':6.3,'C7':6.3,'C8':6.3,'C3':10,'C4':25,'C5':25}.get(ref)
+    return [('Dielectric','X5R',y),('Rated voltage',f'{voltage}V',y)] if voltage else []
+
+
 def layout(b):
+    half=b.d["pcb"]["size_xy"]/2
     for p in b.pads.values():
         b.numbers.setdefault(pc_net(p),len(b.numbers))
     lines=['(kicad_pcb (version 20240108) (generator "huang_tag")',
-           '(general (thickness 0.8)) (paper "A4")',
-           '(title_block (title "Huang-Tag  |  BLE locator") (rev "1.1"))',
-           '''(layers (0 "F.Cu" signal) (31 "B.Cu" signal)
+           f'(general (thickness {b.d["pcb"]["thickness"]})) (paper "A4")',
+           '(title_block (title "Huang-Tag  |  BLE locator") (rev "1.2B"))',
+           f'''(layers (0 "F.Cu" signal) (31 "B.Cu" signal)
              (34 "B.Paste" user) (35 "F.Paste" user)
              (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen")
              (38 "B.Mask" user) (39 "F.Mask" user)
@@ -175,7 +201,7 @@ def layout(b):
              (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard")
              (48 "B.Fab" user) (49 "F.Fab" user))
            (setup (pad_to_mask_clearance 0.025) (solder_mask_min_width 0.08)
-             (aux_axis_origin 85.5 114.5) (grid_origin 100 100))''']
+             (aux_axis_origin {100-half:g} {100+half:g}) (grid_origin 100 100))''']
     lines += [net(b,n) for n in b.numbers]
     for i,seq in enumerate(edges(b.d)):
         mid = f'(mid {pt(seq[1])})' if len(seq)==3 else ''
@@ -269,7 +295,22 @@ def symbol_spec(ref):
             path((.7,0),(3.81,0))
             path((-2,3.9),(-1,3.9))
             path((-1.5,3.4),(-1.5,4.4))
-    elif ref.startswith(('TP','J')):
+    elif ref=='PZ1':
+        height=5.08
+        pin(1,-10.16,0,0,'PZ+',length=3.81)
+        pin(2,10.16,0,180,'PZ-',length=3.81)
+        path((-6.35,0),(-5.08,0),(-5.08,1.02),(-3.3,1.02))
+        path((6.35,0),(5.72,0),(5.72,-3.3),(-5.08,-3.3),(-5.08,-1.02),(-3.3,-1.02))
+        path((-3.3,-1.5),(-1.5,-1.5),(-1.5,1.5),(-3.3,1.5),(-3.3,-1.5))
+        path((-1.5,-1.4),(.76,-2.92),(.76,2.92),(-1.5,1.4))
+        for i in range(3):
+            px=1.5+i*1.04
+            dy=.9+i*.65
+            graphics.append(f'(arc (start {px} {-dy}) (mid {px+.55} 0) (end {px} {dy}) {stroke})')
+        path((-7.95,1.8),(-6.7,1.8))
+        path((-7.325,1.175),(-7.325,2.425))
+        path((6.7,1.8),(7.95,1.8))
+    elif ref.startswith('TP'):
         height=2.54
         pin(1,-2.54,0)
         graphics.append('(circle (center 0.7 0) (radius 0.7) '+stroke+')')
@@ -300,7 +341,7 @@ def symbol_library(ref, embedded):
     prefix=ref.rstrip('0123456789')
     name = ('HuangTag:' if embedded else '')+kind
     hidden = '' if ref=='U1' else ' hide'
-    bom = 'yes' if ref in PARTS else 'no'
+    bom = 'yes' if ref in PARTS or ref=='PZ1' else 'no'
     lines=[f'(symbol "{name}" (pin_names (offset 1.016){hidden}) (in_bom {bom}) (on_board yes)',
            f'(property "Reference" "{prefix}" (at 0 {height} 0) {FONT})',
            f'(property "Value" "{kind}" (at 0 {-height} 0) {FONT})',
@@ -312,15 +353,15 @@ def symbol_library(ref, embedded):
     return '\n    '.join(lines)+'))'
 
 # Locations in units of 1.27 mm. Every electrical pin lands on the schematic grid.
-LOC = {'U1':(49,59),'BT1':(124,31),'L1':(124,50),'C1':(161,28),'C2':(197,28),
+LOC = {'U1':(49,59),'BT1':(124,28),'L1':(124,50),'C1':(161,28),'C2':(197,28),'C7':(197,39),'C8':(124,40),
        'C3':(161,50),'C4':(197,50),'C5':(161,39),'Y1':(124,74),'C6':(161,73),
        'NT1':(197,73),'L2':(124,101),'Q1':(161,101),'D1':(197,101),'R1':(124,114),
-       'J1':(161,114),'J2':(197,114),'TP1':(25,120),'TP2':(48,120),
+       'PZ1':(178,114),'TP1':(25,120),'TP2':(48,120),
        'TP3':(72,120),'TP4':(25,133),'TP5':(48,133)}
 
 def schematic(b, refs):
     lines = ['(kicad_sch (version 20231120) (generator "huang_tag")',f'(uuid "{ROOT_ID}") (paper "A4")',
-             '(title_block (title "Huang-Tag   /   BLE locator") (rev "1.1") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.80 mm"))',
+             '(title_block (title "Huang-Tag   /   BLE locator") (rev "1.2B") (comment 1 "CH592F    |    CR2032    |    2 layers    |    0.60 mm"))',
              '(lib_symbols', *[symbol_library(r,True) for r in refs],')']
     def text(s,x,y,h=1.5):
         lines.append(f'(text "{s}" (exclude_from_sim no) (at {x} {y} 0) '
@@ -336,7 +377,8 @@ def schematic(b, refs):
     text('BATTERY ONLY   /   NO 5 V',16,184,1.7)
     text('Pull BOOT low before power-up. Remove the coin cell for external power.',16,189,1.08)
     text('C6 = 0R. NT1 is the intentional DC short of the printed antenna.',128,107,1.32)
-    text('Use short current-limited pulses. Check the drain waveform on the first article.',128,155,1.32)
+    text('PZ1   FUET FT-15T-6.0A1-26   /   C56374388   /   RED 1 (+)   BLACK 2 (-)   /   HAND WIRE',128,155,1.24)
+    text('6 kHz free disc    /    4 kHz drive, 4 us on    /    Check Vpp and installed SPL on first article.',128,159,1.20)
     text('EP = GND    /    4 x 0.30 mm vias     |     VDCID and VDCIA share VDC_BUS.',16,126,1.22)
     for part in b.parts.values():
         ref = part.ref
@@ -346,7 +388,7 @@ def schematic(b, refs):
         lines.extend([f'(symbol (lib_id "HuangTag:{kind}") (at {pair(x,y)} 0) (unit 1)',
                       f'(in_bom {bom}) (on_board yes) (dnp no) (uuid "{uid("symbol/"+ref)}")'])
         for name,value,ty in [('Reference',ref,y-h),('Value',part.value,y+h if ref!='U1' else y-h-2.54),
-                              ('Footprint','HuangTag:'+part.fp,y),('LCSC',part.code,y)]:
+                              ('Footprint','HuangTag:'+part.fp,y),('LCSC',part.code,y),*capacitor_fields(ref,y),*sourcing(b,ref,y)]:
             effects = FONT if name in ('Reference','Value') else '(effects (font (size 1 1)) hide)'
             lines.append(f'(property "{name}" "{value}" (at {pair(x-11.43 if ref=='Y1' else x,ty)} 0) {effects})')
         for pin,*_ in pins:
@@ -373,6 +415,9 @@ def schematic(b, refs):
     return '\n  '.join(lines)+'\n'
 
 def write_project(b):
+    from shutil import copyfile
+    model='HuangTag_PZ1_D15_Wired.step'
+    copyfile(HERE.parents[1]/'3D/output'/model, HERE/model)
     pretty = HERE/'HuangTag.pretty'
     pretty.mkdir(exist_ok=True)
     refs = {}

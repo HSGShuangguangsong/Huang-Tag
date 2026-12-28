@@ -1,5 +1,5 @@
 {
-  "profile_max_error_mm": 0.000124,
+  "profile_max_error_mm": 0.000136,
   "drill_count": 33,
   "drill_diameters_mm": {
     "0.3": 31,
@@ -7,15 +7,15 @@
   },
   "ep_thermal_vias": 4,
   "F.Cu": {
-    "copper_mm2": 560.667,
+    "copper_mm2": 528.642,
     "edge_clearance_mm": 0.3005,
     "min_mask_web_mm": 0.15,
     "mask_to_silk_mm": 0.16139,
-    "stencil_apertures": 64,
+    "stencil_apertures": 68,
     "RF_window_copper_mm2": 16.216
   },
   "B.Cu": {
-    "copper_mm2": 451.524,
+    "copper_mm2": 447.274,
     "edge_clearance_mm": 0.3005,
     "min_mask_web_mm": 0.75911,
     "mask_to_silk_mm": 0.51381,
@@ -47,9 +47,11 @@
       "C3.2",
       "C4.2",
       "C5.1",
+      "C7.2",
+      "C8.2",
       "D1.2",
-      "J2.1",
       "NT1.2",
+      "PZ1.2",
       "Q1.2",
       "R1.1",
       "TP2.1",
@@ -64,8 +66,8 @@
     ],
     "PZ_SW": [
       "D1.1",
-      "J1.1",
       "L2.1",
+      "PZ1.1",
       "Q1.3"
     ],
     "RF_ANT": [
@@ -90,6 +92,8 @@
       "C1.1",
       "C2.1",
       "C5.2",
+      "C7.1",
+      "C8.1",
       "L2.2",
       "TP1.1",
       "U1.5"
@@ -117,10 +121,10 @@
       "Y1.3"
     ]
   },
-  "BOM_top": 13,
-  "BOM_both": 14,
-  "CPL_checked_against_KiCad": 14,
-  "schematic_pins_checked": 68,
+  "BOM_top": 15,
+  "BOM_both": 16,
+  "CPL_checked_against_KiCad": 16,
+  "schematic_pins_checked": 72,
   "KiCad": "8.0.9",
   "source_model_gaps_mm": {
     "F.Cu": [
@@ -131,8 +135,8 @@
     "B.Cu": [
       0.22,
       "TP2.1",
-      "VBAT (-12.6, 1.59)->(-12.6, 4.8)"
+      "VBAT (-12.6, 1.24)->(-12.6, 4.8)"
     ]
   },
-  "zip_sha256": "dd5e850e1b84283ba7b24a87a2cafa6b4faf5dc0e448157166f208ebcab382c8"
+  "zip_sha256": "102ba64823666a59d5d6d079a35fa4544cc90e25aff2a6988a86921b3ba70f54"
 }

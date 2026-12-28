@@ -13,7 +13,7 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union, linemerge
 
-from generate_kicad_and_jlcpcb import B, F, HERE, OUT, CLR, WORK, check, xy
+from generate_kicad_and_jlcpcb import B, F, HERE, OUT, CLR, WORK, check, xy, ORIGIN
 
 EXTENSIONS = {'gtl','gbl','gts','gbs','gtp','gbp','gto','gbo','gko','drl'}
 
@@ -39,7 +39,7 @@ def shape(p):
         g = Polygon(path).buffer(0)
     else:
         raise TypeError(type(p))
-    return affinity.translate(g,-14.5,-14.5)
+    return affinity.translate(g,-ORIGIN,-ORIGIN)
 
 def polygons(s):
     if s.is_empty:
@@ -77,7 +77,7 @@ def parse(zip_path):
                 check(len(ps)==12 and sum(isinstance(p,gp.Arc) for p in ps)==6,'Profile entities')
                 loop = linemerge([centerline(p) for p in ps])
                 check(loop.is_ring,'Open profile')
-                layers[ext] = affinity.translate(Polygon(loop),-14.5,-14.5)
+                layers[ext] = affinity.translate(Polygon(loop),-ORIGIN,-ORIGIN)
             else:
                 layers[ext]=flatten(ps)
     return layers,prims
@@ -222,20 +222,24 @@ def assembly_check(b,folder):
         with path.open(encoding='utf-8-sig',newline='') as f:
             return list(csv.DictReader(f))
     pos = {row['Ref']:row for row in rows(HERE/'verification'/'positions.csv')}
-    check(pos.keys()=={p.ref for p in b.parts.values() if p.code},'Native position file mismatch')
+    check(pos.keys()=={p.ref for p in b.parts.values() if p.smt},'Native position file mismatch')
     for both in (False,True):
         suffix=('_BothSides' if both else '')+'.csv'
-        wanted={p.ref:p.code for p in b.parts.values() if p.code and (p.layer==F or both)}
+        wanted={p.ref:p.code for p in b.parts.values() if p.smt and (p.layer==F or both)}
         bom = {}
         for r in rows(folder/('BOM_JLCPCB'+suffix)):
             for k in r['Designator'].split(','):
                 check(k not in bom,'Duplicate BOM '+k)
+                check(k in b.parts and r['Footprint']==b.parts[k].fp and r['Comment']==b.parts[k].value,
+                      'BOM description/footprint '+k)
                 bom[k]=r['LCSC Part #']
         cpl = rows(folder/('CPL_JLCPCB'+suffix))
         check(bom==wanted and Counter(p['Designator'] for p in cpl)==Counter(wanted.keys()),'BOM/CPL disagreement')
         for item in cpl:
             key=item['Designator']
             measured=pos[key]
+            check(measured['Package']==b.parts[key].fp and measured['Val']==b.parts[key].value,
+                  key+' native position metadata')
             coords=tuple(float(item['Mid '+axis].removesuffix('mm')) for axis in 'XY')
             check(all(abs(float(measured['Pos'+a])-v)<1e-4 for a,v in zip('XY',coords)),key+' placement')
             check(item['Layer'].lower()==measured['Side'].lower() and
@@ -245,7 +249,7 @@ def assembly_check(b,folder):
         pad=b.pads[pin]
         diff=tuple((a>c)-(a<c) for a,c in zip(pad.pos,b.parts[pad.ref].pos))
         check(diff==quadrant,'Orientation '+pin)
-    return {'BOM_top':13,'BOM_both':14,'CPL_checked_against_KiCad':len(pos),'schematic_pins_checked':len(names)}
+    return {'BOM_top':len(pos)-1,'BOM_both':len(pos),'CPL_checked_against_KiCad':len(pos),'schematic_pins_checked':len(names)}
 
 def render(b,layers,dest):
     """Plot real CAM objects. Bottom view is mirrored exactly once; overlay is not mirrored."""
@@ -270,8 +274,8 @@ def render(b,layers,dest):
         if pieces:
             ax.add_patch(PathPatch(MPath.make_compound_path(*pieces),facecolor=col,lw=0,alpha=alpha))
     tx(.035,.936,'HUANG-TAG',21,bold=True)
-    tx(.185,.936,'/    FABRICATION REVIEW     1.1',12,'#386077')
-    tx(.703,.936,'29 × 29 mm      R7.4      0.8 mm FR-4      2 Cu',12,bold=True)
+    tx(.185,.936,'/    FABRICATION REVIEW     1.2B',12,'#386077')
+    tx(.703,.936,'28 × 28 mm      R7.2      0.6 mm FR-4      2 Cu',12,bold=True)
     for i,ax in enumerate(axes):
         ax.set(aspect='equal',xlim=(-15.6,15.6),ylim=(-15.6,15.6))
         ax.axis('off')
@@ -296,7 +300,7 @@ def render(b,layers,dest):
                 draw(ax,layers[name].intersection(unary_union(traces)),color,.95)
             ax.add_patch(Circle((0,-5.5),8.5,fill=False,lw=.86,ls=(0,(4,3)),ec='#ffffff'))
             ax.add_patch(Circle((0,-3.2),6.5,fill=False,lw=.66,ec='#4dd5ff'))
-            ax.plot([-14.24,14.24],[7.8,7.8],color='#a6fc96',lw=.85,ls=(0,(5,3)))
+            ax.plot([-13.85,13.85],[7.8,7.8],color='#a6fc96',lw=.85,ls=(0,(5,3)))
         draw(ax,layers['drl'],'#071b22')
     tx(.035,.103,'White    legend        Gold    exposed copper',10,'#236551',True)
     tx(.357,.103,'Mirrored view    /    5 ISP contacts    /    Ø13 mm return',10,'#1b567e',True)

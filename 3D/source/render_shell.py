@@ -6,7 +6,8 @@ import trimesh
 from tempfile import TemporaryDirectory
 
 HERE=Path(__file__).resolve().parent
-HEIGHT=json.loads((HERE/'dimensions.json').read_bytes())['enclosure']['total_height']
+from slim_profile import profile, MARK
+HEIGHT=profile()['enclosure']['total_height']
 FINISH={ # albedo (linear), roughness, metallic
     'Base':([.46,.51,.62],.32,.24),
     'Cover':([.61,.67,.77],.27,.41),
@@ -26,9 +27,9 @@ def pieces(folder):
         m.apply_transform([[1,0,0,0],[0,-1,0,0],[0,0,-1,HEIGHT],[0,0,0,1]])
         centers=m.triangles_center
         z=centers[:,2]
-        h=(z > HEIGHT-.201)&(z < HEIGHT-.0001)&(abs(centers[:,1])<7)&(abs(centers[:,0])<5)
-        dot=(z > HEIGHT-.141)&(z < HEIGHT-.0001)&(centers[:,1]>10)&(abs(centers[:,0])<1)
-        mark=h&(abs(z-(HEIGHT-.2))<1.e-5)
+        h=(z > HEIGHT-MARK-.001)&(z < HEIGHT-.0001)&(abs(centers[:,1])<7)&(abs(centers[:,0])<5)
+        dot=(z > HEIGHT-.101)&(z < HEIGHT-.0001)&(centers[:,1]>10)&(abs(centers[:,0])<1)
+        mark=h&(abs(z-(HEIGHT-MARK))<1.e-5)
         for name,sel in zip(['Cover','Mark','Dot','Chamfer'],[~(h|dot),mark,dot,h&~mark]):
             obj=m.submesh([np.nonzero(sel)[0]],append=True,repair=False)
             yield name,trimesh.graph.smooth_shade(obj,angle=.54,facet_minarea=None)
@@ -88,8 +89,8 @@ def render(root,objects,settings):
                 # Keep a diagonal highlight visible from the lower camera as well.
                 scene['toplight']=dict(common['toplight'],to_world=tr.look_at(origin=[3,31,24],target=[2,6,4],up=[0,1,0])@tr.scale([10,4,1]))
                 scene['key']=dict(common['key'],to_world=tr.look_at(origin=[-38,6,47],target=[0,0,4],up=[0,1,0])@tr.scale([12,21,1]))
-                scene['ribbon']=dict(common['ribbon'],to_world=tr.look_at(origin=[-24,41.3,46],target=[0,1.7,9],up=[0,1,0])@tr.rotate([0,0,1],-45)@tr.scale([21,1.03,1]))
-            target=[0,0,4.5]
+                scene['ribbon']=dict(common['ribbon'],to_world=tr.look_at(origin=[-24,41.3,46],target=[0,1.7,HEIGHT],up=[0,1,0])@tr.rotate([0,0,1],-45)@tr.scale([21,1.03,1]))
+            target=[0,0,HEIGHT/2]
             scene['sensor']=dict(type='perspective',fov=math.degrees(2*math.atan(w/(2*math.dist(eye,target)))),
                 fov_axis='x',to_world=tr.look_at(origin=eye,target=target,up=up),
                 sampler=dict(type='multijitter', sample_count=settings.spp),

@@ -1,8 +1,8 @@
-﻿{
-  "versionCode": 11,
-  "versionName": "2.9-LiquidGlass-H",
-  "apkUrl": "Huang-Tag-v2.9-LiquidGlass.apk",
-  "guideVideoUrl": "../media/huang_tag_guide_promo.mp4",
-  "changelog": "1. 全面升级卡通火柴人趣味宣传说明片（新增开场痛点与收尾品牌片尾、星星眼/墨镜新表情、漫画气泡与拟声词动效，并同步展示新版雷达扫描与上拉重命名界面）；2. 硬件标签蓝牙 OTA 在线固件更新新增国内免代理加速线路；3. 优化首页空状态卡片居中留白；4. 右上角设备按钮新增在线/已保存数量角标；5. 说明视频支持随云端清单动态拉取最新版本",
-  "sha256": "a0be8252556605a6f3fdfb63f5507be1bccb854ca6a530db576da54eea01d144"
+{
+    "versionCode":  12,
+    "versionName":  "3.0-LiquidGlass-H",
+    "apkUrl":  "Huang-Tag-v3.0-LiquidGlass.apk",
+    "guideVideoUrl":  "../media/huang_tag_guide_promo.mp4",
+    "changelog":  "1. 手机端四季硬件卡片渲染与 R1.2B 超薄机身（31.5 × 31.5 × 7.7 mm、R6.2 圆角、Ø1.00 mm 扩口出音孔）1:1 几何同步；2. 配套仓库同步更新 28 × 28 × 0.60 mm 双层超薄 PCB、嘉立创原生工程与制板包、立创全套核验清单（含 C4/C5=1µF、FNR3012S 超薄电感与 C56374388 带线蜂鸣片）及 7.7 mm 旋锁 3D 外壳（外壳减材 25.09%）；3. 保持 CH592F 首次触点 USB 烧录与后续手机蓝牙无线 OTA 固件 100% 兼容",
+    "sha256":  "57c4f317ef7a2578feab0b2e8bf9e02ddb4a9665d1bae31cc89e35b787586d21"
 }

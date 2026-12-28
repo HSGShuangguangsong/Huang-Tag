@@ -582,10 +582,10 @@ private fun Modifier.hardwareShell(material: Finish, palette: GlassPalette, onli
     val side = size.minDimension * .78f
     val base = Offset((size.width - side) / 2f, (size.height - side) / 2f - .018f * side)
     fun at(x: Float, y: Float) = base + Offset(x * side, y * side)
-    val radius = side * (9.5f / 33.2f)
+    val radius = side * (6.2f / 31.5f) // R6.2 mm corner in R1.2 31.5 × 31.5 × 7.7 mm shell.
     val body = Size(side, side)
     val corner = CornerRadius(radius)
-    val inset = .014f * side
+    val inset = side * (.52f / 31.5f)
     val face = Size(side - 2 * inset, side - 2 * inset)
     val faceRadius = CornerRadius(radius - inset)
     val origin = base + Offset(inset, inset)
@@ -659,8 +659,8 @@ private fun Modifier.hardwareShell(material: Finish, palette: GlassPalette, onli
         .75f to material.engraving, 1f to material.glint,
         start = at(.38f, .29f), end = at(.62f, .60f),
     )
-    val port = at(.5f, .754f)
-    val bore = side * .9f / 33.2f // Ø1.8 mm in a 33.2 mm shell.
+    val port = at(.5f, .5f + 8.001f / 31.5f)
+    val bore = side * (.5f / 31.5f) // Ø1.00 mm acoustic throat (+ 0.18 mm 45° flare) in 31.5 mm shell.
     val chamfer = Brush.verticalGradient(
         listOf(material.engraving, material.glint, specular),
         startY = port.y - bore, endY = port.y + bore,
@@ -673,7 +673,7 @@ private fun Modifier.hardwareShell(material: Finish, palette: GlassPalette, onli
         scale(.78f, .068f, pivot = contact) {
             drawCircle(shadow, side * .60f, contact, alpha = if (day) .37f else .72f)
         }
-        drawRoundRect(wall, at(0f, .038f), body, corner)
+        drawRoundRect(wall, at(0f, .031f), body, corner)
         drawRoundRect(bevel, base, body, corner)
         drawRoundRect(enamel, origin, face, faceRadius)
         drawRoundRect(reflection, origin, face, faceRadius, alpha = if (online) 1f else .38f)

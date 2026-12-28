@@ -2,7 +2,7 @@
 """Build the editable Huang-Tag and its manufacturing files from one routed model.
 
 Use board coordinates in mm (+Y north). The fabrication origin is the SW corner
-of the 29 mm bounding square. Do not change 3D/source/dimensions.json in this script.
+of the 28 mm bounding square. Do not change 3D/source/dimensions.json in this script.
 """
 from __future__ import annotations
 
@@ -29,45 +29,28 @@ F, B = 'F.Cu', 'B.Cu'
 CLR = 0.15
 EDGE = 0.30
 
-# LCSC C1046 is an 0805, 15 mA choke. C8062 is an LL-34 5.6 V diode.
-# Preserve the originally supplied list as a source record, never silently use it for SMT.
-REPLACEMENTS = {'L1': ('C1046', 'C281107'), 'D1': ('C8062', 'C2891786')}
-# Only these body coordinates/angles differ from the initial mechanical drawing.
-CHANGES = {
-    'PZ_PAD_POS': (7.34, 1.24, 0),
-    'C6_RF0R_0402': (2.96, 7.38, 0),
-    'C4_1uF_0402': (3.30, 6.42, 0),
-    'Y1_32MHz_2016': (5.28, 5.25, 270),
-    'R1_100k_0402': (8.70, -1.05, 0),
-    'Q1_AO3400A': (10.8, -2.8, 270),
-    'D1_BZT52C22': (10.78, -6.6, 180),
-    'L2_100uH_3015': (10.2, 1.6, 90),
-}
 # name, value, footprint, rotation w.r.t. the pick-and-place library, not the body drawing
 PARTS = {
     'U1': ('U1_CH592F', 'CH592F', 'VQFN28_4x4_P0.4_EP2.6', 270),
     'Y1': ('Y1_32MHz_2016', '32MHz 12pF', 'Crystal_2016_4P', 270),
     'L1': ('L1_10uH_0603', '10uH', 'L_0603', 0),
-    'L2': ('L2_100uH_3015', '100uH ZENR3015', 'L_NR3015', 90),
+    'L2': ('L2_100uH_3012', '100uH FNR3012S', 'L_FNR3012S', 90),
     'Q1': ('Q1_AO3400A', 'AO3400A', 'SOT-23', 180),
     'D1': ('D1_BZT52C22', 'BZT52C22 22V', 'SOD-123', 180),
     'R1': ('R1_100k_0402', '100k', 'R_0402', 0),
-    'C1': ('C1_47uF_0805', '47uF 6.3V', 'C_0805', 90),
-    'C2': ('C2_47uF_0805', '47uF 6.3V', 'C_0805', 90),
+    'C1': ('C1_22uF_0603', '22uF 6.3V', 'C_0603', 0),
+    'C2': ('C2_22uF_0603', '22uF 6.3V', 'C_0603', 0),
+    'C7': ('C7_22uF_0603', '22uF 6.3V', 'C_0603', 0),
+    'C8': ('C8_22uF_0603', '22uF 6.3V', 'C_0603', 0),
     'C3': ('C3_4u7_0402', '4.7uF', 'C_0402', 0),
     'C4': ('C4_1uF_0402', '1uF', 'C_0402', 0),
-    'C5': ('C5_0u1_0402', '100nF', 'C_0402', 90),
+    'C5': ('C5_1uF_0402', '1uF', 'C_0402', 90),
     'C6': ('C6_RF0R_0402', '0R', 'R_0402', 0),
     'BT1': (None, 'MY-2032-16', 'MY-2032-16', 0),
 }
 
 def dimensions():
     d = json.loads((CAD / 'dimensions.json').read_text(encoding='utf-8-sig'))
-    for k, (x, y, a) in CHANGES.items():
-        d['components_top'][k].update(x=x, y=y, rotation_deg=a)
-    # Account for the taller actual packages when checking the available Z gap.
-    for part, h in [('U1', 0.9), ('L1', 1.0), ('C1', 1.45), ('C2', 1.45)]:
-        d['components_top'][PARTS[part][0]]['z_height'] = h
     return d
 
 def uid(s):
@@ -77,8 +60,10 @@ def check(ok, msg):
     if not ok:
         raise ValueError(msg)
 
+ORIGIN = dimensions()["pcb"]["size_xy"]/2
+
 def xy(x, y):
-    return round(x + 14.5, 5), round(y + 14.5, 5)
+    return round(x + ORIGIN,5), round(y + ORIGIN,5)
 
 def rotate(x, y, angle):
     return [(x, y), (-y, x), (-x, -y), (y, -x)][int(angle % 360 // 90)]
@@ -92,6 +77,10 @@ class Part:
     layer: str = F
     angle: int = 0
     code: str = ''
+
+    @property
+    def smt(self):
+        return bool(self.code) and self.ref != 'PZ1'
 
 @dataclass(frozen=True)
 class Pad:
@@ -151,11 +140,9 @@ class Board:
             c = d['components_top'][k] if k else None
             loc = (c['x'], c['y']) if c else (bat['center_x'], bat['center_y'])
             code = codes[ref]
-            if ref in REPLACEMENTS:
-                old, new = REPLACEMENTS[ref]
-                check(code in (old,new), 'Review BOM change at '+ref)
-                code = new
             self.parts[ref] = Part(ref, value, fp, loc, F if c else B, angle, code)
+        from check_selection import check_bom,read
+        self.selection = check_bom(read())
         self.make_pads()
         self.route()
         self.nets = sorted({p.net for p in self.pads.values() if p.net})
@@ -186,27 +173,29 @@ class Board:
             self.pad('Y1', i, n, a*.8, b*.575, 1.1, .8)
         for i,(x,y,n) in enumerate([(1.05,-.95,'PWM_BUZ'), (1.05,.95,'GND'),(-1.05,0,'PZ_SW')],1):
             self.pad('Q1', i, n, x, y, 1.0, .65)
-        # F=0.8, G=1.5, H=2.7 in the ZENR3015 manufacturer's land pattern
+        # F=0.8, G=1.5, H=2.7 in the FNR3012S manufacturer's land pattern
         self.pad('L2',1,'PZ_SW',0,1.15,2.7,.8)
         self.pad('L2',2,'VBAT',0,-1.15,2.7,.8)
         for ref,pitch,w,h,n1,n2 in [
             ('L1',1.5,.8,.9,'VDC_BUS','VSW'), ('D1',3.3,1.0,1.2,'PZ_SW','GND'),
-            ('C1',1.9,1.0,1.35,'VBAT','GND'), ('C2',1.9,1.0,1.35,'VBAT','GND'),
+            *((ref,1.50,.80,.90,'VBAT','GND') for ref in ('C1','C2','C7','C8')),
             ('C3',.84,.50,.54,'VDC_BUS','GND'), ('C4',.84,.50,.54,'VINTA','GND'),
             ('C5',.84,.50,.54,'GND','VBAT'), ('C6',.86,.56,.54,'RF_ANT','RF_FEED'),
             ('R1',.86,.56,.54,'GND','PWM_BUZ')]:
             self.pad(ref,1,n1,-pitch/2,0,w,h)
             self.pad(ref,2,n2, pitch/2,0,w,h)
         # Both sides of the clip are +. Its bare return contact is not stencil printed.
-        for pin,x,h in [(1,11.45,3.5),(2,-11.45,5.0)]:
-            self.pad('BT1',pin,'VBAT',x,0,3,h)
+        span=self.bat['clip_pad_span_x']/2
+        for pin,x,h in [(1,span,self.bat['clip_right_height']),(2,-span,self.bat['clip_pad_height'])]:
+            self.pad('BT1',pin,'VBAT',x,0,self.bat['clip_pad_width'],h)
         diameter = self.bat['neg_pad_diameter']
         self.pad('BT1',3,'GND',0,0,diameter,diameter,True,False)
+        a = self.d['acoustics_piezo']
+        location = (a['center_x'],a['center_y'])
+        self.parts['PZ1'] = Part('PZ1',a['part_number'],self.selection['PZ1']['land'],location,code=a['lcsc'])
         for i,(suffix,net) in enumerate([('POS','PZ_SW'),('NEG','GND')],1):
             c = self.d['components_top']['PZ_PAD_'+suffix]
-            ref = 'J'+str(i)
-            self.parts[ref] = Part(ref, ('PZ+' if i==1 else 'PZ-'),'Wire_1.5',(c['x'],c['y']))
-            self.pad(ref,1,net,0,0,1.5,1.5,paste=False)
+            self.pad('PZ1',i,net,c['x']-location[0],c['y']-location[1],1.5,1.5,paste=False)
         tp_nets = {'3V3':'VBAT','GND':'GND','UDM':'USB_DM','UDP':'USB_DP','BOOT':'BOOT'}
         for i,t in enumerate(self.d['isp_test_pads_bottom'],1):
             ref, label = 'TP'+str(i), t['name'].removeprefix('TP_')
@@ -261,17 +250,18 @@ class Board:
         tr('PWM_BUZ',F,.18,'U1.28',via('PWM_BUZ',-1.90,7.37))
         tr('PWM_BUZ',B,.18,(-1.90,7.37),(-6.42,7.37),(-6.98,6.81),via('PWM_BUZ',-6.98,1.01))
         tr('PWM_BUZ',F,.18,(-6.98,1.01),(-5.87,-.10),(7.88,-.10),(8.12,-.34),(8.12,-.43),
-           (8.75,-.43),(9.13,-.81),'R1.2',(9.75,-1.77),'Q1.1')
+           (8.52,-.43),(8.90,-.81),'R1.2',(9.75,-1.77),'Q1.1')
         # Local reservoir and a low-resistance perimeter connection between the two clip tabs.
         tr('VBAT',B,.65,'BT1.2',(-11.45,-8.0),(-8.05,-11.4),(8.05,-11.4),(11.45,-8.0),'BT1.1')
-        tr('VBAT',B,.60,'BT1.2',(-11.45,.44),via('VBAT',-11.60,.59,.70,.35))
-        tr('VBAT',B,.36,(-11.6,.59),(-12.6,1.59),(-12.6,4.8),'TP1.1')
-        tr('VBAT',F,.55,'C2.1',(-11.60,-2.35),(-11.60,.59),(-11.34,.85),'C1.1')
-        tr('VBAT',F,.38,'C1.1',(-8.48,.85),(-6.48,2.85),(-4.53,2.85),(-4.04,3.34),(-4.04,4.34),(-3.76,4.62),'C5.2')
+        tr('VBAT',B,.60,'BT1.2',(-11.45,.09),via('VBAT',-11.95,.59,.70,.35))
+        tr('VBAT',B,.36,(-11.95,.59),(-12.6,1.24),(-12.6,4.8),'TP1.1')
+        tr('VBAT',F,.55,'C8.1','C7.1','C2.1','C1.1')
+        tr('VBAT',F,.55,(-11.95,.59),(-11.09,.59),'C2.1')
+        tr('VBAT',F,.38,'C1.1',(-11,2.72),(-10.65,3.07),(-6.70,3.07),(-6.48,2.85),(-4.53,2.85),(-4.04,3.34),(-4.04,4.34),(-3.76,4.62),'C5.2')
         tr('VBAT',F,.20,'C5.2',(-3.03,4.62),(-2.65,5.0),'U1.5')
         tr('VBAT',B,.55,'BT1.1',(12.51,-2.14),via('VBAT',12.51,.60,.70,.35))
         tr('VBAT',F,.50,(12.51,.60),(11.51,1.60),'L2.2')
-        tr('PZ_SW',F,.5,'J1.1',(8.69,1.24),'L2.1')
+        tr('PZ_SW',F,.5,'PZ1.1',(8.69,1.24),'L2.1')
         tr('PZ_SW',F,.5,'L2.1',(9.05,.27),(9.54,-.22),(11.42,-.22),(11.85,-.65),'Q1.3',
            (12.43,-3.38),'D1.1')
         # Explicit return paths. Additional ground copper is flooded on both sides by KiCad.
@@ -283,12 +273,15 @@ class Board:
         tr(g,F,.24,'C4.2',via(g,4.40,7.17))
         tr(g,F,.24,'Y1.4',via(g,6.77,6.05))
         tr(g,F,.24,'Y1.2',via(g,4.07,4.45))
-        tr(g,F,.45,'C1.2',(-10.2,4.0),via(g,-10.85,4.65))
-        tr(g,F,.45,'C2.2',via(g,-9.0,-.45))
-        tr(g,F,.28,'R1.1',(8.27,-2.4),(9.06,-3.19),via(g,8.88,-3.75),'Q1.2')
-        tr(g,F,.52,'Q1.2',(9.13,-4.37),'D1.2',(9.13,-9.13),'J2.1')
-        for x,y in [(-10,7.2),(-8.2,7.2),(-7.82,4.28),(-8.25,2.7),(-8.82,-5.3),
-                    (-8.45,-8.45),(8.45,-8.45),(9,-5.36),(10.3,7.18),(8.23,7.18),
+        tr(g,F,.48,'C1.2','C2.2','C7.2','C8.2')
+        tr(g,F,.45,'C1.2',via(g,-8.55,2.0))
+        tr(g,F,.45,'C8.2',via(g,-8.55,-2.5))
+        via(g,-10.85,4.65)
+        tr(g,F,.28,'R1.1',(8.04,-2.4),(8.88,-3.24),via(g,8.88,-3.75),'Q1.2')
+        # Wired PZ1 returns at the source without crossing the Zener body.
+        tr(g,F,.52,'Q1.2','PZ1.2',(9.13,-6.12),'D1.2')
+        for x,y in [(-10,7.2),(-8.2,7.2),(-7.82,4.28),(-8.82,-5.3),
+                    (-8.45,-8.45),(8.45,-8.45),(8.68,-5.25),(10.3,7.18),(8.23,7.18),
                     (7.73,6.05)]:
             via(g,x,y)
 
@@ -388,7 +381,7 @@ def assembly(b,folder):
             writer = csv.writer(f)
             writer.writerow(['Designator','Mid X','Mid Y','Layer','Rotation'])
             for p in b.parts.values():
-                if not p.code or (p.layer==B and not both):
+                if not p.smt or (p.layer==B and not both):
                     continue
                 groups[p.value,p.fp,p.code].append(p.ref)
                 x,y = xy(*p.pos)
@@ -418,6 +411,9 @@ def build(b,clearance):
     from generate_kicad_project import write_project
     from verify_fabrication import verify
     from verify_assembly import main as check_fit
+    from verify_kicad_archive import init_config, verify as check_archive
+    init_config(WORK/'config')
+    os.environ['KICAD_CONFIG_HOME'] = str(WORK/'config')
     cli = os.environ.get('KICAD_CLI') or shutil.which('kicad-cli')
     if not cli:
         for path in [WORK/'k8'/'bin',Path(os.getenv('ProgramFiles','C:/Program Files'))/'KiCad'/'8.0'/'bin']:
@@ -447,7 +443,12 @@ def build(b,clearance):
     import xml.etree.ElementTree as ET
     nets=ET.parse(WORK/'nets.xml').find('nets')
     ET.ElementTree(nets).write(reports/'nets.xml',encoding='utf-8',xml_declaration=True)
-    run(cli,'sch','export','pdf','-o',reports/'schematic.pdf',sch)
+    # Some CLI builds report export errors on stderr with exit status zero.
+    with tempfile.TemporaryDirectory(dir=WORK) as td:
+        pdf=Path(td)/'schematic.pdf'
+        run(cli,'sch','export','pdf','-o',pdf,sch)
+        check(pdf.is_file() and pdf.read_bytes().startswith(b'%PDF-'),'Missing schematic PDF')
+        pdf.replace(reports/pdf.name)
     run(cli,'pcb','export','pos','--format','csv','--units','mm','--use-drill-file-origin',
         '-o',reports/'positions.csv',pcb)
     # A fresh staging area prevents mixing earlier layers with the new build.
@@ -473,10 +474,12 @@ def build(b,clearance):
     # Separate source archive for importing, never include it in the board-factory ZIP.
     source=[HERE/('huang_tag.kicad_'+s) for s in ['pro','pcb','sch']]
     source += [HERE/p for p in ['fp-lib-table','sym-lib-table','HuangTag.kicad_sym']]
-    source += sorted((HERE/'HuangTag.pretty').glob('*.kicad_mod'))
+    source += sorted({HERE/'HuangTag.pretty'/(part.fp+'.kicad_mod') for part in b.parts.values()})
+    source += [HERE/'HuangTag_PZ1_D15_Wired.step']
     with zipfile.ZipFile(HERE/'HuangTag_KiCad8.zip','w',zipfile.ZIP_DEFLATED) as z:
         for src in source:
             z.write(src,src.relative_to(HERE).as_posix())
+    check_archive(cli, publish=True)
     print('Verified and published',OUT)
 
 def main():

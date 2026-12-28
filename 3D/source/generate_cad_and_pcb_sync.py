@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import argparse
+from slim_profile import profile, cavity
 from shell_model import CORNER, CORNERS, TURN, TOE, HEAD, export_shells, indexed_mesh, pcb_shape, write_stl
 from pathlib import Path
 from typing import Dict, List
@@ -147,7 +148,7 @@ def main() -> None:
     parser=argparse.ArgumentParser()
     parser.add_argument('--export-dxf',action='store_true',help='Also rebuild the board outline in the KiCad folder')
     args=parser.parse_args()
-    dim = json.loads(DIM_PATH.read_text(encoding="utf-8"))
+    dim = profile(json.loads(DIM_PATH.read_text(encoding="utf-8")))
     enc = dim["enclosure"]
     pcb = dim["pcb"]
     bat = dim["battery_cr2032"]
@@ -156,8 +157,7 @@ def main() -> None:
     outer_xy = enc["outer_size_xy"]
     outer_r = CORNER
     wall = enc["wall_thickness"]
-    inner_xy = outer_xy - 2.0 * wall
-    inner_r = enc["outer_corner_radius"] - wall
+    inner_xy, inner_r = cavity(enc,pcb)
 
     outer_full = rounded_square(outer_xy, outer_r, segs_per_quarter=16)
     inner_cav = rounded_square(inner_xy, inner_r, segs_per_quarter=16)
@@ -184,6 +184,8 @@ def main() -> None:
     verts[:,2]-=pcb["z_bottom"]
     stats_pcb=write_stl(OUT_CAD / "huang_tag_pcb_dummy.stl",(verts,faces))
     if args.export_dxf:
+        from slim_profile import export_scad_parameters
+        export_scad_parameters(SCRIPT_DIR/"huang_tag_enclosure.scad",dim)
         export_polygon_to_dxf(pcb_poly, OUT_HW / "board_outline.dxf")
 
     # ------------------------------------------------------------------
@@ -228,10 +230,10 @@ def main() -> None:
             errors.append(f"Component {cname} protrudes outside PCB outline!")
         if cp.intersects(ring_outer):
             errors.append(f"Component {cname} collides with Top Shell piezo acoustic ring (overlap={cp.intersection(ring_outer).area:.3f} mm^2)!")
-        if cname != "C6_RF0R_0402" and cp.intersects(ant_box):
+        if cp.intersects(ant_box):
             errors.append(f"Component {cname} intrudes into 2.4GHz antenna keepout zone!")
-        top_z = pcb["z_top"] + c["z_height"]
-        if top_z > aco["z_chamber_top"] - 0.25:
+        top_z = pcb["z_top"] + c["z_height"] + pcb["top_solder_allowance"]
+        if top_z > aco["z_chamber_top"] - 0.25 + 1e-8:
             errors.append(f"Component {cname} Z top ({top_z:.2f} mm) too close to ceiling ({aco['z_chamber_top']:.2f} mm)!")
 
     # Check pairwise component collisions
@@ -258,12 +260,18 @@ def main() -> None:
             errors.append(f"Bottom test pad {tp['name']} overlaps CR2032 battery!")
 
     # Helmholtz Acoustic Resonance Calculation
-    c_sound = 343.0
+    c_sound = aco["speed_of_sound_m_s"]
     v_ch = math.pi * ((aco["chamber_diameter"] / 2.0) ** 2) * aco["chamber_height"] * 1e-9  # m^3
     a_port = math.pi * ((aco["sound_port_diameter"] / 2.0) ** 2) * 1e-6  # m^2
-    l_eff = (enc["top_ceiling_thickness"] + 0.85 * aco["sound_port_diameter"]) * 1e-3  # m
+    l_eff = (enc["top_ceiling_thickness"] + aco["neck_end_correction"] * aco["sound_port_diameter"]) * 1e-3  # m
     f_helmholtz = (c_sound / (2.0 * math.pi)) * math.sqrt(a_port / (v_ch * l_eff))
 
+    if not aco["frequency_range_Hz"][0] <= f_helmholtz <= aco["frequency_range_Hz"][1]:
+        raise ValueError('Acoustic design out of range')
+    for result in results.values():
+        result['acoustics'] = dict(air_volume_mm3=round(v_ch*1e9,5), neck_effective_mm=round(l_eff*1000,4),
+                                   speed_of_sound_m_s=c_sound, estimate_Hz=round(f_helmholtz,4))
+    (OUT_CAD/'fit_report.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
     print("=== HUANG-TAG CAD & PCB SYNC REPORT ===")
     print(f"Outer Enclosure  : {outer_xy:.1f} x {outer_xy:.1f} x {enc['total_height']:.1f} mm (R={outer_r:.2f} mm)")
     print(f"PCB Outline      : {pcb['size_xy']:.1f} x {pcb['size_xy']:.1f} x {pcb['thickness']:.1f} mm (R={pcb['corner_radius']:.1f} mm)")
@@ -280,7 +288,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     fig = plt.figure(figsize=(15, 10), dpi=160, facecolor="#0f1419")
     fig.suptitle(
-        f"Huang-Tag    /    Housing fit    /    R1.1 PCB  |  "
+        f"Huang-Tag    /    Housing fit    /    R1.2B PCB  |  "
         f"{outer_xy:.1f} x {outer_xy:.1f} x {enc['total_height']:.1f} mm  |  "
         f"Nominal acoustic estimate {f_helmholtz:.0f} Hz  |  Errors = {len(errors)}",
         color="#f0f4f8",
@@ -339,10 +347,10 @@ def main() -> None:
     )
     # Draw PCB IFA antenna trace
     ant_pts = [
-        (0.0, 8.2), (0.0, 12.8), (8.5, 12.8), (8.5, 10.6), (4.8, 10.6),
+        (3.39, 7.38), (3.39, 12.35), (-9.8, 12.35), (-9.8, 10.05), (-7.1, 10.05),
     ]
     ax1.plot([p[0] for p in ant_pts], [p[1] for p in ant_pts], color="#fbbf24", lw=2.4, zorder=7)
-    ax1.plot([-2.8, -2.8, 0.0], [7.8, 12.8, 12.8], color="#fbbf24", lw=2.0, zorder=7)
+    ax1.plot([6.52, 6.52, 3.39], [6.89, 12.35, 12.35], color="#fbbf24", lw=2.0, zorder=7)
     # CR2032 dashed outline (on bottom side)
     ax1.add_patch(
         Circle(
@@ -398,7 +406,8 @@ def main() -> None:
     ax2.add_patch(Circle((bat["center_x"], bat["center_y"]), bat["neg_pad_diameter"] / 2.0, fill=False, edgecolor="#fbbf24", linestyle="--", lw=1.2, zorder=5))
     ax2.text(bat["center_x"], bat["center_y"], "CR2032\nØ20.0 x 3.2mm\n(- PCB Gold Pad)", color="#0f172a", fontsize=7.5, fontweight="bold", ha="center", va="center", zorder=6)
     for sx in (-bat["clip_pad_span_x"] / 2.0, bat["clip_pad_span_x"] / 2.0):
-        ax2.add_patch(Rectangle((sx - bat["clip_pad_width"] / 2.0, bat["center_y"] - bat["clip_pad_height"] / 2.0), bat["clip_pad_width"], bat["clip_pad_height"], facecolor="#fbbf24", edgecolor="#fef08a", lw=0.9, zorder=5))
+        pad_h=bat["clip_right_height"] if sx>0 else bat["clip_pad_height"]
+        ax2.add_patch(Rectangle((sx - bat["clip_pad_width"] / 2.0, bat["center_y"] - pad_h / 2.0), bat["clip_pad_width"], pad_h, facecolor="#fbbf24", edgecolor="#fef08a", lw=0.9, zorder=5))
     # 5 ISP test pads (strictly outside antenna keepout and battery)
     ax2.add_patch(
         Rectangle(
@@ -439,16 +448,19 @@ def main() -> None:
     # CR2032
     ax3.add_patch(Rectangle((bat["center_y"] - bat["diameter"] / 2, pcb["z_bottom"] - bat["thickness"]), bat["diameter"], bat["thickness"], facecolor="#cbd5e1", edgecolor="#f8fafc", lw=1.0))
     ax3.text(bat["center_y"], pcb["z_bottom"] - bat["thickness"]/2, "CR2032 (3.2mm)", color="#0f172a", fontsize=7.5, fontweight="bold", ha="center", va="center")
+    # Clip crossbar, shown at its conservative maximum envelope.
+    ax3.add_patch(Rectangle((bat["center_y"]-4.6, pcb["z_bottom"]-bat["clip_total_height"]-bat["solder_z"]),
+                            9.2, .21,facecolor="#94a3b8",edgecolor="#e2e8f0",lw=.65))
     # Piezo disc
     ax3.add_patch(Rectangle((py - aco["disc_diameter"] / 2, aco["z_piezo_bottom"]), aco["disc_diameter"], aco["disc_thickness"], facecolor="#f59e0b", edgecolor="#fef08a", lw=1.0))
-    ax3.text(py, 7.2, f"Cavity · {f_helmholtz:.0f} Hz est.", color="#f472b6", fontsize=7.2, fontweight="bold", ha="center", va="center")
+    ax3.text(py, (aco["z_chamber_top"]+aco["z_piezo_top"])/2, f"Cavity · {f_helmholtz:.0f} Hz est.", color="#f472b6", fontsize=7.2, fontweight="bold", ha="center", va="center")
     # U1 CH592F
     u1 = dim["components_top"]["U1_CH592F"]
-    ax3.add_patch(Rectangle((u1["y"] - u1["h"] / 2, pcb["z_top"]), u1["h"], u1["z_height"], facecolor="#38bdf8", edgecolor="#e0f2fe", lw=0.9))
+    ax3.add_patch(Rectangle((u1["y"] - u1["h"] / 2, pcb["z_top"]+pcb["top_solder_allowance"]), u1["h"], u1["z_height"], facecolor="#38bdf8", edgecolor="#e0f2fe", lw=0.9))
     ax3.text(u1["y"], pcb["z_top"] + 0.4, "CH592F", color="#0f172a", fontsize=6.5, fontweight="bold", ha="center", va="center")
     # Annotate sound port & antenna zone
-    ax3.annotate("Sound Port Ø1.8mm", xy=(port_y, enc["total_height"]), xytext=(port_y + 4.5, 9.7), arrowprops=dict(arrowstyle="->", color="#f472b6"), color="#f472b6", fontsize=8)
-    ax3.annotate("0.8mm PCB", xy=(11.0, 5.35), xytext=(12.2, 3.2), arrowprops=dict(arrowstyle="->", color="#34d399"), color="#34d399", fontsize=7.5)
+    ax3.annotate(f"Sound Port Ø{aco['sound_port_diameter']}mm", xy=(port_y, enc["total_height"]), xytext=(port_y + 4.5, 9.7), arrowprops=dict(arrowstyle="->", color="#f472b6"), color="#f472b6", fontsize=8)
+    ax3.annotate("0.6mm PCB", xy=(11.0, pcb["z_bottom"]+.4), xytext=(12.2, 3.2), arrowprops=dict(arrowstyle="->", color="#34d399"), color="#34d399", fontsize=7.5)
     ax3.text(11.1, 6.4, "2.4GHz\nAnt Zone", color="#fca5a5", fontsize=7.2, ha="center")
     ax3.set_xlim(-19, 19)
     ax3.set_ylim(-0.8, 10.8)
@@ -463,18 +475,18 @@ def main() -> None:
     ax4.set_title("4. X-Z Section at Y = 1.6 mm through L2", color="#e2e8f0", fontsize=10.5)
     draw_section(ax4,1,1.6)
     ax4.add_patch(Rectangle((-pcb["size_xy"] / 2, pcb["z_bottom"]), pcb["size_xy"], pcb["thickness"], facecolor="#10b981", edgecolor="#6ee7b7", lw=1.1))
-    # Tallest component L2 (1.5mm NR3015) & C1 (1.45 mm)
-    l2 = dim["components_top"]["L2_100uH_3015"]
-    c1 = dim["components_top"]["C1_47uF_0805"]
-    ax4.add_patch(Rectangle((l2["x"] - l2["w"] / 2, pcb["z_top"]), l2["w"], l2["z_height"], facecolor="#f97316", edgecolor="#fed7aa", lw=1.0))
-    ax4.text(l2["x"], pcb["z_top"] + 0.75, "L2\n1.5mm", color="#0f172a", fontsize=6.5, fontweight="bold", ha="center", va="center")
-    ax4.add_patch(Rectangle((c1["x"] - c1["h"] / 2, pcb["z_top"]), c1["h"], c1["z_height"], facecolor="#cbd5e1", edgecolor="#ffffff", lw=0.9))
-    ax4.text(c1["x"], pcb["z_top"] + 0.65, "C1", color="#0f172a", fontsize=6.5, fontweight="bold", ha="center", va="center")
+    # Tallest component L2 (1.2mm FNR3012S) & C1 (0.80 mm)
+    l2 = dim["components_top"]["L2_100uH_3012"]
+    c1 = dim["components_top"]["C1_22uF_0603"]
+    ax4.add_patch(Rectangle((l2["x"] - l2["w"] / 2, pcb["z_top"]+pcb["top_solder_allowance"]), l2["w"], l2["z_height"], facecolor="#f97316", edgecolor="#fed7aa", lw=1.0))
+    ax4.text(l2["x"], pcb["z_top"] + 0.60, "L2\n1.2mm", color="#0f172a", fontsize=6.5, fontweight="bold", ha="center", va="center")
+    ax4.add_patch(Rectangle((c1["x"] - c1["w"] / 2, pcb["z_top"]+pcb["top_solder_allowance"]), c1["w"], c1["z_height"], facecolor="#cbd5e1", edgecolor="#ffffff", lw=0.9))
+    ax4.text(c1["x"], pcb["z_top"] + 0.40, "C1", color="#0f172a", fontsize=6.5, fontweight="bold", ha="center", va="center")
     # Summary badge
     status_lines = [
         f"PASS: Bottom STL Manifold ({stats_bot['triangles']} tris, closed)",
         f"PASS: Top STL Manifold ({stats_top['triangles']} tris, closed)",
-        f"PASS: L2 Top = {pcb['z_top']+l2['z_height']:.2f}mm < Ceiling {aco['z_chamber_top']:.2f}mm (gap {aco['z_chamber_top']-(pcb['z_top']+l2['z_height']):.2f}mm)",
+        f"PASS: L2 Top = {pcb['z_top']+l2['z_height']+pcb['top_solder_allowance']:.2f}mm < Ceiling {aco['z_chamber_top']:.2f}mm (gap {aco['z_chamber_top']-(pcb['z_top']+l2['z_height']+pcb['top_solder_allowance']):.2f}mm)",
         f"PASS: CR2032 -> Antenna Keepout Gap = {bat_to_ant_gap:.2f}mm",
         "PASS: Asymmetric PCB keying blocks 180° and upside-down",
     ]

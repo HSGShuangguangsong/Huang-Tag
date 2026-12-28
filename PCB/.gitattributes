@@ -1,0 +1,15 @@
+# Match the byte-for-byte copies carried by the editor and manufacturing archives.
+*.eprj2 binary
+*.zip binary
+kicad/*.kicad_pro text eol=lf
+kicad/*.kicad_sch text eol=crlf
+kicad/*.kicad_pcb text eol=crlf
+kicad/*.kicad_sym text eol=crlf
+kicad/HuangTag.pretty/*.kicad_mod text eol=crlf
+kicad/*-lib-table text eol=crlf
+kicad/*.step text eol=lf
+kicad/verification/tests.txt text eol=lf
+kicad/verification/parts.json text eol=lf
+jlcpcb/gerbers/* text eol=crlf
+jlcpcb/*.csv text eol=crlf
+HuangTag_LCSC.csv text eol=lf

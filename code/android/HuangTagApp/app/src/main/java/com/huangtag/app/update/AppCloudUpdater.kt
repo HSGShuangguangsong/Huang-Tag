@@ -77,9 +77,9 @@ class AppCloudUpdater(private val context: Context) {
 
     fun currentVersionName(): String {
         return try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.9"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "3.0"
         } catch (_: Exception) {
-            "2.9"
+            "3.0"
         }
     }
 

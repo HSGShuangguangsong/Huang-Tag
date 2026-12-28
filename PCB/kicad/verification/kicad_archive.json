@@ -1,0 +1,8 @@
+{
+  "KiCad": "8.0.9",
+  "archive_sha256": "ea25a0b22c4bd7e3ceec74f6845a4d63c6615ee1df517f90c9b488794fab3a8b",
+  "matching_files": 20,
+  "drc": "passed",
+  "erc": "passed",
+  "wired_piezo_step": true
+}
