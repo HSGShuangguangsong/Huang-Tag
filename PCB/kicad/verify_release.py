@@ -10,6 +10,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from generate_kicad_and_jlcpcb import Board, dimensions, check
+import verify_rf
 
 HERE = Path(__file__).resolve().parent
 PCB = HERE.parent
@@ -92,6 +93,7 @@ def main():
     args=cli.parse_args()
     d = dimensions()
     board = Board(d)
+    rf = verify_rf.verify(board)
     p, e, a = (d[k] for k in ('pcb','enclosure','acoustics_piezo'))
     native = read(R/'easyeda.json')
     fit = read(R/'fit.json')
@@ -178,7 +180,7 @@ def main():
     for f,expected in panel['files'].items():
         check(digest(CAM/'Panel_2x2'/f)==expected,'Stale panel file '+f)
     check(native['fabrication']['top_mask_web_mm']>=.1499 and cam['F.Cu']['min_mask_web_mm']>=.15,'Mask web')
-    key_files=[model,R/'panel.json',*(CAM/'Panel_2x2'/f for f in panel['files']),CART,HERE/'HuangTag_KiCad8.zip',gerber,*sorted(CAM.glob('*.csv')),
+    key_files=[model,verify_rf.REPORT,verify_rf.RF,R/'panel.json',*(CAM/'Panel_2x2'/f for f in panel['files']),CART,HERE/'HuangTag_KiCad8.zip',gerber,*sorted(CAM.glob('*.csv')),
                ROOT/'3D/HuangTag_print.3mf',ROOT/'3D/HuangTag_3D.html',OUT/'HuangTag_PZ1_D15_Wired.step',
                ROOT/'3D/source/dimensions.json',R/'parts.json',R/'tests.txt']
     summary = dict(revision='R'+d['version'],sha256={p.relative_to(ROOT).as_posix():digest(p) for p in key_files}, units='mm', outer_size_xy=e['outer_size_xy'],
@@ -193,6 +195,8 @@ def main():
         bom=catalog['parts'], KiCad={'DRC':0,'ERC':0,'version':cam['KiCad'],'tests':ntests,'extracted':extracted},
         native=native, native_model_fit=display, fabrication=cam, fit_by_mode=shapes, locks=locks, print_readback=prints,
         panel=panel,hardware_tested=False,
+        simulated_s11_db={key: {k: case[k] for k in ('s11_at_2440_db','worst_db','worst_mhz')}
+                          for key,case in rf['cases'].items()},
         pending=['First board electrical and RF tests','USB ISP and BLE OTA on R1.2D',
                  'Measure received PZ1 lead OD and solder height before closing',
                  'Check PZ1 Vpp, flyback peak current and assembled SPL at 4.0 to 5.5 kHz',

@@ -19,6 +19,8 @@
 
 ## 复核与坐标来源
 
+在本目录运行 `python -B verify_rf.py` 会复算[天线报告](verification/rf_screen.json)。它使用[归档的 openEMS 输入及端口数据](verification/rf_ports.zip)检查十组网格的金属连通性和 40 个 BLE 信道中心的反射系数，同时核对 R1.2D 走线、关键接地过孔和板厚。详见[模型与首件验证](../docs/antenna.md)。修改天线、地铜、板材、结构或装配后应重新求解。旧波形不能代表改动后的结构。
+
 | 检验 | 结果文件 |
 |---|---|
 | KiCad 8.0.9 DRC，含全部走线错误与原理图一致性 | [drc.rpt](verification/drc.rpt) |

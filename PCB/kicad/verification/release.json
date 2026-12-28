@@ -2,6 +2,8 @@
   "revision": "R1.2D",
   "sha256": {
     "PCB/HuangTag.eprj2": "6da36eb48d419001b47bf8366f453eb8b1f894904cf2999f035ffe481c71ad9e",
+    "PCB/kicad/verification/rf_screen.json": "367ba42a7a404932b830faa4f42b3b23703ca29f66cb80b5268ebdec8f88cee6",
+    "PCB/kicad/verification/rf_ports.zip": "79020349539420a379103c1ec21624bc370f62c8145e33770a306f9536923385",
     "PCB/kicad/verification/panel.json": "f4cba78e23809e3e71861a5f0153b48ad306c1d0ced0c69506c36145acf8b8d4",
     "PCB/jlcpcb/Panel_2x2/HuangTag_2x2_Gerber.zip": "feedd845fa2531a20aee50b9ba797147f8032c6291b5057a07eab20a5c651fa0",
     "PCB/jlcpcb/Panel_2x2/BOM_2x2_Top.csv": "dc326d9eb2a3f88b63ff37a471232efb6e76c55dc6e73ab6875f340174349030",
@@ -19,7 +21,7 @@
     "3D/output/HuangTag_PZ1_D15_Wired.step": "89be80e38ea7241b203efc3f4364f7ad4cab10cee73db33da4ff62b9066e7123",
     "3D/source/dimensions.json": "3daae7a77ac0c7edb4f85b9c2719e552e07cdaeae4a092a13129701ea622d441",
     "PCB/kicad/verification/parts.json": "6723744630bde443dc01ed95a3f5373cd72a64271fa0ebd1dbee2890586bfb82",
-    "PCB/kicad/verification/tests.txt": "218e2db5f83d60d3fc8ff875491fcb244790f76ddf0998c10bd60e05d49ef99a"
+    "PCB/kicad/verification/tests.txt": "a8b164d4cdcd4e4c1c91006d8062094010099426e6a0f4db330a0dd3a13a35b2"
   },
   "units": "mm",
   "outer_size_xy": 31.5,
@@ -1777,6 +1779,58 @@
     }
   },
   "hardware_tested": false,
+  "simulated_s11_db": {
+    "edge_C": {
+      "s11_at_2440_db": -2.761,
+      "worst_db": -2.192,
+      "worst_mhz": 2402
+    },
+    "edge_D": {
+      "s11_at_2440_db": -8.814,
+      "worst_db": -7.321,
+      "worst_mhz": 2402
+    },
+    "edge_C_fine": {
+      "s11_at_2440_db": -2.563,
+      "worst_db": -2.029,
+      "worst_mhz": 2402
+    },
+    "edge_D_fine": {
+      "s11_at_2440_db": -8.892,
+      "worst_db": -6.738,
+      "worst_mhz": 2402
+    },
+    "edge_D_low": {
+      "s11_at_2440_db": -8.651,
+      "worst_db": -6.441,
+      "worst_mhz": 2402
+    },
+    "edge_D_high": {
+      "s11_at_2440_db": -8.65,
+      "worst_db": -7.227,
+      "worst_mhz": 2480
+    },
+    "feed_C": {
+      "s11_at_2440_db": -2.771,
+      "worst_db": -2.255,
+      "worst_mhz": 2402
+    },
+    "feed_D": {
+      "s11_at_2440_db": -7.22,
+      "worst_db": -6.25,
+      "worst_mhz": 2402
+    },
+    "feed_short": {
+      "s11_at_2440_db": -6.749,
+      "worst_db": -5.333,
+      "worst_mhz": 2402
+    },
+    "feed_long": {
+      "s11_at_2440_db": -6.949,
+      "worst_db": -5.91,
+      "worst_mhz": 2480
+    }
+  },
   "pending": [
     "First board electrical and RF tests",
     "USB ISP and BLE OTA on R1.2D",

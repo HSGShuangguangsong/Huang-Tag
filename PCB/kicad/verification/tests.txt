@@ -31,6 +31,6 @@ test_wrong_c9 (test_selection.SelectionChecks.test_wrong_c9) ... ok
 test_wrong_xtal_esr (test_selection.SelectionChecks.test_wrong_xtal_esr) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 9.016s
+Ran 29 tests in 2.781s
 
 OK

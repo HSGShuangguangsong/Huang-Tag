@@ -17,16 +17,16 @@ def inventory():
     # Do not publish editor backups, temporary imports, local environments or binaries.
     groups = {
         'PCB': 'HuangTag.eprj2 HuangTag_LCSC.csv',
-        'PCB/docs': 'hardware_design_and_bom.md PZ1_wiring.png',
+        'PCB/docs': 'hardware_design_and_bom.md PZ1_wiring.png antenna.md',
         'PCB/jlcpcb': '''README_JLCPCB.md HuangTag_Gerber.zip gerber_preview.png
             BOM_JLCPCB.csv CPL_JLCPCB.csv BOM_JLCPCB_BothSides.csv CPL_JLCPCB_BothSides.csv''',
         'PCB/jlcpcb/Panel_2x2': 'HuangTag_2x2_Gerber.zip BOM_2x2_Top.csv CPL_2x2_Top.csv panel_preview.png',
         'PCB/kicad': '''build_panel.py README.md requirements.txt check.ps1 check_selection.py
             draw_piezo.py fill_board.py generate_kicad_and_jlcpcb.py generate_kicad_project.py
             package_release.py test_fabrication.py test_selection.py verify_assembly.py
-            verify_fabrication.py verify_models.py verify_native.py verify_release.py
+            verify_fabrication.py verify_models.py verify_native.py verify_release.py verify_rf.py
             verify_kicad_archive.py board_outline.dxf bom.csv HuangTag_KiCad8.zip''',
-        'PCB/kicad/verification': '''panel.json assembly_preview.png cad_sync.txt drc.rpt easyeda.json
+        'PCB/kicad/verification': '''panel.json rf_screen.json rf_ports.zip assembly_preview.png cad_sync.txt drc.rpt easyeda.json
             erc.rpt fabrication.json firmware_pins_R11.json fit.json kicad_archive.json
             model_fit.json nets.xml parts.json positions.csv release.json schematic.pdf
             schematic_JLCEDA.png tests.txt''',
