@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Huang-Tag R1.2D · 接线、响铃与升级</title>
+<style>
+:root{--ink:#102f39;--tone:#537077;--sea:#006c60;--mint:#d9f6e8;--edge:#d9e4e1;--panel:#f8fbf9;--paper:#fff;--board:#113e55;--red:#98340d}
+*{box-sizing:border-box}body{margin:0;background:#eef3f1;color:var(--ink);font:16px/1.66 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:23px 0 26px}header,nav,.line,.toolbar,.switch{display:flex;align-items:center;justify-content:space-between;gap:14px}header{margin-bottom:20px}
+header strong{font-size:22px;letter-spacing:-.7px}header small{color:var(--tone);font-size:13px;font-weight:600}header div{display:flex;align-items:center;gap:12px}
+.mark{background:var(--sea);border-radius:13px;padding:8px;width:42px;height:42px;box-shadow:0 2px 3px #102f3919}
+button,a{font:inherit;cursor:pointer}button{color:inherit;background:none;border:0}button:focus-visible,a:focus-visible{outline:3px solid #ca8600;outline-offset:3px}
+nav{justify-content:flex-start;gap:0;padding:4px;background:#dfe9e5;border-radius:16px;display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:14px}
+nav a{display:block;padding:12px;text-align:center;text-decoration:none;color:#365b5c;font-weight:600;border-radius:12px}
+nav a[aria-current=true]{background:#fff;color:#005e53;box-shadow:0 2px 6px #113e5512}nav i{font-size:13px;font-style:normal;margin-right:10px;color:#618b87}
+section{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);background:var(--paper);border:1px solid var(--edge);border-radius:23px;overflow:hidden}
+section+section{margin-top:20px}section[hidden]{display:none}figure{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;margin:0;background:var(--panel);padding:22px 24px;border-right:1px solid var(--edge)}
+.view{font-size:13px;font-weight:650;color:#436369;text-align:center;letter-spacing:1px}
+svg.board{width:min(418px,100%);display:block;filter:drop-shadow(0 9px 9px #143f5318);overflow:visible}
+.board text{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;fill:white;font-weight:600}
+.board .pin{fill:#f5c469;stroke:#ffffdd;stroke-width:3}
+.board .halo{fill:none;stroke:transparent;stroke-width:4}
+.board g[data-pad].active .halo{stroke:#76ffd5}
+.board g[data-pad].active text{fill:#76ffd5}
+figcaption{font-size:14px;color:var(--tone);line-height:1.75;text-align:center;max-width:395px}
+article{padding:28px 34px 32px;min-width:0;align-self:center}h1,h2,h3,p{margin:0}h1,h2{font-size:clamp(23px,2.35vw,30px);letter-spacing:-.6px;line-height:1.32;font-weight:750}
+h3{margin:20px 0 6px;font-size:16px;line-height:1.5}p{margin-top:9px}em{font-style:normal;color:var(--sea);font-weight:650}.muted{font-size:14px;color:var(--tone)}
+.danger,.info{padding:12px 15px;border-radius:11px;font-size:14px;line-height:1.7;margin-top:14px}.danger{background:#fff1df;color:var(--red);border-left:4px solid #ea762f}.info{background:#e5f6ee;color:#11584e}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+a{color:var(--sea);text-underline-offset:3px}a.cta,.mini{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;color:white;background:var(--sea);border-radius:11px;text-decoration:none;font-weight:620;font-size:14px}a.alt{color:var(--sea);background:#ebf5f1}
+ol{padding:0;counter-reset:step;list-style:none;margin:14px 0 0}li{font-size:15px;position:relative;padding:0 0 12px 32px}li:last-child{padding-bottom:0}li:before{position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#e4f2ed;color:#005e52;font-size:13px;font-weight:650;counter-increment:step;content:counter(step)}
+code{font-family:Consolas,monospace;font-size:.96em;overflow-wrap:anywhere;color:#194552}
+.pins{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0}.pins button{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:14px;border:1px solid var(--edge);border-radius:9px;gap:6px}.pins button[aria-pressed=true]{background:var(--mint);color:#004a40;border-color:#90cdbc}.pins b{letter-spacing:.2px}.pins button:last-child{grid-column:span 2}
+#hint{font-size:14px;line-height:1.6;color:var(--sea);font-weight:550;min-height:2.95em}
+footer{padding:16px 5px;font-size:13px;color:var(--tone);display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer a{color:var(--tone)}.print{font-size:14px;padding:6px 14px;border:1px solid #c3d7d0;border-radius:10px}
+.print:hover,.pins button:hover,a.alt:hover{background:#d6eee5}.phone{border-radius:26px;background:#fff;border:1px solid var(--edge);box-shadow:0 12px 24px #143f5313;padding:24px 25px;margin:24px auto;min-width:min(302px,100%);text-align:center}
+.phone .cta{display:block;background:var(--sea);color:#fff;padding:12px;border-radius:28px;margin-top:15px;font-weight:bold}.phone .alt{color:var(--sea);background:#ecf6f1}.phone h3{font-size:21px;margin:5px 0}
+.tag{width:135px;height:135px;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#d3e5dd);border:5px solid #e4ece9;border-radius:39px;margin:25px auto;box-shadow:0px 8px 17px #102f392d,inset 0 0 2px #fff;color:#698980;font-weight:600;font-size:29px}
+.sound{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px}.sound i{background:#007c69;width:5px;border-radius:5px;height:20px}.sound i:nth-child(3n+2){height:31px}.sound i:nth-child(3n+4){margin-left:28px}
+.route{width:min(330px,100%);margin:18px 0 22px}.node{background:white;border:1px solid var(--edge);border-radius:17px;padding:18px;text-align:center;font-size:17px;box-shadow:0 3px 7px #143f5307}.node b{display:block;margin-bottom:5px}.node:last-child{color:#fff;background:#0a4845;border:0}.node:last-child small{color:#d6f3e6}.arrow{color:#00695d;text-align:center;font-size:14px;padding:12px;letter-spacing:.4px}.node small{color:var(--tone)}summary{cursor:pointer;color:var(--sea);font-weight:600;font-size:14px}details{margin-top:16px}details p{font-size:14px} 
+@media(max-width:810px){body{font-size:15px}section{grid-template-columns:1fr}figure{border-right:0;border-bottom:1px solid var(--edge);padding:17px 14px}.board{max-height:330px}article{padding:20px 22px}header small{display:none}nav a{font-size:14px;padding:10px 2px}nav i{display:none}main{padding-top:15px}header{margin-bottom:15px}h1,h2{font-size:24px}.phone{margin:12px 0}.tag{width:100px;height:100px;border-radius:30px;margin:18px auto}}
+@media(max-width:425px){article{padding:19px 16px}nav a{font-size:13px}.print{padding:5px 8px;font-size:12px}.pins button{padding:8px 7px;font-size:13px}#hint{min-height:0}figcaption{font-size:13px}header strong{font-size:19px}.board{max-height:292px}}
+@page{size:A4 portrait;margin:11mm}
+@media print{html,body,main{background:white;margin:0;padding:0;width:100%}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,header,footer,.links,.print,#hint{display:none}section,section[hidden]{display:grid;grid-template-columns:38% 62%;break-inside:avoid;page-break-inside:avoid}section+section{margin-top:12px}section:nth-of-type(3){break-before:page}.board{max-width:95%;max-height:250px}figure{padding:9px}article{padding:13px}h1,h2{font-size:19px}h3,p,li,.muted,.info,.danger,figcaption,.pins button,details p,.view,.arrow,.node{font-size:12px;line-height:1.48}.pins{gap:3px;margin:6px 0}.pins button{padding:4px}.links{display:none}li{padding-bottom:6px}.danger,.info{padding:7px 10px;margin-top:9px}.phone{width:95%;min-width:0;padding:9px}.tag{width:90px;height:90px;margin:14px auto}.phone h3{font-size:17px}.phone .cta{font-size:13px}.node{padding:12px}.arrow{padding:9px}details{display:none}}
+</style>
+<main>
+<header>
+ <div><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 5V23M15 5V23M5 14H15M20 9Q25 14 20 19M23 5Q31 14 23 23" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg><strong>Huang-Tag</strong><small>R1.2D &nbsp; / &nbsp; CH592F &nbsp; · &nbsp; 首次使用</small></div>
+ <button class="print" onclick="window.print()">打印全部步骤</button>
+</header>
+<nav aria-label="操作步骤">
+<a href="#usb"><i>01</i>首次烧录</a><a href="#speaker"><i>02</i>装蜂鸣片</a><a href="#ring"><i>03</i>手机响铃</a><a href="#update"><i>04</i>无线升级</a>
+</nav>
+<section id="usb">
+<figure>
+<div class="view">背面朝你　·　天线在上　·　先取出电池</div>
+<svg class="board" viewBox="0 0 520 520" role="img" aria-label="背面图，左侧从上至下 UDM、UDP、BOOT，右侧为 3V3、GND">
+<defs>
+<linearGradient id="spring" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#a6b4be"/><stop offset=".22" stop-color="#e3ebef"/><stop offset=".72" stop-color="#c2d2d9"/><stop offset="1" stop-color="#8d9fac"/></linearGradient>
+<clipPath id="bk"><rect x="28" y="28" width="464" height="464" rx="118.4"/></clipPath>
+</defs>
+<g clip-path="url(#bk)">
+<rect x="28" y="28" width="464" height="464" fill="#103952"/>
+<rect x="28" y="135.2" width="464" height="360" fill="#19536a"/>
+<path d="M70 135H141L173 164H198M70 167H114L149 202H174M446 139H413L392 118H355M446 171H424L402 193V205" fill="none" stroke="#103952" stroke-width="7"/>
+</g>
+<path d="M28 248a20 20 0 0 1 0 40M492 184a20 20 0 0 0 0 40" fill="#f8fbf9"/>
+<text x="260" y="89" text-anchor="middle" font-size="19">↑　天线端</text>
+<text x="260" y="160" text-anchor="middle" font-size="20" style="fill:#ffd097">NO 5V!</text>
+<g font-size="19">
+<g data-pad="UDM"><circle class="halo" cx="74.4" cy="160.8" r="18"/><circle class="pin" cx="74.4" cy="160.8" r="9.6"/><text x="102" y="167.5">UDM</text></g>
+<g data-pad="UDP"><circle class="halo" cx="74.4" cy="192.8" r="18"/><circle class="pin" cx="74.4" cy="192.8" r="9.6"/><text x="102" y="199.5">UDP</text></g>
+<g data-pad="BOOT"><circle class="halo" cx="74.4" cy="224.8" r="18"/><circle class="pin" cx="74.4" cy="224.8" r="9.6"/><text x="102" y="231.5">BOOT</text></g>
+<g data-pad="3V3"><circle class="halo" cx="445.6" cy="167.2" r="18"/><circle class="pin" cx="445.6" cy="167.2" r="9.6"/><text text-anchor="end" x="418" y="174">3V3</text></g>
+<g data-pad="GND"><circle class="halo" cx="445.6" cy="199.2" r="18"/><circle class="pin" cx="445.6" cy="199.2" r="9.6"/><text text-anchor="end" x="418" y="206">GND</text></g>
+</g>
+<circle cx="260" cy="311.2" r="104" fill="#c6983d"/><path d="M48 271h51v80H48zM421 271h51v80h-51z" fill="#d09f40"/>
+<path d="M55 288h41v46H55zM424 288h40v46h-40z" fill="url(#spring)"/>
+<rect x="92" y="241" width="336" height="139" rx="7" fill="url(#spring)" stroke="#92a4b1" stroke-width="3"/>
+<path d="M135 264l9 90h38l8-90M330 264l9 90h38l8-90" stroke="#687f8b" stroke-width="4" fill="#b7c7d3"/>
+<text x="260" y="316" text-anchor="middle" style="fill:#455e6b;font-size:17px">BT1</text>
+<text x="260" y="447" text-anchor="middle" font-size="21" letter-spacing="1">CR2032　+ OUT</text>
+</svg>
+<figcaption>五个金色圆点是烧录触点。点右侧或下方的焊盘名可核对位置。中间的金色圆盘是电池负极触点。</figcaption>
+</figure>
+<article>
+<h1>第一次用电脑写入程序</h1>
+<p class="muted">准备 WCHISPTool、USB 数据线转接板、限流稳压电源和五根弹簧针。可以请贴片厂代烧。</p>
+<div class="danger"><b>先取出 CR2032。USB 的 5 V 线必须断开并绝缘。</b><br>3V3 直连电池正极。只接外部稳压 3.3 V，禁止边装电池边外供电。</div>
+<div class="pins">
+<button data-focus="UDM"><b>UDM</b><span>USB D−</span></button><button data-focus="3V3"><b>3V3</b><span>稳压 3.3 V</span></button>
+<button data-focus="UDP"><b>UDP</b><span>USB D+</span></button><button data-focus="GND"><b>GND</b><span>共地</span></button>
+<button data-focus="BOOT"><b>BOOT</b><span>断电时临时接到 GND</span></button>
+</div>
+<div aria-live="polite" id="hint">左侧三针和右侧两针均为 2 mm 间距。以板上文字核准方向。</div>
+<ol>
+<li>断电接线，先把 <b>BOOT 短接到 GND</b>。接好 USB 数据线、共地和稳压电源，再上电。</li>
+<li>打开 <b>WCHISPTool</b>，选 <b>CH592</b> 和 <b>USB 下载</b>。代码文件选 <code>HuangTag_R11_USB_1.4.hex</code>，保持文件原地址，下载并校验。保留系统 ISP 和应用区写入功能。</li>
+<li>成功后断开电源、USB 和短接线。取下探针，接下来安装蜂鸣片。未识别时先断电，检查 D+、D−、共地与 BOOT 再重试。</li>
+</ol>
+<div class="links"><a class="cta" href="HuangTag_R11_USB_1.4.hex" download>取首烧 HEX</a><a class="cta alt" href="https://www.wch.cn/downloads/WCHISPTool_Setup_exe.html" rel="noopener" target="_blank">官方烧录工具 ↗</a></div>
+</article>
+</section>
+<section id="speaker">
+<figure>
+<div class="view">正面朝你　·　天线在上　·　引线走右侧</div>
+<svg class="board" viewBox="0 0 520 520" role="img" aria-label="直径 15 毫米的 PZ1 在下半部，红线接 L2 左侧的 PZ+，黑线接 Q1 与 D1 之间的 PZ−">
+<defs>
+<clipPath id="front"><rect x="28" y="28" width="464" height="464" rx="118.4"/></clipPath>
+<radialGradient id="gold"><stop stop-color="#fff5c7"/><stop offset=".91" stop-color="#e9c568"/><stop offset="1" stop-color="#c79838"/></radialGradient>
+</defs>
+<g clip-path="url(#front)">
+<rect x="28" y="28" width="464" height="464" fill="#103952"/>
+<rect x="28" y="135.2" width="464" height="360" fill="#19536a"/>
+<path d="M131 105H100V65H374V135M307.4 65V142" stroke="#4c8b9f" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M28 184a20 20 0 0 1 0 40M492 248a20 20 0 0 0 0 40" fill="#f8fbf9"/>
+<g fill="#27515e" stroke="#8ca8ac" stroke-width="2">
+<rect x="228" y="141.6" width="64" height="64" rx="5" fill="#0d272f"/><circle cx="238" cy="152" r="3" fill="#edf3f0"/>
+<rect x="331.7" y="160" width="25.6" height="32" rx="3" fill="#aebcc0"/>
+<rect x="399.2" y="210.4" width="48" height="48" rx="7"/>
+<rect x="413.6" y="281.6" width="38.4" height="46.4" rx="3"/>
+<rect x="410.88" y="374.0" width="43.2" height="25.6" rx="3"/>
+<rect x="86.8" y="215.2" width="20" height="32" rx="2" fill="#ba9661"/>
+<rect x="86.8" y="266.4" width="20" height="32" rx="2" fill="#ba9661"/>
+</g>
+<g font-size="16" text-anchor="middle"><text x="260" y="179">U1</text><text x="423" y="240">L2</text><text x="433" y="311">Q1</text><text x="432" y="392">D1</text></g>
+<circle cx="260" cy="348" r="120" fill="url(#gold)" stroke="#f8db8f" stroke-width="2"/>
+<circle cx="260" cy="348" r="89" fill="#f3ead3"/><circle cx="260" cy="348" r="84" fill="#dbe3df"/>
+<text x="260" y="355" text-anchor="middle" style="fill:#183b45;font-size:30px">PZ1</text>
+<text x="260" y="386" text-anchor="middle" style="fill:#37555b;font-size:18px">Ø15 mm</text>
+<g fill="#ffcf69"><rect x="364.64" y="227.36" width="25.6" height="25.6" rx="3"/><rect x="408.8" y="338.2" width="25.6" height="25.6" rx="3"/></g>
+<path d="M316.5 297.5L337 284L369.6 260.4L377.44 240.16" fill="none" stroke="#d53520" stroke-width="6" stroke-linecap="round"/>
+<path d="M346.35 284.4L373 269.8L386 278L398 308L401 344L421.6 351.0" fill="none" stroke="#132026" stroke-width="6" stroke-linecap="round"/>
+<circle cx="316.5" cy="297.5" r="6.3" fill="#d53520"/><circle cx="346.35" cy="284.4" r="6.3" fill="#132026"/>
+<text x="352" y="245" text-anchor="end" font-size="20">PZ+</text><text x="442" y="357" text-anchor="start" font-size="20">PZ−</text>
+</svg>
+<figcaption>引线位置为装配示意，PZ1 黄铜面朝 H 前壳固定。嘉立创工程内搜索 PZ1，可查看原理图与两个手焊方盘。</figcaption>
+</figure>
+<article>
+<h2>发声的是 PZ1 压电蜂鸣片</h2>
+<p>选 <b>Ø15 mm 带红黑引线无源压电片</b>，推荐立创商城现货款 <a href="https://item.szlcsc.com/60749743.html" target="_blank" rel="noopener">福声 FT-15T-6.0A1-26（C56374388）</a>，片体厚 0.20±0.05 mm，验收线径不超过 0.60 mm。</p>
+<div class="info"><b>前壳手装件，切勿放进 SMT 贴片表过回流炉。</b>先比对线长、焊线、无胶试合，确认引线不被夹压后再粘外圈。</div>
+<ol>
+<li>全程取出电池并断电。黄铜基片平面朝向 H 前壳声腔（Ø15.4 mm 圆槽定位），陶瓷银电极与引线面朝向 PCB。</li>
+<li>细绝缘线从右上 35° 出线槽引出。<b>红线（陶瓷面）接 L2 左侧 PZ+</b>，<b>黑线（黄铜面）接 Q1 与 D1 之间的 PZ−</b>，分别对应 PZ1 的 1、2 脚。先无胶试合检查无短路且不压线，再沿金属外圈薄涂胶固定，保持振膜中央与 Ø1.00 mm 出音孔畅通。合盖时 H 面朝下，后盖短线对准三角，放平后从背面顺时针转约 10°，两条短线对齐即锁紧。</li>
+<li>断开所有外部电源后，扶住扣片根部把 CR2032 从弹片开口平推入位。<b>有“+”和字样的一面朝外、贴金属扣片</b>，负极贴 PCB 中央沉金圆盘，再旋紧后盖。</li>
+</ol>
+<details><summary>样片参数和试听方法</summary><p>福声 FT-15T-6.0A1-26 自由谐振为 6.0±0.5 kHz，配合前壳亥姆霍兹声腔理论计算约 4044 Hz，最大输入电压 30 Vp-p。合壳后从默认 4000 Hz 开始，在手机详情页拖动滑块在 2500–5500 Hz 范围比较试听，选实测最响亮清晰的一档。</p></details>
+<details><summary>核对元器件和尺寸</summary><p>R1.2D 主板为 28.0 × 28.0 × 0.60 mm 双层板（绿油白字、沉金；亦配 80 × 80 mm 同向四拼板供标准型 SMT 打样），优化了顶部 2.4 GHz 倒 F 天线（含壳+电池电磁仿真 2440 MHz 回波损耗由 −2.76 dB 改善至 −8.81 dB），外壳标称 31.50 × 31.50 × 7.70 mm（R6.20）。BT1 为 MY-2032-16（C2902340）；32 MHz 晶振为低阻 3225（C37635387，12 pF，ESR ≤ 30 Ω）；VDCIA 配本地退耦 C9 = 100 nF（C1525），天线留 π 型匹配空贴位 C10/C11；升压驱动使用 L2 100 µH 超薄屏蔽电感 FNR3012S（C167741，限高 1.20 mm）、Q1 AO3400A（C20917）和 D1 22 V（C2891786）；C4/C5 统一为 1 µF（C52923），C1/C2/C7/C8 为 4 颗 22 µF 0603（C710887），电源 L1 为 10 µH（C281107）。固件 1.4 支持默认 +4 dBm / 低电自动降 0 dBm 发射功率与跨手机硬件名称同步（DataFlash 持久化、清空同步广播与 150 ms 防抖落盘）。首板验证实际响度、驱动波形与蓝牙距离后再批量生产。</p></details>
+<div class="links"><a class="cta" href="#ring">测试手机响铃 →</a></div>
+</article>
+</section>
+<section id="ring">
+<figure>
+<div class="view">附近的标签　·　操作示意</div>
+<div class="phone"><div class="muted">Huang-Tag</div><div class="tag">H</div><h3>钥匙</h3><div class="muted">附近在线　·　选对标签</div><div class="cta">一键响铃</div><div class="cta alt">雷达寻物</div></div>
+<div class="sound" aria-label="3 组短音，每组 3 声"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<figcaption>每组 3 声，间隔约半秒再响下一组。指令由标签执行，网页示意不会控制实物。</figcaption>
+</figure>
+<article>
+<h2>靠近标签，点一次就响</h2>
+<p>安装随包的 <b>Huang-Tag</b> 安卓应用。手机与标签通过蓝牙直接通信，响铃不需要连网。</p>
+<ol>
+<li>打开蓝牙，允许“附近的设备”。Android 8–11 还要授予定位权限并打开定位开关。若列表为空，点“开始扫描”。</li>
+<li>找到带编号的真实标签，点 <em>一键响铃</em>。应用会连接该标签。上盖的 PZ1 压电片发出三组三连音，约 2.56 秒后停声。只靠近不会自动响。</li>
+<li>点 <em>停止响铃</em> 可提前结束。想听一声就点 <em>滴一声</em>。找物时可单独选择 <em>随距离加速</em>，距离由信号强度估算。</li>
+<li>装好上盖后，展开 <em>调节蜂鸣频率</em>。先试 4000 Hz，拖动滑块试听 2500–5500 Hz，松手后发声，手机按标签记住频率。</li>
+</ol>
+<div class="info">听不到声音时，先确认标签编号、蓝牙连接和电量，再检查 PZ1 两根线和出音孔。不要给压电焊盘直接接电池、USB 或普通扬声器。</div>
+<div class="links"><a class="cta" href="../../code/Huang-Tag.apk" download>取手机 APK</a><a class="cta alt" href="#update">以后如何升级 →</a></div>
+</article>
+</section>
+<section id="update">
+<figure>
+<div class="view">手机负责联网　·　标签只用蓝牙</div>
+<div class="route">
+<div class="node"><b>固件服务器或局域网电脑</b><small>firmware.json + 签名 .bin</small></div>
+<div class="arrow">↓　手机下载并验证签名</div>
+<div class="node"><b>Huang-Tag 手机应用</b><small>核对目标标签、电压和版本</small></div>
+<div class="arrow">↓　用户确认后用蓝牙写入</div>
+<div class="node"><b>CH592F 标签</b><small>写备用区 · 校验 · 重启 · 读回版本</small></div>
+</div>
+<figcaption>标签没有 Wi-Fi，不能在手机远离后独立联网。只要固件包已下载，后续写入可离线完成。</figcaption>
+</figure>
+<article>
+<h2>以后更新，不用再拆壳</h2>
+<ol>
+<li>用新电池，靠近并连接标签。停止所有响铃，电压需在 <b>2800–3600 mV</b>。进入详情页的 <em>标签固件升级</em>。</li>
+<li>点 <em>检查标签更新</em> 获取网络版本。也可以把签名包传到手机，点 <em>选择本地 .bin 文件</em>。不要选 USB 用的 HEX 或手机 APK。</li>
+<li>核对编号、旧版本和新版本，再点 <em>确认升级这枚标签</em>。留在这个页面，保持供电和蓝牙。短暂断开后，手机会自动寻找同一枚标签。</li>
+<li>看到读回的新版本才算完成。若传输中断，请保持供电，等待约 40 秒再重连核对。未确认新版本时，断电重上可回到原先已确认的程序。</li>
+</ol>
+<div class="info"><b>本地为 1.4。</b> 刷入 1.4 首烧文件后无需再刷同一版（含 +4 dBm/低电 0 dBm 自适应发射功率、跨手机硬件重命名/清空同步与多板串流）。装有本项目 1.0/1.1/1.2/1.3 签名固件的标签可直接在手机端无线 OTA 升级到 1.4。</div>
+<details open><summary>同一 Wi-Fi 下从电脑下载</summary><p>在装有 Python 3 的电脑运行 <code>code/android/一键开启WiFi更新服务.bat</code>（改完固件可直接双击 <code>code/firmware/ch592f_tag/一键生成蓝牙升级包.bat</code> 自动递增版本并开服）。手机连接同一个可信 Wi-Fi，点“更改下载地址”，填窗口显示的、以 <code>/firmware.json</code> 结尾的地址。<code>update_manifest.json</code> 只用于手机应用更新。下载完成后关闭窗口。</p></details>
+<div class="links"><a class="cta" href="HuangTag_R11_1.4.bin" download>取签名固件 BIN</a><a class="cta alt" href="#usb">返回接线图</a></div>
+</article>
+</section>
+<footer><span>Huang-Tag R1.2D　/　CH592F　·　首件须验证实际响度、驱动波形与蓝牙距离。</span><a href="https://github.com/openwch/ch592/blob/main/EVT/PUB/CH592EVT%20Evaluation%20Board%20Manual.pdf" target="_blank" rel="noopener">沁恒 USB 下载说明 §4.3 ↗</a></footer>
+</main>
+<script>
+const pins = {
+ UDM:'左列最上面，TP3 接 USB 数据负线 D−，对应 PB10。',
+ UDP:'左列中间，TP4 接 USB 数据正线 D+，对应 PB11。',
+ BOOT:'左列最下面，TP5 是 PB22。断电时和右边的 GND 短接，烧完断电后解除。',
+ '3V3':'右列上面，TP1 只接限流稳压 3.3 V。务必取下电池，USB 的 5 V 线不接。',
+ GND:'右列下面，TP2 接 USB 地和外部稳压电源负极，三者共地。'
+};
+const all = (s) => [...document.querySelectorAll(s)];
+for(const b of all('[data-focus]')){
+ b.setAttribute('aria-pressed','false');
+ b.addEventListener('click',()=>{
+  const k=b.dataset.focus;
+  all('[data-focus]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+  all('[data-pad]').forEach(o=>o.classList.toggle('active',o.dataset.pad===k || k==='BOOT' && o.dataset.pad==='GND'));
+  document.getElementById('hint').textContent=pins[k];
+ });
+}
+function page(){
+ const panels=all('section');
+ const current=panels.find(p=>'#'+p.id===location.hash)||panels[0];
+ panels.forEach(p=>p.hidden=p!==current);
+ all('nav a').forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+current.id)));
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',page);
+page();
+</script>
+</html>

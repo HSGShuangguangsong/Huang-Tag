@@ -460,7 +460,7 @@ def main() -> None:
     ax3.text(u1["y"], pcb["z_top"] + 0.4, "CH592F", color="#0f172a", fontsize=6.5, fontweight="bold", ha="center", va="center")
     # Annotate sound port & antenna zone
     ax3.annotate(f"Sound Port Ø{aco['sound_port_diameter']}mm", xy=(port_y, enc["total_height"]), xytext=(port_y + 4.5, 9.7), arrowprops=dict(arrowstyle="->", color="#f472b6"), color="#f472b6", fontsize=8)
-    ax3.annotate("0.6mm PCB", xy=(11.0, pcb["z_bottom"]+.4), xytext=(12.2, 3.2), arrowprops=dict(arrowstyle="->", color="#34d399"), color="#34d399", fontsize=7.5)
+    ax3.annotate(f"{pcb['thickness']:.1f}mm PCB", xy=(11.0, pcb["z_bottom"]+.4), xytext=(12.2, 3.2), arrowprops=dict(arrowstyle="->", color="#34d399"), color="#34d399", fontsize=7.5)
     ax3.text(11.1, 6.4, "2.4GHz\nAnt Zone", color="#fca5a5", fontsize=7.2, ha="center")
     ax3.set_xlim(-19, 19)
     ax3.set_ylim(-0.8, 10.8)

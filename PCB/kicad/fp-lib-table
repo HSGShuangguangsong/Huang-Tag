@@ -1,3 +1,0 @@
-(fp_lib_table (version 7)
-  (lib (name "HuangTag")(type "KiCad")(uri "${KIPRJMOD}/HuangTag.pretty")(options "")(descr "Huang-Tag"))
-)

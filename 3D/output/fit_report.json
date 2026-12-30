@@ -12,7 +12,7 @@
     "outside_mm": [
       31.5,
       31.5,
-      7.7
+      7.9
     ],
     "corner_radius_mm": 6.2,
     "shoulder_radius_mm": [
@@ -35,12 +35,12 @@
     "chamber_height_mm": 0.7,
     "pcb_z_mm": [
       4.8,
-      5.4
+      5.6
     ],
     "speaker_max_radius_gap_mm": 0.15,
     "lid_to_pcb_mm": 0.06,
     "rear_to_pcb_mm": 0.06,
-    "board_capture_mm": 0.72,
+    "board_capture_mm": 0.92,
     "capture_at_max_board_mm": 0.02,
     "clip_at_rear_stop_mm": 0.09,
     "top_solder_allowance_mm": 0.1,
@@ -97,18 +97,18 @@
     },
     "top": {
       "triangles": 67964,
-      "volume_mm3": 1478.383,
+      "volume_mm3": 1516.62,
       "naked_edges": 0,
       "non_manifold_edges": 0,
-      "height_mm": 5.2
+      "height_mm": 5.4
     },
     "material_saving_percent": {
-      "9.0": 24.898,
-      "8.3": 14.281
+      "9.0": 23.696,
+      "8.3": 12.909
     },
-    "shell_volume_mm3": 2388.85,
+    "shell_volume_mm3": 2427.087,
     "previous_shell_volume_mm3": 2786.831,
-    "shell_material_saved_percent": 14.28,
+    "shell_material_saved_percent": 12.91,
     "acoustics": {
       "air_volume_mm3": 98.71827,
       "neck_effective_mm": 1.45,
@@ -129,7 +129,7 @@
     "outside_mm": [
       31.5,
       31.5,
-      7.7
+      7.9
     ],
     "corner_radius_mm": 6.2,
     "shoulder_radius_mm": [
@@ -152,12 +152,12 @@
     "chamber_height_mm": 0.7,
     "pcb_z_mm": [
       4.8,
-      5.4
+      5.6
     ],
     "speaker_max_radius_gap_mm": 0.15,
     "lid_to_pcb_mm": 0.06,
     "rear_to_pcb_mm": 0.06,
-    "board_capture_mm": 0.72,
+    "board_capture_mm": 0.92,
     "capture_at_max_board_mm": 0.02,
     "clip_at_rear_stop_mm": 0.09,
     "top_solder_allowance_mm": 0.1,
@@ -214,18 +214,18 @@
     },
     "top": {
       "triangles": 51858,
-      "volume_mm3": 1484.398,
+      "volume_mm3": 1522.636,
       "naked_edges": 0,
       "non_manifold_edges": 0,
-      "height_mm": 5.2
+      "height_mm": 5.4
     },
     "material_saving_percent": {
-      "9.0": 25.09,
-      "8.3": 14.376
+      "9.0": 23.897,
+      "8.3": 13.012
     },
-    "shell_volume_mm3": 2400.166,
+    "shell_volume_mm3": 2438.404,
     "previous_shell_volume_mm3": 2803.139,
-    "shell_material_saved_percent": 14.38,
+    "shell_material_saved_percent": 13.01,
     "acoustics": {
       "air_volume_mm3": 98.71827,
       "neck_effective_mm": 1.45,
